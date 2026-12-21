@@ -8,7 +8,7 @@
  * S-57 se il registro non si scrive l'azione fallisce senza effetti
  * S-60 il registro non contiene segreti; un'email inesistente vi entra solo come impronta
  */
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { POST_DI_SOLA_LETTURA } from './aziende/rotte.js';
 import { sblocca } from './comandi/operazioni.js';
@@ -87,11 +87,139 @@ const lettura = (percorso: string, url: () => string = () => percorso): Record<s
     ]),
   );
 
+/** Un testo scritto da un operatore: come i segreti, mai nel registro né nei log (S-60). */
+function testoLibero(che: string): string {
+  const testo = `Sentinella ${che} ${passwordProva().slice(-12)}`;
+  segreti.add(testo);
+  return testo;
+}
+const referenteNuovo = () => {
+  const email = emailProva();
+  segreti.add(email);
+  const telefono = `+39 055 ${String(randomInt(1_000_000, 9_999_999))}`;
+  segreti.add(telefono);
+  return {
+    nome: testoLibero('nome'),
+    ruolo: testoLibero('ruolo'),
+    telefono,
+    email,
+    principale: true,
+  };
+};
+const notaNuova = () => ({ tipo: 'altro', testo: testoLibero('nota') });
+const etichettaNuova = () => ({ nome: testoLibero('etichetta'), colore: 'info' });
+const promemoriaNuovo = (op: OperatoreProva) => ({
+  titolo: testoLibero('titolo'),
+  scadenza: '2027-01-31',
+  assegnatarioId: op.id,
+});
+
+/** Crea ciò che serve a una ricetta e ne dà l'id. */
+async function crea(cookie: string, url: string, corpo: unknown): Promise<string> {
+  const r = await s.chiedi('POST', url, { cookie, corpo });
+  expect(r.statusCode, `${url} ${r.body}`).toBe(201);
+  return r.json<{ id: string }>().id;
+}
+const dellAzienda = (parte: string) => `/api/aziende/${azienda}/${parte}`;
+const creaReferente = (c: string) => crea(c, dellAzienda('referenti'), referenteNuovo());
+const creaNota = (c: string) =>
+  crea(c, dellAzienda('note'), { ...notaNuova(), chiave: randomUUID() });
+const creaEtichetta = (c: string) => crea(c, '/api/etichette', etichettaNuova());
+const creaPromemoria = (c: string, op: OperatoreProva) =>
+  crea(c, dellAzienda('promemoria'), { ...promemoriaNuovo(op), chiave: randomUUID() });
+
+/** Le modifiche del lavoro commerciale (F-350). */
+const LAVORO: Record<string, Ricetta> = {
+  'PUT /api/aziende/:id/commerciale': async (op, cookie) => {
+    // Parte sempre da un altro stato: la ricetta deve cambiare qualcosa.
+    const azzerata = await s.chiedi('PUT', dellAzienda('commerciale'), {
+      cookie,
+      corpo: { statoCommerciale: 'contattato', assegnatarioId: null },
+    });
+    expect(azzerata.statusCode).toBe(200);
+    return {
+      metodo: 'PUT',
+      url: dellAzienda('commerciale'),
+      corpo: { statoCommerciale: 'cliente', fineProva: '2027-01-31', assegnatarioId: op.id },
+    };
+  },
+  'PUT /api/aziende/:id/etichette': async (_op, cookie) => ({
+    metodo: 'PUT',
+    url: dellAzienda('etichette'),
+    corpo: { aggiungi: [await creaEtichetta(cookie)], togli: [] },
+  }),
+  'POST /api/aziende/:id/referenti': () =>
+    Promise.resolve({ metodo: 'POST', url: dellAzienda('referenti'), corpo: referenteNuovo() }),
+  'PUT /api/referenti/:id': async (_op, cookie) => ({
+    metodo: 'PUT',
+    url: `/api/referenti/${await creaReferente(cookie)}`,
+    corpo: referenteNuovo(),
+  }),
+  'DELETE /api/referenti/:id': async (_op, cookie) => ({
+    metodo: 'DELETE',
+    url: `/api/referenti/${await creaReferente(cookie)}`,
+  }),
+  'POST /api/aziende/:id/note': () =>
+    Promise.resolve({
+      metodo: 'POST',
+      url: dellAzienda('note'),
+      corpo: { ...notaNuova(), chiave: randomUUID() },
+    }),
+  'PUT /api/note/:id': async (_op, cookie) => ({
+    metodo: 'PUT',
+    url: `/api/note/${await creaNota(cookie)}`,
+    corpo: notaNuova(),
+  }),
+  'DELETE /api/note/:id': async (_op, cookie) => ({
+    metodo: 'DELETE',
+    url: `/api/note/${await creaNota(cookie)}`,
+  }),
+  'POST /api/aziende/:id/promemoria': (op) =>
+    Promise.resolve({
+      metodo: 'POST',
+      url: dellAzienda('promemoria'),
+      corpo: { ...promemoriaNuovo(op), chiave: randomUUID() },
+    }),
+  'PUT /api/promemoria/:id': async (op, cookie) => ({
+    metodo: 'PUT',
+    url: `/api/promemoria/${await creaPromemoria(cookie, op)}`,
+    corpo: { ...promemoriaNuovo(op), scadenza: '2027-02-28', stato: 'annullato' },
+  }),
+  'POST /api/promemoria/:id/completa': async (op, cookie) => ({
+    metodo: 'POST',
+    url: `/api/promemoria/${await creaPromemoria(cookie, op)}/completa`,
+    corpo: { esito: notaNuova() },
+  }),
+  'POST /api/promemoria/:id/riapri': async (op, cookie) => {
+    const url = `/api/promemoria/${await creaPromemoria(cookie, op)}`;
+    const r = await s.chiedi('POST', `${url}/completa`, { cookie, corpo: { esito: notaNuova() } });
+    expect(r.statusCode).toBe(200);
+    return { metodo: 'POST', url: `${url}/riapri` };
+  },
+  'POST /api/etichette': () =>
+    Promise.resolve({ metodo: 'POST', url: '/api/etichette', corpo: etichettaNuova() }),
+  'PUT /api/etichette/:id': async (_op, cookie) => ({
+    metodo: 'PUT',
+    url: `/api/etichette/${await creaEtichetta(cookie)}`,
+    corpo: { ...etichettaNuova(), colore: 'critico' },
+  }),
+  'DELETE /api/etichette/:id': async (_op, cookie) => {
+    const id = await creaEtichetta(cookie);
+    const messa = await s.chiedi('PUT', dellAzienda('etichette'), {
+      cookie,
+      corpo: { aggiungi: [id], togli: [] },
+    });
+    expect(messa.statusCode).toBe(200);
+    return { metodo: 'DELETE', url: `/api/etichette/${id}` };
+  },
+};
+
 /** Come chiamare con successo ogni rotta protetta. Una rotta nuova senza ricetta fa fallire la prova. */
 const RICETTE: Record<string, Ricetta> = {
   ...lettura('/api/sessioni'),
   ...lettura('/api/operatori'),
   ...lettura('/api/etichette'),
+  ...lettura('/api/promemoria'),
   ...lettura('/api/registro'),
   // Una al minuto in tutto.
   ...lettura('/api/registro/verifica', () => {
@@ -100,7 +228,7 @@ const RICETTE: Record<string, Ricetta> = {
   }),
   ...Object.assign(
     {},
-    ...['', '/utilizzo', '/attivita'].map((parte) =>
+    ...['', '/utilizzo', '/attivita', '/note'].map((parte) =>
       lettura(`/api/aziende/:id${parte}`, () => `/api/aziende/${azienda}${parte}`),
     ),
   ),
@@ -165,6 +293,7 @@ const RICETTE: Record<string, Ricetta> = {
       url: '/api/aziende/esporta',
       corpo: { cerca: TESTO_CERCATO, stato: 'prova', codice: op.codice() },
     }),
+  ...LAVORO,
   // Uno ogni 5 minuti in tutto.
   'POST /api/riepiloghi/ricalcola': () => {
     s.orologio.avanza(5 * 60_000);
@@ -456,6 +585,55 @@ describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
         expect((await s.chiedi(metodo, url, { cookie, corpo })).statusCode, k).toBe(200);
       }
       expect(await registroDopo(s, da), k).toHaveLength(verifica ? 2 : 1);
+    }
+  });
+
+  it('lavoro commerciale: ogni modifica torna indietro tutta, poi riesce con una riga sua', async () => {
+    // Nessuna modifica resta fuori da questa prova: quelle non elencate hanno la loro.
+    const altrove = /^(POST|DELETE) \/api\/(sessione|sessioni|uscita|profilo|riepiloghi)/;
+    const modifiche = s.app.elencoRotte
+      .filter((r) => !['GET', 'HEAD', 'OPTIONS'].includes(r.metodo))
+      .map((r) => `${r.metodo} ${r.percorso}`)
+      .filter((k) => !ROTTE_PUBBLICHE.includes(k) && !altrove.test(k))
+      .filter((k) => !(k in POST_DI_SOLA_LETTURA) && k !== 'POST /api/aziende/esporta');
+    expect(modifiche.sort()).toEqual(Object.keys(LAVORO).sort());
+    const lavoro = async () => {
+      const tutto: Record<string, unknown> = {};
+      for (const t of [
+        'azienda_scheda',
+        'azienda_etichetta',
+        'etichetta',
+        'referente',
+        'nota',
+        'promemoria',
+      ]) {
+        const [r] = await s.admin<{ j: unknown }[]>`
+          select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text), '[]') as j
+          from ${s.admin(`crm.${t}`)} x`;
+        tutto[t] = r?.j;
+      }
+      return tutto;
+    };
+    const op = await nuovoOperatore();
+    const cookie = await sessione(op);
+    for (const [k, ricetta] of Object.entries(LAVORO)) {
+      const { metodo, url, corpo = {} } = await ricetta(op, cookie);
+      const prima = await lavoro();
+      const da = await ultimoProgressivo(s);
+      const r = await s.chiedi(metodo, url, { cookie, corpo, ip: IP_GUASTO });
+      expect(r.statusCode, k).toBe(500);
+      expect(await lavoro(), k).toEqual(prima);
+      expect(await registroDopo(s, da), k).toEqual([]);
+      expect((await s.chiedi(metodo, url, { cookie, corpo })).statusCode, k).toBeLessThan(300);
+      expect(await lavoro(), k).not.toEqual(prima);
+      const righe = await s.admin<{ azienda_id: string | null }[]>`
+        select azienda_id from crm.registro where progressivo > ${da}`;
+      // Con l'azienda, anche quando nell'indirizzo non c'è: serve al filtro del registro.
+      const attesa = k.includes(' /api/etichette') ? null : azienda;
+      expect(
+        righe.map((x) => x.azienda_id),
+        k,
+      ).toEqual([attesa]);
     }
   });
 

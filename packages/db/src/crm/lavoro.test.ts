@@ -383,4 +383,79 @@ describe('crm.pulizia', () => {
     expect(r.conta?.sessioni).toBe(3);
     expect(r.conta?.registro).toBe(r.registroPrima?.n);
   });
+
+  it('note e referenti: 29 giorni restano, 31 spariscono; il promemoria resta, scollegato', async () => {
+    const r = await inProva(async (tx) => {
+      const { azienda, operatore } = await scenario(tx);
+      // Date vecchie solo per la prova: di norma le mette il database.
+      await tx`set local session_replication_role = replica`;
+      const giorni = { viva: null, recente: 29, vecchia: 31 };
+      const note: Record<string, string> = {};
+      for (const [nome, n] of Object.entries(giorni)) {
+        const quando = n === null ? null : tx`now() - ${n}::int * interval '1 day'`;
+        const [x] = await tx<{ id: string }[]>`
+          insert into crm.nota (azienda_id, tipo, testo, autore_id, creato_il, eliminata_il)
+          values (${azienda}, 'altro', ${nome}, ${operatore}, now() - interval '90 days', ${quando})
+          returning id`;
+        note[nome] = x?.id ?? '';
+        await tx`insert into crm.referente (azienda_id, nome, creato_da, creato_il, eliminato_il)
+          values (${azienda}, ${nome}, ${operatore}, now() - interval '90 days', ${quando})`;
+        await tx`insert into crm.promemoria (azienda_id, titolo, scadenza, assegnatario_id,
+            creato_da, stato, completato_il, completato_da, nota_esito_id)
+          values (${azienda}, ${nome}, '2026-01-01', ${operatore}, ${operatore}, 'completato',
+            now(), ${operatore}, ${note[nome]})`;
+      }
+      await tx`set local session_replication_role = origin`;
+      await come(tx, 'crm_app');
+      const [esito] = await tx`select note::int, referenti::int from crm.pulizia()`;
+      await comeAdmin(tx);
+      const nomi = async (q: postgres.PendingQuery<{ v: string }[]>) => (await q).map((x) => x.v);
+      return {
+        esito,
+        note: await nomi(
+          tx`select testo as v from crm.nota where azienda_id = ${azienda} order by 1`,
+        ),
+        referenti: await nomi(
+          tx`select nome as v from crm.referente where azienda_id = ${azienda} order by 1`,
+        ),
+        collegati: await nomi(tx`select titolo || ':' || (nota_esito_id is not null)::text as v
+          from crm.promemoria where azienda_id = ${azienda} order by 1`),
+      };
+    });
+    expect(r.esito?.note).toBeGreaterThanOrEqual(1);
+    expect(r.esito?.referenti).toBeGreaterThanOrEqual(1);
+    expect(r.note).toEqual(['recente', 'viva']);
+    expect(r.referenti).toEqual(['recente', 'viva']);
+    expect(r.collegati).toEqual(['recente:true', 'vecchia:false', 'viva:true']);
+  });
+
+  it('il servizio non anticipa la cancellazione: la data la mette il database e non si sposta', async () => {
+    const r = await inProva(async (tx) => {
+      const { azienda, operatore } = await scenario(tx);
+      await come(tx, 'crm_app');
+      const falsa = tx`now() - interval '60 days'`;
+      await tx`insert into crm.nota (azienda_id, tipo, testo, autore_id, eliminata_il) values
+        (${azienda}, 'altro', 'modificata', ${operatore}, null),
+        (${azienda}, 'altro', 'inserita', ${operatore}, ${falsa})`;
+      await tx`insert into crm.referente (azienda_id, nome, creato_da, eliminato_il) values
+        (${azienda}, 'modificato', ${operatore}, null), (${azienda}, 'inserito', ${operatore}, ${falsa})`;
+      // Due volte: la seconda prova a spostare una data già messa; la terza a toglierla.
+      for (const v of [falsa, falsa, null]) {
+        await tx`update crm.nota set eliminata_il = ${v} where azienda_id = ${azienda}`;
+        await tx`update crm.referente set eliminato_il = ${v} where azienda_id = ${azienda}`;
+      }
+      const vietata = await esitoDi(
+        tx,
+        (s) => s`delete from crm.nota where azienda_id = ${azienda}`,
+      );
+      await tx`select * from crm.pulizia()`;
+      const date = await tx<{ adesso: boolean }[]>`
+        select eliminata_il = now() as adesso from crm.nota where azienda_id = ${azienda}
+        union all
+        select eliminato_il = now() from crm.referente where azienda_id = ${azienda}`;
+      return { vietata, date: date.map((x) => x.adesso) };
+    });
+    expect(r.vietata).toContain('permission denied');
+    expect(r.date).toEqual([true, true, true, true]);
+  });
 });

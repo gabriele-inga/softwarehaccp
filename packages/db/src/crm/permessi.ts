@@ -153,7 +153,9 @@ export const SEQUENZE_CRM: Record<string, readonly string[]> = {
  * direttamente.
  */
 export const FUNZIONI_CRM: Record<string, readonly string[]> = {
+  'crm.nota_eliminata_il()': [],
   'crm.pulizia()': [RUOLI_CRM.app],
+  'crm.referente_eliminato_il()': [],
   'crm.registro_catena()': [],
   'crm.registro_hash(crm.registro)': [],
   'crm.registro_immutabile()': [],

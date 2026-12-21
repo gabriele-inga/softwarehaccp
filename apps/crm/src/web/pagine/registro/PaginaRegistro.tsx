@@ -19,7 +19,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import { queryOperatori, queryRegistro } from '../../api/query.js';
 import type { RigaRegistro } from '../../api/schemi.js';
 import { ErroreConRiprova } from '../../componenti/Errore.js';
@@ -42,7 +42,7 @@ import {
   type ErrorePeriodo,
   type FiltriRegistro,
 } from './filtri-registro.js';
-import { chi, dettagli, nomeAzione } from './testi-registro.js';
+import { chi, dettagli, nomeAzione, type NomeOperatore } from './testi-registro.js';
 import { Verifica } from './Verifica.js';
 
 const rotta = getRouteApi('/dentro/registro');
@@ -71,15 +71,20 @@ const Sotto = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
-function Cosa({ riga }: { riga: RigaRegistro }) {
-  const altro = dettagli(riga.dettagli);
-  return (
-    <>
-      {nomeAzione(riga.azione)}
-      {altro.length > 0 ? <Sotto>{altro.join(', ')}</Sotto> : null}
-    </>
-  );
+/** I nomi degli operatori per i dettagli: li legge la pagina, una volta sola per tutte le righe. */
+const NomiOperatori = createContext<NomeOperatore>(() => undefined);
+
+function Dettagli({ riga }: { riga: RigaRegistro }) {
+  const frasi = dettagli(riga.dettagli, useContext(NomiOperatori));
+  return frasi.length > 0 ? <Sotto>{frasi.join(', ')}</Sotto> : null;
 }
+
+const Cosa = ({ riga }: { riga: RigaRegistro }) => (
+  <>
+    {nomeAzione(riga.azione)}
+    <Dettagli riga={riga} />
+  </>
+);
 
 const Azienda = ({ riga }: { riga: RigaRegistro }) =>
   riga.azienda === null ? null : riga.azienda.nome === null ? (
@@ -139,9 +144,7 @@ function RigaStretta({ riga }: { riga: RigaRegistro }) {
         {chi(riga)}, {dataOra(riga.il)}
       </span>
       <Azienda riga={riga} />
-      {dettagli(riga.dettagli).length > 0 ? (
-        <Sotto>{dettagli(riga.dettagli).join(', ')}</Sotto>
-      ) : null}
+      <Dettagli riga={riga} />
       {luogo ? <Sotto>{luogo}</Sotto> : null}
     </div>
   );
@@ -308,6 +311,7 @@ export function PaginaRegistro() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const query = queryRegistro(filtri);
+  const operatori = useQuery(queryOperatori).data?.operatori;
   const registro = useInfiniteQuery(query);
   const pezzi = registro.data?.pages;
   const righe = pezzi?.flatMap((p) => p.righe) ?? [];
@@ -361,14 +365,16 @@ export function PaginaRegistro() {
           />
         ) : (
           <>
-            <TabellaElenco
-              etichetta={t.elenco}
-              voci={righe}
-              chiave={(r) => String(r.progressivo)}
-              colonne={COLONNE}
-              riga={(r) => <RigaStretta riga={r} />}
-              inAttesa={inAttesa}
-            />
+            <NomiOperatori value={(id) => operatori?.find((o) => o.id === id)?.nome}>
+              <TabellaElenco
+                etichetta={t.elenco}
+                voci={righe}
+                chiave={(r) => String(r.progressivo)}
+                colonne={COLONNE}
+                riga={(r) => <RigaStretta riga={r} />}
+                inAttesa={inAttesa}
+              />
+            </NomiOperatori>
             <MostraAltre
               testo={t.piuVecchie}
               altre={registro.hasNextPage}

@@ -6,6 +6,7 @@
 import { crm } from '@haccp/db';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { nomiAziende } from '../aziende/nomi.js';
 import type { Dipendenze } from '../contesto.js';
 import { ErroreValidazione, troppiTentativi } from '../errori.js';
 import type { Limite } from '../limiti.js';
@@ -50,15 +51,6 @@ interface RigaRegistro {
 export function rotteRegistro(app: FastifyInstance, d: Dipendenze): void {
   const letture = new LettureRecenti();
 
-  /** Nomi di adesso; un'azienda che non c'è più resta con il solo id. */
-  async function nomiAziende(ids: string[]): Promise<Map<string, string>> {
-    if (ids.length === 0) return new Map();
-    const righe = await d.sql<{ id: string; nome: string }[]>`
-      select a.azienda_id as id, a.ragione_sociale as nome
-      from unnest(${ids}::uuid[]) as u(id), lateral crm_lettura.aziende(u.id) as a`;
-    return new Map(righe.map((r) => [r.id, r.nome]));
-  }
-
   /**
    * `comandi` sono tutte e sole le righe dei comandi sul server. `sistema` prende anche le azioni
    * non previste: una riga non sparisce mai da tutti i gruppi.
@@ -93,7 +85,7 @@ export function rotteRegistro(app: FastifyInstance, d: Dipendenze): void {
         ${f.gruppo ? delGruppo(f.gruppo) : sql``}
       order by r.progressivo desc limit ${RIGHE_PER_VOLTA + 1}`;
     const righe = trovate.slice(0, RIGHE_PER_VOLTA);
-    const nomi = await nomiAziende([
+    const nomi = await nomiAziende(sql, [
       ...new Set([...righe.map((r) => r.azienda_id), f.aziendaId].filter((x) => x != null)),
     ]);
     const azienda = (id: string) => ({ id, nome: nomi.get(id) ?? null });

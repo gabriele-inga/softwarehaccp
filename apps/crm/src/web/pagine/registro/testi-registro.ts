@@ -2,6 +2,7 @@
 import type { RigaRegistro } from '../../api/schemi.js';
 import { it } from '../../i18n/it.js';
 import { giorno } from '../clienti/testi-riga.js';
+import { leggiGiorno } from './filtri-registro.js';
 
 const t = it.registro;
 
@@ -36,18 +37,92 @@ function confronto(esito: unknown): string | undefined {
   return testo({ non_torna, scomparsa }, esito) ?? t.dettagli.senzaConferma;
 }
 
+/** Dall'identificativo al nome di un operatore; `undefined` se non è nell'elenco. */
+export type NomeOperatore = (id: string) => string | undefined;
+
+const nomeDi = (id: unknown, nome: NomeOperatore) =>
+  typeof id === 'string' ? nome(id) : undefined;
+
+const seElenco = (v: unknown, frase: (n: number) => string) =>
+  Array.isArray(v) && v.length > 0 ? frase(v.length) : undefined;
+
+const oggetto = (v: unknown): Record<string, unknown> =>
+  typeof v === 'object' && v !== null ? { ...v } : {};
+
+/** Il valore di un campo in italiano; `undefined` se non è della forma attesa. */
+function valore(campo: string, v: unknown, nome: NomeOperatore): string | undefined {
+  const f = t.dettagli;
+  switch (campo) {
+    case 'statoCommerciale':
+      return testo(it.azienda.statiCommerciali, v)?.toLowerCase();
+    case 'stato':
+      return testo(f.statiPromemoria, v);
+    case 'scadenza':
+    case 'fineProva': {
+      if (v === null) return f.nessunaData;
+      const data = leggiGiorno(v);
+      return data === undefined ? undefined : giorno(data);
+    }
+    case 'assegnatarioId':
+      return v === null ? f.nessuno : nomeDi(v, nome);
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Prima → dopo di stati, date e assegnatario; degli altri campi (titoli, testi, recapiti) solo il
+ * nome. Mai un identificativo né un valore che la pagina non sa leggere.
+ */
+function cambiamenti(d: Record<string, unknown>, nome: NomeOperatore): string[] {
+  if (!Array.isArray(d.campi)) return [];
+  const f = t.dettagli;
+  const [prima, dopo] = [oggetto(d.prima), oggetto(d.dopo)];
+  const frasi: string[] = [];
+  const soloNomi = new Set<string>();
+  for (const campo of d.campi as unknown[]) {
+    const etichetta = testo(f.campi, campo);
+    if (typeof campo !== 'string' || etichetta === undefined) {
+      soloNomi.add(f.altriDati);
+      continue;
+    }
+    const [da, a] = [prima, dopo].map((o) =>
+      Object.hasOwn(o, campo) ? valore(campo, o[campo], nome) : undefined,
+    );
+    if (da !== undefined && a !== undefined) frasi.push(f.primaDopo(etichetta, da, a));
+    else if (campo === 'assegnatarioId') frasi.push(f.assegnatarioCambiato);
+    else soloNomi.add(etichetta.toLowerCase());
+  }
+  return soloNomi.size > 0 ? [...frasi, f.cambiato([...soloNomi].join(', '))] : frasi;
+}
+
 /**
  * I dettagli che aiutano a capire la riga. Si leggono solo le chiavi conosciute e della forma
  * attesa: una nuova o strana non si mostra, ma la riga sì.
  */
-export function dettagli(d: RigaRegistro['dettagli']): string[] {
+export function dettagli(
+  d: RigaRegistro['dettagli'],
+  nome: NomeOperatore = () => undefined,
+): string[] {
   if (d === null) return [];
   const f = t.dettagli;
-  const filtri: Record<string, unknown> =
-    typeof d.filtri === 'object' && d.filtri !== null ? { ...d.filtri } : {};
-  const { ricerca, ...altriFiltri } = filtri;
+  const { ricerca, ...altriFiltri } = oggetto(d.filtri);
   return [
-    testo(f.tipo, d.tipo),
+    // `tipo` è di un avviso o di una nota: i due elenchi non hanno voci in comune.
+    testo(f.tipo, d.tipo) ?? testo(f.tipoNota, d.tipo),
+    ...cambiamenti(d, nome),
+    leggiGiorno(d.scadenza) === undefined ? undefined : f.scadenza(giorno(String(d.scadenza))),
+    d.assegnatarioId === undefined
+      ? undefined
+      : f.affidatoA(nomeDi(d.assegnatarioId, nome) ?? f.unOperatore),
+    d.autoreId === undefined ? undefined : f.scrittaDa(nomeDi(d.autoreId, nome) ?? f.unOperatore),
+    d.conEsito === true ? f.conEsito : undefined,
+    seElenco(d.aggiunte, f.etichetteAggiunte),
+    seElenco(d.tolte, f.etichetteTolte),
+    testo(f.colore, d.colore),
+    testo(f.vista, d.vista),
+    seNumero(d.note, f.noteCancellate),
+    seNumero(d.referenti, f.referentiCancellati),
     seTesto(d.comando, f.comando),
     testo(f.scopo, d.scopo),
     testo(f.passo, d.passo),

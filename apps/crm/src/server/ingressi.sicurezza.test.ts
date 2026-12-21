@@ -19,6 +19,7 @@ import {
 
 const MODIFICHE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const ID_FINTO = '00000000-0000-4000-8000-000000000000';
+const ID_FINTO_BIS = '00000000-0000-4000-8000-000000000001';
 const CERCA = '/api/aziende/cerca';
 
 let s: ServizioProva;
@@ -32,6 +33,15 @@ beforeAll(async () => {
 afterAll(async () => {
   await s.chiudi();
 });
+
+const REFERENTE = {
+  nome: 'x',
+  ruolo: 'x',
+  telefono: '+39 000 111',
+  email: 'x@example.test',
+  principale: false,
+};
+const REFERENTE_AMMESSI = { ruolo: [null], telefono: [null], email: [null], principale: [true] };
 
 /** Un corpo con la forma giusta per ogni modifica che ha dati; le altre vogliono `{}`. */
 const CORPI: Record<string, Record<string, unknown>> = {
@@ -53,6 +63,38 @@ const CORPI: Record<string, Record<string, unknown>> = {
   'POST /api/profilo/codici-recupero': { passwordAttuale: 'password qualunque', codice: '123456' },
   'POST /api/aziende/cerca': { cerca: 'x', stato: 'prova', ordina: 'nome', pagina: 1 },
   'POST /api/aziende/esporta': { cerca: 'x', stato: 'prova', ordina: 'nome', codice: '123456' },
+  'PUT /api/aziende/:id/commerciale': {
+    statoCommerciale: 'cliente',
+    fineProva: '2027-01-31',
+    assegnatarioId: ID_FINTO,
+  },
+  'PUT /api/aziende/:id/etichette': { aggiungi: [ID_FINTO], togli: [ID_FINTO_BIS] },
+  'POST /api/aziende/:id/referenti': REFERENTE,
+  'PUT /api/referenti/:id': REFERENTE,
+  'POST /api/aziende/:id/note': { tipo: 'altro', testo: 'x', chiave: ID_FINTO },
+  'PUT /api/note/:id': { tipo: 'altro', testo: 'x' },
+  'POST /api/aziende/:id/promemoria': {
+    titolo: 'x',
+    scadenza: '2027-01-31',
+    assegnatarioId: ID_FINTO,
+    chiave: ID_FINTO,
+  },
+  'PUT /api/promemoria/:id': {
+    titolo: 'x',
+    scadenza: '2027-01-31',
+    assegnatarioId: ID_FINTO,
+    stato: 'annullato',
+  },
+  'POST /api/promemoria/:id/completa': { esito: { tipo: 'altro', testo: 'x' } },
+  'POST /api/etichette': { nome: 'x', colore: 'info' },
+  'PUT /api/etichette/:id': { nome: 'x', colore: 'info' },
+};
+/** Valori della prova che in quel campo sono ammessi, scritti uno per uno. */
+const AMMESSI: Record<string, Record<string, unknown[]>> = {
+  'PUT /api/aziende/:id/commerciale': { fineProva: [null], assegnatarioId: [null] },
+  'PUT /api/aziende/:id/etichette': { aggiungi: [[]], togli: [[]] },
+  'POST /api/aziende/:id/referenti': REFERENTE_AMMESSI,
+  'PUT /api/referenti/:id': REFERENTE_AMMESSI,
 };
 const SENZA_DATI = new Set([
   'POST /api/sessione/rinnova',
@@ -60,6 +102,10 @@ const SENZA_DATI = new Set([
   'POST /api/uscita-ovunque',
   'DELETE /api/sessioni/:id',
   'POST /api/riepiloghi/ricalcola',
+  'DELETE /api/referenti/:id',
+  'DELETE /api/note/:id',
+  'POST /api/promemoria/:id/riapri',
+  'DELETE /api/etichette/:id',
 ]);
 
 /** Tutto lo schema `crm`, tranne registro (a parte) e ora dell'ultima attività delle sessioni. */
@@ -79,6 +125,14 @@ async function impronta(): Promise<Record<string, string>> {
   }
   return r;
 }
+
+/** Ogni campo, uno per volta, con un valore del tipo sbagliato o troppo lungo. */
+const sbagliati = (buono: Record<string, unknown>, ammessi: Record<string, unknown[]> = {}) =>
+  Object.keys(buono).flatMap((campo) =>
+    [7.5, null, true, [], { a: 1 }, 'x'.repeat(5_001)]
+      .filter((v) => !ammessi[campo]?.some((a) => JSON.stringify(a) === JSON.stringify(v)))
+      .map((v) => ({ ...buono, [campo]: v })),
+  );
 
 describe('S-33: corpo delle modifiche', () => {
   it('chiavi in più, tipi sbagliati, testi enormi: 400 o 413, mai 500, nulla cambia', async () => {
@@ -102,8 +156,16 @@ describe('S-33: corpo delle modifiche', () => {
         '{"json": rotto',
         '{"__proto__": {"operatoreId": 1}}',
         '{"constructor": {"prototype": {}}}',
-        ...Object.keys(buono).flatMap((campo) =>
-          [7.5, null, true, [], { a: 1 }, 'x'.repeat(5_000)].map((v) => ({ ...buono, [campo]: v })),
+        ...sbagliati(buono, AMMESSI[nome]),
+        // Un oggetto dentro il corpo: gli stessi controlli sui suoi campi.
+        ...Object.entries(buono).flatMap(([campo, v]) =>
+          typeof v === 'object' && v !== null && !Array.isArray(v)
+            ? [
+                { ...v, aziendaId: ID_FINTO },
+                { ...v, id: ID_FINTO },
+                ...sbagliati(v as Record<string, unknown>),
+              ].map((x) => ({ ...buono, [campo]: x }))
+            : [],
         ),
       ];
       const manda = (corpo: unknown) =>
@@ -170,6 +232,8 @@ describe('S-34: ricerca, filtri, ordine e pagine', () => {
       '/api/registro': ['dal', 'al', 'operatoreId', 'gruppo', 'aziendaId', 'primaDi', 'inventato'],
       [`/api/aziende/${ID_FINTO}/utilizzo`]: ['periodo', 'inventato'],
       [`/api/aziende/${ID_FINTO}/attivita`]: ['dal', 'al', 'modulo', 'inventato'],
+      [`/api/aziende/${ID_FINTO}/note`]: ['primaDi', 'inventato'],
+      '/api/promemoria': ['vista', 'assegnatarioId', 'aziendaId', 'inventato'],
     };
     for (const [percorso, campi] of Object.entries(parametri)) {
       for (const campo of campi) {
@@ -182,10 +246,16 @@ describe('S-34: ricerca, filtri, ordine e pagine', () => {
         expect(doppio.statusCode, `${percorso} ${campo} ripetuto`).toBe(400);
       }
     }
-    for (const parte of ['', '/utilizzo', '/attivita']) {
+    const conId = s.app.elencoRotte.filter(
+      (r) => r.percorso.includes(':id') && r.metodo !== 'OPTIONS',
+    );
+    expect(conId.length).toBeGreaterThan(15);
+    for (const { metodo, percorso } of conId) {
       for (const id of [...SQL, `${ID_FINTO}x`]) {
-        const url = `/api/aziende/${encodeURIComponent(id)}${parte}`;
-        expect((await s.chiedi('GET', url, { cookie })).statusCode, url).toBe(400);
+        const url = percorso.replace(':id', encodeURIComponent(id));
+        const corpo = MODIFICHE.has(metodo) ? (CORPI[`${metodo} ${percorso}`] ?? {}) : undefined;
+        const r = await s.chiedi(metodo, url, { cookie, corpo });
+        expect(r.statusCode, `${metodo} ${url}`).toBe(400);
       }
     }
     expect(await impronta()).toEqual(prima);

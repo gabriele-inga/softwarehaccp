@@ -1,6 +1,9 @@
 import { FUNZIONI } from '@haccp/shared';
 import { describe, expect, it } from 'vitest';
 import { TIPI_AVVISO } from '../../../server/avvisi.js';
+import { COLORI_ETICHETTA } from '../../../server/etichette/rotte.js';
+import { TIPI_NOTA } from '../../../server/lavoro/note.js';
+import { VISTE_PROMEMORIA } from '../../../server/lavoro/promemoria.js';
 import {
   ATTORI,
   AZIONI,
@@ -113,13 +116,24 @@ describe('frasi del registro', () => {
       tentativi: 3,
       origine: 'comando',
       codice: '57014',
+      campi: ['titolo'],
+      scadenza: '2026-12-21',
+      assegnatarioId: ID,
+      autoreId: ID,
+      conEsito: true,
+      aggiunte: [ID],
+      tolte: [ID],
+      colore: 'info',
+      vista: 'tutti',
+      note: 2,
+      referenti: 2,
     };
     const chiavi = [...new Set(Object.values(AZIONI).flatMap((a) => a.dettagli))];
     const mute = chiavi.filter(
       (k) => dettagli({ [k]: esempi[k], ...(k === 'al' ? { dal: esempi.dal } : {}) }).length === 0,
     );
-    // `dal` da solo non fa un periodo: si legge insieme ad `al`.
-    expect(mute.sort()).toEqual([...NON_MOSTRATI, 'dal'].sort());
+    // Da soli non dicono niente: `dal` si legge con `al`, `prima` e `dopo` con `campi`.
+    expect(mute.sort()).toEqual([...NON_MOSTRATI, 'dal', 'prima', 'dopo'].sort());
   });
 
   it('i moduli e le funzioni sono quelli del programma', () => {
@@ -170,6 +184,86 @@ describe('frasi del registro', () => {
     }
     // Nell'allarme `ancora` è il numero di una riga, e il motivo c'è già.
     expect(dettagli({ motivo: 'non_torna', ancora: 12 })).toEqual([d.motivo.non_torna]);
+  });
+
+  describe('lavoro commerciale: prima → dopo', () => {
+    const f = testi.registro.dettagli;
+    const ALTRO = '00000000-0000-4000-8000-000000000002';
+    const nome = (id: string) =>
+      new Map([
+        [ID, 'Operatore Uno'],
+        [ALTRO, 'Operatore Due'],
+      ]).get(id);
+    const cambio = (prima: object, dopo: object) =>
+      dettagli({ campi: Object.keys(dopo), prima, dopo }, nome);
+
+    it('stati, date e chi lo segue', () => {
+      expect(cambio({ scadenza: '2026-12-21' }, { scadenza: '2026-12-28' })).toEqual([
+        'Scadenza: 21/12/2026 → 28/12/2026',
+      ]);
+      expect(
+        cambio(
+          { statoCommerciale: 'nuovo', fineProva: null, assegnatarioId: ID },
+          { statoCommerciale: 'in_trattativa', fineProva: '2027-01-31', assegnatarioId: ALTRO },
+        ),
+      ).toEqual([
+        'Rapporto: nuovo → in trattativa',
+        'Fine della prova: nessuna → 31/01/2027',
+        'Chi lo segue: Operatore Uno → Operatore Due',
+      ]);
+      expect(cambio({ assegnatarioId: ID }, { assegnatarioId: null })).toEqual([
+        'Chi lo segue: Operatore Uno → nessuno',
+      ]);
+      expect(cambio({ stato: 'aperto' }, { stato: 'annullato' })).toEqual([
+        'Stato: da fare → tolto',
+      ]);
+    });
+
+    it('un operatore fuori dall’elenco: frase generica, mai l’id', () => {
+      const ignoto = '00000000-0000-4000-8000-0000000000ff';
+      expect(cambio({ assegnatarioId: ID }, { assegnatarioId: ignoto })).toEqual([
+        f.assegnatarioCambiato,
+      ]);
+      for (const chiave of ['assegnatarioId', 'autoreId']) {
+        const frasi = dettagli({ [chiave]: ignoto }, nome).join();
+        expect(frasi).toContain(f.unOperatore);
+        expect(frasi).not.toContain(ignoto);
+      }
+      expect(dettagli({ autoreId: ID }, nome)).toEqual([f.scrittaDa('Operatore Uno')]);
+    });
+
+    it('di titoli, testi e recapiti solo il nome del campo, anche se arrivasse il valore', () => {
+      expect(
+        dettagli({
+          campi: ['titolo', 'email', 'futuro', 'constructor'],
+          prima: { titolo: 'segreto', email: 'segreto', futuro: 'segreto' },
+          dopo: { titolo: 'segreto', email: 'segreto', futuro: 'segreto' },
+        }),
+      ).toEqual(['cambiato: titolo, email, altri dati']);
+    });
+
+    it('valori sconosciuti o ostili: resta solo il nome del campo', () => {
+      expect(cambio({ scadenza: '<img>' }, { scadenza: '2026-02-30' })).toEqual([
+        'cambiato: scadenza',
+      ]);
+      expect(cambio({ stato: '__proto__' }, { stato: 'aperto' })).toEqual(['cambiato: stato']);
+      expect(dettagli({ campi: ['scadenza'], prima: {}, dopo: {} })).toEqual([
+        'cambiato: scadenza',
+      ]);
+      expect(dettagli({ campi: 'segreto', prima: 1, dopo: null })).toEqual([]);
+    });
+
+    it('ogni valore che il servizio può scrivere ha un nome, e nessuno è di troppo', () => {
+      const uguali = (nomi: object, valori: readonly string[]) => {
+        expect(Object.keys(nomi).sort()).toEqual([...valori].sort());
+      };
+      uguali(f.tipoNota, TIPI_NOTA);
+      uguali(f.colore, COLORI_ETICHETTA);
+      uguali(f.statiPromemoria, ['aperto', 'completato', 'annullato']);
+      uguali(f.vista, VISTE_PROMEMORIA);
+      // `tipo` si legge da due elenchi: non devono confondersi.
+      expect(Object.keys(f.tipo).filter((k) => k in f.tipoNota)).toEqual([]);
+    });
   });
 
   it('dei dettagli mostra solo chiavi conosciute e della forma attesa', () => {

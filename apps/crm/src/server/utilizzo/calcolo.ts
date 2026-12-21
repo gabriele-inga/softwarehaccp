@@ -234,19 +234,24 @@ export interface EsitoPulizia {
   sessioni: number;
   sfide: number;
   attivazioni: number;
+  note: number;
+  referenti: number;
 }
 
-/** Toglie accessi e collegamenti finiti da tempo (`crm.pulizia`). Nel registro se ha tolto qualcosa. */
+/** Toglie accessi, collegamenti, note e referenti finiti da tempo (`crm.pulizia`). Nel registro se ha tolto qualcosa. */
 export async function pulisci(sql: postgres.Sql): Promise<EsitoPulizia> {
   return sql.begin(async (tx) => {
     const [r] = await tx<Record<keyof EsitoPulizia, number>[]>`
       select provvisori_svuotati::int as provvisori, sessioni::int as sessioni,
-        sfide::int as sfide, attivazioni::int as attivazioni from crm.pulizia()`;
+        sfide::int as sfide, attivazioni::int as attivazioni, note::int as note,
+        referenti::int as referenti from crm.pulizia()`;
     const esito: EsitoPulizia = {
       provvisori: r?.provvisori ?? 0,
       sessioni: r?.sessioni ?? 0,
       sfide: r?.sfide ?? 0,
       attivazioni: r?.attivazioni ?? 0,
+      note: r?.note ?? 0,
+      referenti: r?.referenti ?? 0,
     };
     if (Object.values(esito).some((n) => n > 0)) {
       await crm.scriviRegistroCrm(tx, {

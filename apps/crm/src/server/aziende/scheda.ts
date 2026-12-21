@@ -30,7 +30,7 @@ const schemaAttivita = z.strictObject({
   modulo: z.enum(crm.MODULI_CRM).optional(),
 });
 
-async function trovaAzienda(sql: Sql, id: string): Promise<crm.AziendaCrm> {
+export async function trovaAzienda(sql: Sql, id: string): Promise<crm.AziendaCrm> {
   const a = await crm.aziendaCrm(sql, id);
   if (!a) throw new ErroreCrm(404, 'NON_TROVATO', 'Risorsa non trovata');
   return a;
@@ -65,14 +65,14 @@ async function riepilogoDi(sql: Sql, id: string): Promise<Riepilogo | null> {
   return r ? { ...r, spazioByte: Number(r.spazioByte) } : null;
 }
 
-interface Commerciale {
+export interface Commerciale {
   statoCommerciale: string;
   fineProva: string | null;
   /** Resta scritto anche se intanto è stato disattivato: la pagina lo dice. */
   assegnatario: { id: string; nome: string; attivo: boolean } | null;
 }
 
-async function commercialeDi(sql: Sql, id: string): Promise<Commerciale> {
+export async function commercialeDi(sql: Sql, id: string): Promise<Commerciale> {
   const [r] = await sql<
     { stato: string; fine: string | null; a: string | null; n: string; attivo: boolean }[]
   >`
@@ -87,6 +87,35 @@ async function commercialeDi(sql: Sql, id: string): Promise<Commerciale> {
     fineProva: r?.fine ?? null,
     assegnatario: r?.a ? { id: r.a, nome: r.n, attivo: r.attivo } : null,
   };
+}
+
+export interface Referente {
+  id: string;
+  nome: string;
+  ruolo: string | null;
+  telefono: string | null;
+  email: string | null;
+  principale: boolean;
+}
+
+/** Il principale per primo, senza gli eliminati. */
+export async function referentiDi(sql: Sql, id: string): Promise<Referente[]> {
+  const righe = await sql<Referente[]>`
+    select id, nome, ruolo, telefono, email, principale from crm.referente
+    where azienda_id = ${id} and eliminato_il is null
+    order by principale desc, creato_il, id`;
+  return [...righe];
+}
+
+export async function etichetteDi(
+  sql: Sql,
+  id: string,
+): Promise<{ id: string; nome: string; colore: string }[]> {
+  const righe = await sql<{ id: string; nome: string; colore: string }[]>`
+    select e.id, e.nome, e.colore
+    from crm.azienda_etichetta ae join crm.etichetta e on e.id = ae.etichetta_id
+    where ae.azienda_id = ${id} order by pg_catalog.lower(e.nome), e.id`;
+  return [...righe];
 }
 
 /** Ultimo giorno con operazioni prima di `dal`, a ritroso fino all'iscrizione. */
@@ -146,18 +175,8 @@ export function rotteScheda(app: FastifyInstance, d: Dipendenze): void {
         },
         riepilogo: await riepilogoDi(tx, id),
         commerciale: await commercialeDi(tx, id),
-        referenti: [
-          ...(await tx`
-            select id, nome, ruolo, telefono, email, principale from crm.referente
-            where azienda_id = ${id} and eliminato_il is null
-            order by principale desc, creato_il, id`),
-        ],
-        etichette: [
-          ...(await tx`
-            select e.id, e.nome, e.colore
-            from crm.azienda_etichetta ae join crm.etichetta e on e.id = ae.etichetta_id
-            where ae.azienda_id = ${id} order by pg_catalog.lower(e.nome), e.id`),
-        ],
+        referenti: await referentiDi(tx, id),
+        etichette: await etichetteDi(tx, id),
         oggi: dataLocale(adesso),
         ...statoCalcolo(await calcolatoIl(tx), adesso),
       };

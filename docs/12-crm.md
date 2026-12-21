@@ -366,7 +366,7 @@ Autore, azienda e data di creazione di note, promemoria e referenti non si cambi
 
 Conseguenza voluta (S-02): chi prende il controllo del servizio web **non può creare un operatore né un collegamento di attivazione**. Può sovrascrivere password e segreto di un operatore esistente: è il rischio residuo già scritto nel modello delle minacce, e lascia traccia e avviso.
 
-`crm.pulizia()` (`SECURITY DEFINER`) cancella sessioni, sfide e attivazioni **scadute** da più di 30 giorni (conta la scadenza, che il servizio non può spostare, non la chiusura); la chiama il calcolo orario. Il registro non si cancella mai.
+`crm.pulizia()` (`SECURITY DEFINER`) cancella sessioni, sfide e attivazioni **scadute** da più di 30 giorni (conta la scadenza, che il servizio non può spostare, non la chiusura); cancella anche note e referenti eliminati da più di 30 giorni, scollegandoli dai promemoria; la chiama il calcolo orario. La data di eliminazione di note e referenti la mette il database (trigger) e non si sposta né si toglie: il servizio non può anticipare la cancellazione. Il registro non si cancella mai.
 
 ### 3.6 Prove dei permessi
 
@@ -426,28 +426,29 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 | GET | `/api/aziende/:id` | sessione | — | Anagrafica, stato, piano ed eccezioni e sedi letti al momento; numeri, indicatore e passi di avvio dell'ultimo calcolo, uguali all'elenco (`calcolatoIl`); dati commerciali, referenti, etichette | `azienda.aperta` |
 | GET | `/api/aziende/:id/utilizzo` | sessione | `periodo` (7, 30, 90, 365) | Operazioni per modulo; per settimana nelle ultime 12; utenti attivi per settimana | `azienda.utilizzo_consultato` |
 | GET | `/api/aziende/:id/attivita` | sessione | `dal`, `al` (al massimo 31 giorni), `modulo` | Cronologia per giorno, dal più recente: modulo e quante operazioni; `precedente`, l'ultimo giorno con operazioni prima di `dal`. Nessun tipo, azione, contenuto, autore, ora, identificativo | `azienda.attivita_consultata` |
-| PUT | `/api/aziende/:id/commerciale` | sessione | `statoCommerciale`, `fineProva`, `assegnatarioId` | Scheda aggiornata | `azienda.commerciale_modificata` (campi, prima e dopo) |
-| PUT | `/api/aziende/:id/etichette` | sessione | Elenco di id | Etichette dell'azienda | `azienda.etichette_modificate` |
-| POST | `/api/aziende/:id/referenti` | sessione | `nome`, `ruolo`, `telefono`, `email`, `principale` | Referente creato | `referente.creato` (solo id) |
-| PUT | `/api/referenti/:id` | sessione | Come sopra | Referente aggiornato | `referente.modificato` (nomi dei campi) |
+| PUT | `/api/aziende/:id/commerciale` | sessione | Solo i campi da cambiare, almeno uno: `statoCommerciale`, `fineProva` o null, `assegnatarioId` o null | Dati commerciali aggiornati | `azienda.commerciale_modificata` (campi, prima e dopo); niente se non cambia nulla |
+| PUT | `/api/aziende/:id/etichette` | sessione | Solo le differenze: `aggiungi`, `togli` (id); massimo 20 per azienda | Etichette dell'azienda | `azienda.etichette_modificate` (id aggiunti e tolti) |
+| POST | `/api/aziende/:id/referenti` | sessione | `nome`, e se ci sono `ruolo`, `telefono`, `email`, `principale`; massimo 50 per azienda | Referente creato; se è principale, l'altro smette di esserlo | `referente.creato` (solo id) |
+| PUT | `/api/referenti/:id` | sessione | Solo i campi da cambiare, almeno uno | Referente aggiornato | `referente.modificato` (nomi dei campi) |
 | DELETE | `/api/referenti/:id` | sessione | — | 204 | `referente.eliminato` |
 
 ### Note, promemoria, etichette
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/aziende/:id/note` | sessione | `pagina` | Note con autore e data | `note.consultate` |
-| POST | `/api/aziende/:id/note` | sessione | `tipo`, `testo` (massimo 5.000 caratteri), `chiave` (contro il doppio invio) | Nota creata | `nota.creata` (id, tipo) |
-| PUT | `/api/note/:id` | sessione | `tipo`, `testo` | Nota aggiornata | `nota.modificata` |
-| DELETE | `/api/note/:id` | sessione | — | 204 (resta come eliminata) | `nota.eliminata` |
-| GET | `/api/promemoria` | sessione | `vista` (`oggi`, `scaduti`, `prossimi`, `tutti`), `assegnatarioId` | Promemoria con il nome dell'azienda | `promemoria.consultati` |
-| POST | `/api/aziende/:id/promemoria` | sessione | `titolo`, `scadenza`, `assegnatarioId`, `chiave` | Promemoria creato | `promemoria.creato` |
-| PUT | `/api/promemoria/:id` | sessione | `titolo`, `scadenza`, `assegnatarioId`, `stato` | Promemoria aggiornato | `promemoria.modificato` |
-| POST | `/api/promemoria/:id/completa` | sessione | `nota` | Promemoria completato e nota creata | `promemoria.completato` |
-| GET | `/api/etichette` | sessione | — | Elenco | `etichette.consultate` |
-| POST | `/api/etichette` | sessione | `nome`, `colore` (`successo`, `attenzione`, `critico`, `info`, `neutro`) | Etichetta creata; doppione rifiutato | `etichetta.creata` |
-| PUT | `/api/etichette/:id` | sessione | `nome`, `colore` | Etichetta aggiornata | `etichetta.modificata` |
-| DELETE | `/api/etichette/:id` | sessione | — | 204 | `etichetta.eliminata` |
+| GET | `/api/aziende/:id/note` | sessione | `primaDi` (id di una nota della stessa azienda) | 50 note per volta, dalla più recente, con autore, data, `modificabile` ed `eliminabile`; `altre` | `note.consultate` (righe) |
+| POST | `/api/aziende/:id/note` | sessione | `tipo`, `testo` (massimo 5.000 caratteri), `chiave` (UUID, contro il doppio invio) | Nota creata, o quella già creata con la stessa chiave | `nota.creata` (id, tipo) |
+| PUT | `/api/note/:id` | sessione, solo l'autore | `tipo`, `testo` | Nota aggiornata | `nota.modificata` (nomi dei campi) |
+| DELETE | `/api/note/:id` | sessione, solo l'autore; chiunque se l'autore è disattivato | — | 204 (resta come eliminata per 30 giorni) | `nota.eliminata` (id, tipo, id dell'autore) |
+| GET | `/api/promemoria` | sessione | `vista` (`scaduti`, `oggi`, `prossimi` a 7 giorni, `tutti` gli aperti, `fatti` negli ultimi 30 giorni), `assegnatarioId`, `aziendaId` | Al massimo 200 promemoria con il nome dell'azienda; `altri`, `conteggi`, `oggi` | `promemoria.consultati` (vista, righe) |
+| POST | `/api/aziende/:id/promemoria` | sessione | `titolo`, `scadenza`, `assegnatarioId` (operatore attivo), `chiave` | Promemoria creato, o quello già creato con la stessa chiave | `promemoria.creato` (id, scadenza, assegnatario) |
+| PUT | `/api/promemoria/:id` | sessione | Solo i campi da cambiare, almeno uno: `titolo`, `scadenza`, `assegnatarioId`, `stato` (`aperto`, `annullato`) | Promemoria aggiornato; 409 se è completato | `promemoria.modificato` (campi; prima e dopo, tranne il titolo) |
+| POST | `/api/promemoria/:id/completa` | sessione | `esito` facoltativo: `tipo`, `testo` | Promemoria completato e la nota, o null | `promemoria.completato` (id, id della nota) |
+| POST | `/api/promemoria/:id/riapri` | sessione | — | Promemoria di nuovo aperto; la nota resta, non più collegata | `promemoria.riaperto` |
+| GET | `/api/etichette` | sessione | — | Elenco, con quante aziende la usano | `etichette.consultate` |
+| POST | `/api/etichette` | sessione | `nome`, `colore` (`successo`, `attenzione`, `critico`, `info`, `neutro`); massimo 100 in tutto | Etichetta creata; doppione rifiutato | `etichetta.creata` (id, colore) |
+| PUT | `/api/etichette/:id` | sessione | `nome`, `colore` | Etichetta aggiornata; doppione rifiutato | `etichetta.modificata` (nomi dei campi) |
+| DELETE | `/api/etichette/:id` | sessione | — | 204; si toglie da tutte le aziende | `etichetta.eliminata` (id, numero di aziende) |
 
 ### Stato e piano (solo se la domanda 3 resta sì)
 

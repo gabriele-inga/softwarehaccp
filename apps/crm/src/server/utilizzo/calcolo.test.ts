@@ -332,7 +332,14 @@ describe('pulizia', () => {
       dettagli: { sfide: 1 },
     });
     const [prima] = await admin`select max(progressivo) as p from crm.registro`;
-    expect(await pulisci(app)).toEqual({ provvisori: 0, sessioni: 0, sfide: 0, attivazioni: 0 });
+    expect(await pulisci(app)).toEqual({
+      provvisori: 0,
+      sessioni: 0,
+      sfide: 0,
+      attivazioni: 0,
+      note: 0,
+      referenti: 0,
+    });
     expect((await admin`select max(progressivo) as p from crm.registro`)[0]).toEqual(prima);
   });
 

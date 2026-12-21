@@ -84,6 +84,29 @@ describe('registro', () => {
     expect(titolo.parentElement?.getAttribute('role')).toBe('status');
   });
 
+  it('prima → dopo con il nome dell’operatore, senza identificativi e con una richiesta sola', async () => {
+    const ignoto = '00000000-0000-4000-8000-0000000000ff';
+    const cambio = (dopo: string) => ({
+      azione: 'azienda.commerciale_modificata',
+      dettagli: {
+        campi: ['assegnatarioId'],
+        prima: { assegnatarioId: ID_OPERATORE },
+        dopo: { assegnatarioId: dopo },
+      },
+    });
+    const s = servizio({
+      [R]: registro([
+        voce(2, cambio('00000000-0000-4000-8000-0000000000a2')),
+        voce(1, cambio(ignoto)),
+      ]),
+    });
+    apri('/registro');
+    expect(await screen.findByText('Chi lo segue: Operatore Uno → Operatore Due')).toBeTruthy();
+    expect(screen.getByText(t.dettagli.assegnatarioCambiato)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('00000000-');
+    expect(s.verso('GET /api/operatori')).toHaveLength(1);
+  });
+
   it('su computer è una tabella con le stesse informazioni', async () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: true,

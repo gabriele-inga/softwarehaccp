@@ -353,6 +353,7 @@ describe('etichette', () => {
       id: etichetta,
       nome: expect.stringMatching(/^Prova /) as string,
       colore: 'blu',
+      aziende: 1,
     });
     expect((await s.chiedi('GET', '/api/etichette', { cookie })).statusCode).toBe(200);
     expect(await registroDopo(s, da)).toMatchObject([

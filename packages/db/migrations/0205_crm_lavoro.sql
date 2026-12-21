@@ -197,12 +197,53 @@ CREATE TABLE crm.calcolo (
 CREATE INDEX calcolo_iniziato_idx ON crm.calcolo (iniziato_il DESC);
 --> statement-breakpoint
 
+-- ── Data di eliminazione ─────────────────────────────────────────────────────────────────
+-- Da questa data partono i 30 giorni della cancellazione vera (`crm.pulizia`): la mette il
+-- database, e una volta messa non si sposta né si toglie. Così il servizio non può far sparire
+-- subito una nota o un referente scrivendo una data vecchia.
+CREATE FUNCTION crm.nota_eliminata_il() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp
+  AS $$
+  BEGIN
+    IF TG_OP = 'UPDATE' AND OLD.eliminata_il IS NOT NULL THEN
+      NEW.eliminata_il := OLD.eliminata_il;
+    ELSIF NEW.eliminata_il IS NOT NULL THEN
+      NEW.eliminata_il := pg_catalog.now();
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+--> statement-breakpoint
+CREATE TRIGGER nota_eliminata_il BEFORE INSERT OR UPDATE ON crm.nota
+  FOR EACH ROW EXECUTE FUNCTION crm.nota_eliminata_il();
+--> statement-breakpoint
+CREATE FUNCTION crm.referente_eliminato_il() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp
+  AS $$
+  BEGIN
+    IF TG_OP = 'UPDATE' AND OLD.eliminato_il IS NOT NULL THEN
+      NEW.eliminato_il := OLD.eliminato_il;
+    ELSIF NEW.eliminato_il IS NOT NULL THEN
+      NEW.eliminato_il := pg_catalog.now();
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+--> statement-breakpoint
+CREATE TRIGGER referente_eliminato_il BEFORE INSERT OR UPDATE ON crm.referente
+  FOR EACH ROW EXECUTE FUNCTION crm.referente_eliminato_il();
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION crm.nota_eliminata_il(), crm.referente_eliminato_il() FROM PUBLIC;
+--> statement-breakpoint
+
 -- ── Pulizia ──────────────────────────────────────────────────────────────────────────────
--- Il servizio non può cancellare sessioni né collegamenti di attivazione: lo fa questa funzione,
--- con regole fisse. Svuota subito i campi provvisori dei collegamenti scaduti; cancella sessioni,
--- sfide e collegamenti finiti da più di 30 giorni. Il registro non si cancella mai.
+-- Il servizio non può cancellare sessioni, collegamenti di attivazione, note né referenti: lo fa
+-- questa funzione, con regole fisse. Svuota subito i campi provvisori dei collegamenti scaduti; cancella sessioni,
+-- sfide e collegamenti finiti da più di 30 giorni; cancella note e referenti eliminati da più di
+-- 30 giorni, togliendo prima il collegamento dai promemoria. Il registro non si cancella mai.
 CREATE FUNCTION crm.pulizia()
-  RETURNS TABLE (provvisori_svuotati bigint, sessioni bigint, sfide bigint, attivazioni bigint)
+  RETURNS TABLE (provvisori_svuotati bigint, sessioni bigint, sfide bigint, attivazioni bigint,
+    note bigint, referenti bigint)
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, pg_temp
   AS $$
@@ -211,6 +252,8 @@ CREATE FUNCTION crm.pulizia()
     v_sessioni bigint;
     v_sfide bigint;
     v_attivazioni bigint;
+    v_note bigint;
+    v_referenti bigint;
     v_limite timestamptz := pg_catalog.now() - interval '30 days';
   BEGIN
     UPDATE crm.attivazione a
@@ -226,7 +269,13 @@ CREATE FUNCTION crm.pulizia()
     GET DIAGNOSTICS v_sfide = ROW_COUNT;
     DELETE FROM crm.attivazione a WHERE a.scade_il < v_limite;
     GET DIAGNOSTICS v_attivazioni = ROW_COUNT;
-    RETURN QUERY SELECT v_provvisori, v_sessioni, v_sfide, v_attivazioni;
+    UPDATE crm.promemoria p SET nota_esito_id = NULL
+      FROM crm.nota n WHERE n.id = p.nota_esito_id AND n.eliminata_il < v_limite;
+    DELETE FROM crm.nota n WHERE n.eliminata_il < v_limite;
+    GET DIAGNOSTICS v_note = ROW_COUNT;
+    DELETE FROM crm.referente r WHERE r.eliminato_il < v_limite;
+    GET DIAGNOSTICS v_referenti = ROW_COUNT;
+    RETURN QUERY SELECT v_provvisori, v_sessioni, v_sfide, v_attivazioni, v_note, v_referenti;
   END
   $$;
 --> statement-breakpoint
@@ -239,7 +288,8 @@ GRANT EXECUTE ON FUNCTION crm.pulizia() TO crm_app;
 REVOKE ALL ON ALL TABLES IN SCHEMA crm FROM PUBLIC;
 --> statement-breakpoint
 -- Solo il servizio: i comandi sul server non vedono il lavoro commerciale né i riepiloghi.
--- Scheda, referenti, note e promemoria non si cancellano: si segnano come eliminati o annullati.
+-- Scheda e promemoria non si cancellano. Referenti e note il servizio li segna solo come eliminati:
+-- la cancellazione vera, dopo 30 giorni, la fa `crm.pulizia`.
 GRANT SELECT, INSERT, UPDATE ON crm.azienda_scheda, crm.riepilogo_azienda, crm.calcolo TO crm_app;
 --> statement-breakpoint
 -- Di referenti, note e promemoria si aggiornano contenuto e stato: autore, azienda e data di

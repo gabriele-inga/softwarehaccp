@@ -69,6 +69,8 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
     gruppo: 'consultazioni',
     dettagli: ['dal', 'al', 'modulo', 'giorni'],
   },
+  'note.consultate': { gruppo: 'consultazioni', dettagli: ['righe'] },
+  'promemoria.consultati': { gruppo: 'consultazioni', dettagli: ['vista', 'righe'] },
   'etichette.consultate': { gruppo: 'consultazioni', dettagli: ['righe'] },
   'operatori.consultati': { gruppo: 'consultazioni', dettagli: ['righe'] },
   'sessioni.consultate': { gruppo: 'consultazioni', dettagli: ['righe'] },
@@ -82,6 +84,24 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
   },
 
   'riepiloghi.ricalcolo_chiesto': { gruppo: 'modifiche', dettagli: [] },
+  'azienda.commerciale_modificata': {
+    gruppo: 'modifiche',
+    dettagli: ['campi', 'prima', 'dopo'],
+  },
+  'azienda.etichette_modificate': { gruppo: 'modifiche', dettagli: ['aggiunte', 'tolte'] },
+  'referente.creato': { gruppo: 'modifiche', dettagli: [] },
+  'referente.modificato': { gruppo: 'modifiche', dettagli: ['campi'] },
+  'referente.eliminato': { gruppo: 'modifiche', dettagli: [] },
+  'nota.creata': { gruppo: 'modifiche', dettagli: ['tipo'] },
+  'nota.modificata': { gruppo: 'modifiche', dettagli: ['campi'] },
+  'nota.eliminata': { gruppo: 'modifiche', dettagli: ['tipo', 'autoreId'] },
+  'promemoria.creato': { gruppo: 'modifiche', dettagli: ['scadenza', 'assegnatarioId'] },
+  'promemoria.modificato': { gruppo: 'modifiche', dettagli: ['campi', 'prima', 'dopo'] },
+  'promemoria.completato': { gruppo: 'modifiche', dettagli: ['conEsito'] },
+  'promemoria.riaperto': { gruppo: 'modifiche', dettagli: [] },
+  'etichetta.creata': { gruppo: 'modifiche', dettagli: ['colore'] },
+  'etichetta.modificata': { gruppo: 'modifiche', dettagli: ['campi'] },
+  'etichetta.eliminata': { gruppo: 'modifiche', dettagli: ['aziende'] },
 
   'elenco.esportato': {
     gruppo: 'esportazioni',
@@ -118,7 +138,7 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
   },
   'pulizia.eseguita': {
     gruppo: 'sistema',
-    dettagli: ['provvisori', 'sessioni', 'sfide', 'attivazioni'],
+    dettagli: ['provvisori', 'sessioni', 'sfide', 'attivazioni', 'note', 'referenti'],
   },
   'registro.ancorato': { gruppo: 'sistema', dettagli: ['progressivo', 'righe'] },
   'registro.allarme': {
