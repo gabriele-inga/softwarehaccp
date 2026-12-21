@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { queryScheda } from '../../api/query.js';
+import { chiaviQuery, queryScheda } from '../../api/query.js';
 import type { SchedaAzienda } from '../../api/schemi.js';
 import { it as testi } from '../../i18n/it.js';
 import { lavoro as t } from '../../i18n/lavoro.js';
@@ -446,6 +446,48 @@ describe('promemoria', () => {
     ]);
   });
 
+  // L'elenco dei clienti mostra il promemoria più vicino: tornando lì deve essere quello nuovo.
+  const daRileggere = (p: ReturnType<typeof monta>) =>
+    p.queryClient.getQueryState(chiaviQuery.aziende)?.isInvalidated;
+
+  it('creare, modificare, togliere e chiudere fanno rileggere l’elenco dei clienti', async () => {
+    const { servizio, ...pagina } = await nellaScheda();
+    servizio.imposta(CREA, { stato: 201, corpo: promemoria({ id: 'p2' }) });
+    servizio.imposta('PUT /api/promemoria/p1', { corpo: promemoria() });
+    servizio.imposta(COMPLETA, completato());
+    const modifica = t.promemoria.di(t.comune.modifica, 'Richiamare il titolare');
+    const gesti = [
+      () => {
+        premi(t.promemoria.nuovo);
+        scrivi(t.promemoria.cheCosa, 'Mandare il listino');
+        premi(t.comune.salva);
+      },
+      () => {
+        premi(modifica);
+        scrivi(t.promemoria.quando, '2027-01-08');
+        premi(t.comune.salva);
+      },
+      () => {
+        premi(modifica);
+        premi(t.promemoria.togli);
+        premi(t.promemoria.togliConferma);
+      },
+      () => {
+        premi(FATTO);
+        premi(t.fatto.conferma);
+      },
+    ];
+    for (const gesto of gesti) {
+      pagina.queryClient.setQueryData(chiaviQuery.aziende, {});
+      expect(daRileggere(pagina)).toBe(false);
+      gesto();
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      expect(daRileggere(pagina)).toBe(true);
+    }
+  });
+
   it('pagina: divisi per urgenza, con l’azienda e chi non è più attivo', async () => {
     servizioFinto({
       ...RISPOSTE,
@@ -500,11 +542,15 @@ describe('promemoria', () => {
       ]),
       'POST /api/promemoria/p1/riapri': { corpo: { promemoria: promemoria() } },
     });
-    monta(<ElencoPromemoria filtri={{ vista: 'fatti' }} onFiltri={() => undefined} />);
+    const pagina = monta(
+      <ElencoPromemoria filtri={{ vista: 'fatti' }} onFiltri={() => undefined} />,
+    );
     await screen.findByText(t.promemoria.fattoDa('Operatore Due', '20/12/2026, 11:00'));
+    pagina.queryClient.setQueryData(chiaviQuery.aziende, {});
     servizio.imposta(FATTI, elencoPromemoria([]));
     premi(t.promemoria.di(t.promemoria.riapri, 'Richiamare il titolare'));
     expect(await screen.findByText(t.promemoria.vuotoFatti)).toBeTruthy();
+    expect(daRileggere(pagina)).toBe(true);
   });
 });
 

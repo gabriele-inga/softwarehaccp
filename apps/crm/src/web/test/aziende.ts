@@ -23,6 +23,7 @@ export const riga = (campi: Partial<RigaAzienda> = {}): RigaAzienda => ({
   fineProva: null,
   statoCommerciale: 'nuovo',
   etichette: [],
+  prossimoPromemoria: null,
   ...campi,
 });
 

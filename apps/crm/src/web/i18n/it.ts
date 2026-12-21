@@ -367,6 +367,13 @@ export const it = {
       domani: 'Scade domani',
       tra: (n: number, data: string) => `Scade tra ${String(n)} giorni (${data})`,
     },
+    promemoria: {
+      scaduto: (n: number, data: string) =>
+        `Promemoria scaduto da ${plurale(n, '1 giorno', `${String(n)} giorni`)} (${data})`,
+      oggi: 'Promemoria per oggi',
+      domani: 'Promemoria per domani',
+      per: (data: string) => `Promemoria per il ${data}`,
+    },
     motivo: {
       sospesa: 'Azienda sospesa',
       disdetta: 'Azienda disdetta',

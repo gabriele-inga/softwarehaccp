@@ -43,8 +43,11 @@ export function rileggiNote(client: QueryClient, aziendaId: string): void {
   void client.invalidateQueries({ queryKey: chiaviLavoro.note(aziendaId) });
 }
 
+/** L'elenco dei clienti mostra il promemoria più vicino: si rilegge al ritorno. */
 export function rileggiPromemoria(client: QueryClient): void {
-  void client.invalidateQueries({ queryKey: chiaviLavoro.promemoria });
+  for (const queryKey of [chiaviLavoro.promemoria, chiaviQuery.aziende]) {
+    void client.invalidateQueries({ queryKey });
+  }
 }
 
 /** Cambia la scheda già letta. L'elenco dei clienti mostra gli stessi dati: si rilegge al ritorno. */

@@ -124,6 +124,8 @@ export const schemaElencoAziende = z.object({
       fineProva: z.nullable(giorno),
       statoCommerciale: z.enum(STATI_COMMERCIALI),
       etichette: z.array(etichetta),
+      /** Scadenza del promemoria aperto più vicino, di chiunque sia (F-357). */
+      prossimoPromemoria: z.nullable(giorno),
     }),
   ),
   /** Righe con la vista e i filtri scelti. */

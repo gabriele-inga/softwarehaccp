@@ -132,6 +132,27 @@ describe('elenco dei clienti', () => {
     expect(righe[1]?.textContent).toContain(t.conAccesso(t.giornoFa('19/12/2026', 2)));
   });
 
+  it.each([
+    ['computer', 'table'],
+    ['telefono', 'list'],
+  ])('su %s dice il prossimo promemoria, e «scaduto» a parole', async (schermo, ruolo) => {
+    if (schermo === 'computer') schermoLargo();
+    servizio({
+      [CERCA]: elenco([
+        riga({ id: 'a', ragioneSociale: 'Azienda A', prossimoPromemoria: '2026-12-18' }),
+        riga({ id: 'b', ragioneSociale: 'Azienda B', prossimoPromemoria: '2026-12-28' }),
+        riga({ id: 'c', ragioneSociale: 'Azienda C' }),
+      ]),
+    });
+    apri('/');
+    const tutte = within(await screen.findByRole(ruolo, { name: t.elenco }));
+    const testoDi = (nome: string) =>
+      tutte.getByRole('link', { name: nome }).closest('tr, li')?.textContent;
+    expect(testoDi('Azienda A')).toContain('Promemoria scaduto da 3 giorni (18/12/2026)');
+    expect(testoDi('Azienda B')).toContain('Promemoria per il 28/12/2026');
+    expect(testoDi('Azienda C')).not.toContain('Promemoria');
+  });
+
   it('il titolo con il numero di righe ha un nome: l’annuncio sta fuori dal titolo', async () => {
     servizio();
     apri('/');

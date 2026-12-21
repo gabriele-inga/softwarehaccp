@@ -144,6 +144,22 @@ export async function righeElenco(
   return [...righe];
 }
 
+/**
+ * F-357: scadenza del promemoria aperto più vicino, di chiunque sia, per le aziende date. Letta al
+ * momento e non dal riepilogo. Solo la data: titolo e assegnatario non escono da qui.
+ */
+export async function prossimiPromemoria(
+  sql: Sql,
+  aziende: readonly string[],
+): Promise<Map<string, string>> {
+  if (aziende.length === 0) return new Map();
+  const righe = await sql<{ id: string; scadenza: string }[]>`
+    select azienda_id as id, min(scadenza)::text as scadenza from crm.promemoria
+    where azienda_id = any(${[...aziende]}::uuid[]) and stato = 'aperto'
+    group by azienda_id`;
+  return new Map(righe.map((r) => [r.id, r.scadenza]));
+}
+
 /** Quante aziende rispettano vista e filtri. */
 export async function contaElenco(sql: Sql, f: Filtri, oggi: string): Promise<number> {
   const [r] = await sql<{ n: number }[]>`

@@ -47,6 +47,19 @@ export function fineProva(
   return { testo: t.fineProva.tra(tra, data), urgente: false };
 }
 
+/** Il promemoria aperto più vicino. `null` se non ce ne sono: la riga non dice niente. */
+export function prossimoPromemoria(
+  scadenza: string | null,
+  oggi: string,
+): { testo: string; scaduto: boolean } | null {
+  if (scadenza === null) return null;
+  const tra = giorniTra(oggi, scadenza);
+  const p = t.promemoria;
+  if (tra < 0) return { testo: p.scaduto(-tra, giorno(scadenza)), scaduto: true };
+  if (tra === 0) return { testo: p.oggi, scaduto: false };
+  return { testo: tra === 1 ? p.domani : p.per(giorno(scadenza)), scaduto: false };
+}
+
 /**
  * Il motivo del livello di utilizzo, dal codice della regola e dai suoi numeri. I numeri sono
  * fermi all'ultimo calcolo. Se manca qualcosa non si inventa: nessuna frase.

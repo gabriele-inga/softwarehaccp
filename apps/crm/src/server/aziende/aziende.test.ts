@@ -58,7 +58,7 @@ type Chiave = keyof typeof SEMI;
 const TUTTE = Object.keys(SEMI) as Chiave[];
 
 interface Risposta {
-  aziende: RigaElenco[];
+  aziende: (RigaElenco & { prossimoPromemoria: string | null })[];
   totale: number;
   conteggi: Conteggi;
   oggi: string;
@@ -70,6 +70,7 @@ let s: ServizioProva;
 let cookie: string;
 const id = {} as Record<Chiave, string>;
 let etichetta: string;
+let operatore: string;
 
 const cerca = (corpo: unknown, c = cookie) =>
   s.chiedi('POST', '/api/aziende/cerca', { corpo, cookie: c });
@@ -84,7 +85,9 @@ const insieme = async (corpo: Record<string, unknown>) => chiavi(await trova(cor
 
 beforeAll(async () => {
   s = await creaServizioProva({ orologio: orologioProva(ADESSO) });
-  cookie = await entra(s, await creaOperatoreAttivato(s));
+  const op = await creaOperatoreAttivato(s);
+  operatore = op.id;
+  cookie = await entra(s, op);
   // Il database è condiviso con le altre prove del pacchetto: qui contano solo queste aziende.
   await s.admin`truncate crm.riepilogo_azienda, crm.calcolo`;
   for (const k of TUTTE) {
@@ -152,8 +155,45 @@ describe('risposta', () => {
         etichette: [
           { id: etichetta, nome: expect.stringMatching(/^Prova /) as string, colore: 'blu' },
         ],
+        prossimoPromemoria: null,
       },
     ]);
+  });
+
+  it('prossimo promemoria: il più vicino tra quelli aperti, solo la data, subito aggiornato (F-357)', async () => {
+    const promemoria: [Chiave, string, string][] = [
+      ['osteria', fa(-20), 'aperto'],
+      ['osteria', fa(-3), 'aperto'],
+      ['osteria', fa(5), 'annullato'],
+      ['ferma', fa(4), 'aperto'],
+      ['ferma', fa(0), 'aperto'],
+      ['mai', fa(1), 'annullato'],
+    ];
+    try {
+      for (const [k, scadenza, stato] of promemoria) {
+        await s.admin`
+          insert into crm.promemoria (azienda_id, titolo, scadenza, assegnatario_id, creato_da, stato)
+          values (${id[k]}, 'Sentinella titolo', ${scadenza}, ${operatore}, ${operatore}, ${stato})`;
+      }
+      await s.admin`
+        insert into crm.promemoria (azienda_id, titolo, scadenza, assegnatario_id, creato_da, stato,
+          completato_il, completato_da)
+        values (${id.mai}, 'Sentinella titolo', ${fa(2)}, ${operatore}, ${operatore}, 'completato',
+          ${ADESSO}, ${operatore})`;
+      const r = await cerca({});
+      expect(r.body).not.toContain('Sentinella');
+      const di = async (k: Chiave) =>
+        (await trova()).aziende.find((a) => a.id === id[k])?.prossimoPromemoria;
+      expect(await di('osteria')).toBe(fa(-3));
+      expect(await di('ferma')).toBe(fa(4));
+      expect(await di('mai')).toBeNull();
+      expect(await di('caffe')).toBeNull();
+      await s.admin`update crm.promemoria set stato = 'annullato'
+        where azienda_id = ${id.ferma} and scadenza = ${fa(4)}`;
+      expect(await di('ferma')).toBe(fa(0));
+    } finally {
+      await s.admin`delete from crm.promemoria where assegnatario_id = ${operatore}`;
+    }
   });
 
   it('senza scheda commerciale vale «nuovo»; i nulli restano nulli', async () => {

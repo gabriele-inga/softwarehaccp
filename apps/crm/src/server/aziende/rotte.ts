@@ -10,7 +10,14 @@ import { sha256 } from '../cripto.js';
 import { LettureRecenti, registra } from '../registro.js';
 import { leggi } from '../schemi.js';
 import { sessioneDi } from '../sessione/rotte.js';
-import { calcolatoIl, contaElenco, contaViste, righeElenco, statoCalcolo } from './elenco.js';
+import {
+  calcolatoIl,
+  contaElenco,
+  contaViste,
+  prossimiPromemoria,
+  righeElenco,
+  statoCalcolo,
+} from './elenco.js';
 import { rottaEsporta } from './esporta.js';
 import { filtriPerRegistro, schemaCerca } from './filtri.js';
 import { rotteScheda } from './scheda.js';
@@ -34,15 +41,22 @@ export function rotteAziende(app: FastifyInstance, d: Dipendenze): void {
     const adesso = d.orologio();
     const oggi = dataLocale(adesso);
     // Righe, totale e conteggi dallo stesso istante, anche se intanto finisce un calcolo.
-    const r = await d.sql.begin('isolation level repeatable read read only', async (tx) => ({
-      aziende: await righeElenco(tx, filtri, oggi, {
+    const r = await d.sql.begin('isolation level repeatable read read only', async (tx) => {
+      const righe = await righeElenco(tx, filtri, oggi, {
         quante: perPagina,
         salta: (pagina - 1) * perPagina,
-      }),
-      totale: await contaElenco(tx, filtri, oggi),
-      conteggi: await contaViste(tx, oggi),
-      calcolato: await calcolatoIl(tx),
-    }));
+      });
+      const promemoria = await prossimiPromemoria(
+        tx,
+        righe.map((a) => a.id),
+      );
+      return {
+        aziende: righe.map((a) => ({ ...a, prossimoPromemoria: promemoria.get(a.id) ?? null })),
+        totale: await contaElenco(tx, filtri, oggi),
+        conteggi: await contaViste(tx, oggi),
+        calcolato: await calcolatoIl(tx),
+      };
+    });
     // In memoria solo l'impronta dei parametri, mai il testo cercato.
     const impronta = sha256(JSON.stringify([filtri, pagina, perPagina]));
     await letture.registra(

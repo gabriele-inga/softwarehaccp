@@ -1,5 +1,6 @@
 import { Badge, classi } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
+import { CalendarClock, CircleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RigaAzienda } from '../../api/schemi.js';
 import { EtichettaAzienda } from '../../componenti/EtichettaAzienda.js';
@@ -13,6 +14,7 @@ import {
   giorniTra,
   giorno,
   motivoIndicatore,
+  prossimoPromemoria,
   ultimoAccesso,
 } from './testi-riga.js';
 
@@ -48,8 +50,34 @@ function Etichette({ etichette }: { etichette: RigaAzienda['etichette'] }) {
   );
 }
 
+/** Icona e parole: il rosso non è mai il solo segno che è scaduto. */
+function ProssimoPromemoria({ scadenza, oggi }: { scadenza: string | null; oggi: string }) {
+  const promemoria = prossimoPromemoria(scadenza, oggi);
+  if (promemoria === null) return null;
+  const Icona = promemoria.scaduto ? CircleAlert : CalendarClock;
+  return (
+    <span
+      className={classi(
+        'mt-1.5 flex items-start gap-1.5 text-xs tabular-nums',
+        promemoria.scaduto ? 'font-semibold text-tono-critico' : 'text-neutro-600',
+      )}
+    >
+      <Icona aria-hidden="true" className="size-4 shrink-0" />
+      {promemoria.testo}
+    </span>
+  );
+}
+
 /** Il nome è il solo collegamento della riga. Sul telefono prende il tocco di tutta la scheda. */
-function Nome({ azienda, aScheda = false }: { azienda: RigaAzienda; aScheda?: boolean }) {
+function Nome({
+  azienda,
+  oggi,
+  aScheda = false,
+}: {
+  azienda: RigaAzienda;
+  oggi: string;
+  aScheda?: boolean;
+}) {
   const dove = doveEPartitaIva(azienda);
   return (
     <>
@@ -67,6 +95,7 @@ function Nome({ azienda, aScheda = false }: { azienda: RigaAzienda; aScheda?: bo
       </Link>
       {dove ? <Sotto className="[overflow-wrap:anywhere]">{dove}</Sotto> : null}
       <Etichette etichette={azienda.etichette} />
+      <ProssimoPromemoria scadenza={azienda.prossimoPromemoria} oggi={oggi} />
     </>
   );
 }
@@ -116,7 +145,7 @@ export function colonneClienti(
       titolo: t.colonne.azienda,
       className: 'w-[26%]',
       ordine: ordine('nome'),
-      cella: (a) => <Nome azienda={a} />,
+      cella: (a) => <Nome azienda={a} oggi={oggi} />,
     },
     {
       id: 'stato',
@@ -176,7 +205,7 @@ export function RigaCliente({ azienda, oggi }: { azienda: RigaAzienda; oggi: str
   return (
     <div className="grid gap-3 md:grid-cols-2 md:gap-4 md:max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)]">
       <div className="min-w-0 md:max-lg:row-span-2">
-        <Nome azienda={azienda} aScheda />
+        <Nome azienda={azienda} oggi={oggi} aScheda />
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2">

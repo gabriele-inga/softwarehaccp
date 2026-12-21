@@ -5,6 +5,7 @@ import {
   fineProva,
   giorniTra,
   motivoIndicatore,
+  prossimoPromemoria,
   ultimoAccesso,
 } from './testi-riga.js';
 
@@ -39,6 +40,20 @@ describe('testi di una riga', () => {
 
   it('la fine della prova non riguarda chi non è in prova', () => {
     expect(fineProva({ stato: 'attivo', fineProva: '2026-12-01' }, OGGI)).toBeNull();
+  });
+
+  it.each([
+    ['2026-11-30', 'Promemoria scaduto da 21 giorni (30/11/2026)', true],
+    ['2026-12-20', 'Promemoria scaduto da 1 giorno (20/12/2026)', true],
+    ['2026-12-21', 'Promemoria per oggi', false],
+    ['2026-12-22', 'Promemoria per domani', false],
+    ['2027-01-04', 'Promemoria per il 04/01/2027', false],
+  ])('promemoria %s → %s', (data, testo, scaduto) => {
+    expect(prossimoPromemoria(data, OGGI)).toEqual({ testo, scaduto });
+  });
+
+  it('senza promemoria aperti non dice niente', () => {
+    expect(prossimoPromemoria(null, OGGI)).toBeNull();
   });
 
   // I numeri li dà la funzione vera del servizio: se cambia una regola, qui si vede.
