@@ -11,6 +11,11 @@ export function leggi<T>(schema: z.ZodType<T>, dato: unknown): T {
 /** Corpo vuoto (`{}`) delle modifiche senza dati. */
 export const schemaVuoto = z.strictObject({});
 
+export const schemaId = z.strictObject({ id: z.uuid() });
+
+/** Giorno `AAAA-MM-GG` che esiste davvero, in un intervallo ragionevole. */
+export const giorno = z.iso.date().refine((g) => g >= '2000-01-01' && g <= '2099-12-31');
+
 export const codiceSeiCifre = z.string().regex(/^[0-9]{6}$/);
 /** Come lo digita l'operatore, con spazi o trattini: lo normalizza il servizio. */
 export const codiceRecuperoDigitato = z.string().min(1).max(64);

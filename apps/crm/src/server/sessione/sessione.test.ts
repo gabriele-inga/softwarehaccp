@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   cookieDa,
   creaOperatoreAttivato,
+  creaOperatoreDaComando,
   creaServizioProva,
   entra,
   primoPasso,
@@ -11,6 +12,7 @@ import {
   type OperatoreProva,
   type ServizioProva,
 } from '../prova/aiuti.js';
+import { disattivaOperatore } from '../comandi/operazioni.js';
 import { sha256 } from '../cripto.js';
 import { COOKIE_SESSIONE } from '../sessioni.js';
 
@@ -151,9 +153,10 @@ describe('sessione', () => {
   it('operatori e opzioni: solo con sessione; nelle eccezioni solo chiavi note (L-2)', async () => {
     const cookie = await entra(s, op);
     const o = await s.chiedi('GET', '/api/operatori', { cookie });
-    expect(o.json<{ operatori: { id: string; nome: string }[] }>().operatori).toContainEqual({
+    expect(o.json<{ operatori: unknown[] }>().operatori).toContainEqual({
       id: op.id,
       nome: 'Bruno Prova',
+      attivo: true,
     });
     const opzioni = await s.chiedi('GET', '/api/opzioni', { cookie });
     expect(opzioni.statusCode).toBe(200);
@@ -167,6 +170,22 @@ describe('sessione', () => {
       'sospeso',
       'disdetto',
     ]);
+  });
+
+  it('operatori: anche disattivati e non ancora attivati, dopo gli attivi (F-348)', async () => {
+    const cookie = await entra(s, op);
+    const spento = await creaOperatoreAttivato(s, { nome: 'Aaa Spento' });
+    await disattivaOperatore(s.comando, spento.email);
+    const nuovo = await creaOperatoreDaComando(s, { nome: 'Aaa Nuovo' });
+    const { operatori } = (await s.chiedi('GET', '/api/operatori', { cookie })).json<{
+      operatori: { id: string; nome: string; attivo: boolean }[];
+    }>();
+    expect(operatori.filter((o) => [spento.id, nuovo.id].includes(o.id))).toEqual([
+      { id: nuovo.id, nome: 'Aaa Nuovo', attivo: false },
+      { id: spento.id, nome: 'Aaa Spento', attivo: false },
+    ]);
+    const attivi = operatori.map((o) => o.attivo);
+    expect(attivi).toEqual([...attivi].sort((a, b) => Number(b) - Number(a)));
   });
 
   it('codici di recupero rimasti: solo il numero, solo i propri e solo con sessione (P-002)', async () => {

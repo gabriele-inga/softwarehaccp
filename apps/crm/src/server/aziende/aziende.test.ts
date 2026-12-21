@@ -337,9 +337,9 @@ describe('ingressi', () => {
     }
   });
 
-  it('senza sessione 401; in GET la rotta non esiste', async () => {
+  it('senza sessione 401; in GET non si cerca: `cerca` è letto come id e rifiutato', async () => {
     expect((await cerca({}, '')).statusCode).toBe(401);
-    expect((await s.chiedi('GET', '/api/aziende/cerca', { cookie })).statusCode).toBe(404);
+    expect((await s.chiedi('GET', '/api/aziende/cerca', { cookie })).statusCode).toBe(400);
   });
 });
 

@@ -5,6 +5,7 @@
  */
 import type postgres from 'postgres';
 import type { Sql } from '../contesto.js';
+import { ORA_MS } from '../orologio.js';
 import { SOGLIE } from '../utilizzo/soglie.js';
 import type { Filtri } from './filtri.js';
 
@@ -169,3 +170,12 @@ export async function calcolatoIl(sql: Sql): Promise<Date | null> {
     select max(iniziato_il) as il from crm.calcolo where esito = 'ok'`;
   return r?.il ?? null;
 }
+
+/** Un calcolo dei riepiloghi più vecchio di così è «vecchio» (docs/12-crm.md §3.4). */
+const RIEPILOGO_VECCHIO_MS = 2 * ORA_MS;
+
+export const statoCalcolo = (calcolato: Date | null, adesso: Date) => ({
+  calcolatoIl: calcolato?.toISOString() ?? null,
+  riepilogoVecchio:
+    calcolato === null || adesso.getTime() - calcolato.getTime() > RIEPILOGO_VECCHIO_MS,
+});

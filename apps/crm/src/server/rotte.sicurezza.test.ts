@@ -118,7 +118,14 @@ describe('S-01: rotte pubbliche', () => {
   it('nessuna rotta di iscrizione, recupero della password o salute; nessuna rotta crea operatori', () => {
     const vietate =
       /registr|iscri|signup|sign-up|reset|dimentic|forgot|recupera|salute|health|invito/i;
-    expect(rotte().filter((r) => vietate.test(r.percorso))).toEqual([]);
+    // Il registro del CRM si chiama così, ma è una pagina protetta e si legge soltanto.
+    const registro = new Set(['/api/registro', '/api/registro/verifica']);
+    const letture = new Set(['GET', 'HEAD']);
+    expect(
+      rotte().filter(
+        (r) => vietate.test(r.percorso) && !(registro.has(r.percorso) && letture.has(r.metodo)),
+      ),
+    ).toEqual([]);
     // Nessun file del servizio, fuori dai comandi sul server, inserisce operatori o collegamenti.
     const radice = fileURLToPath(new URL('.', import.meta.url));
     const trovati: string[] = [];

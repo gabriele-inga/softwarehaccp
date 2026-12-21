@@ -44,7 +44,8 @@ export async function scriviRegistroCrm(sql: SqlCrm, voce: VoceRegistroCrm): Pro
   return Number(riga.progressivo);
 }
 
-export type MotivoCatenaRotta = 'riga_alterata' | 'catena_interrotta' | 'coda_mancante';
+export const MOTIVI_CATENA_ROTTA = ['riga_alterata', 'catena_interrotta', 'coda_mancante'] as const;
+export type MotivoCatenaRotta = (typeof MOTIVI_CATENA_ROTTA)[number];
 
 export interface EsitoVerificaRegistroCrm {
   integra: boolean;

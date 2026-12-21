@@ -8,6 +8,7 @@
  * S-57 se il registro non si scrive l'azione fallisce senza effetti
  * S-60 il registro non contiene segreti; un'email inesistente vi entra solo come impronta
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { POST_DI_SOLA_LETTURA } from './aziende/rotte.js';
 import { sblocca } from './comandi/operazioni.js';
@@ -37,12 +38,14 @@ const righeLog: string[] = [];
 /** Tutto ciò che è segreto e passa dal servizio durante le prove di questo file. */
 const TESTO_CERCATO = 'Sentinella Cercata Per Nome';
 const segreti = new Set<string>([TESTO_CERCATO]);
+const azienda = randomUUID();
 
 beforeAll(async () => {
   s = await creaServizioProva({
     env: { CRM_LIMITE_ACCESSI_INDIRIZZO: '300' },
     app: { fastify: opzioniLog('trace', { write: (r: string) => righeLog.push(r) }) },
   });
+  await s.admin`insert into tenant (id, ragione_sociale) values (${azienda}, 'Azienda di prova')`;
 });
 afterAll(async () => {
   await s.chiudi();
@@ -75,14 +78,32 @@ type Ricetta = (
   cookie: string,
 ) => Promise<{ metodo: string; url: string; corpo?: unknown }>;
 
+/** Ricetta di una lettura senza preparazione, uguale per GET e HEAD. */
+const lettura = (percorso: string, url: () => string = () => percorso): Record<string, Ricetta> =>
+  Object.fromEntries(
+    ['GET', 'HEAD'].map((metodo) => [
+      `${metodo} ${percorso}`,
+      () => Promise.resolve({ metodo, url: url() }),
+    ]),
+  );
+
 /** Come chiamare con successo ogni rotta protetta. Una rotta nuova senza ricetta fa fallire la prova. */
 const RICETTE: Record<string, Ricetta> = {
-  'GET /api/sessioni': () => Promise.resolve({ metodo: 'GET', url: '/api/sessioni' }),
-  'HEAD /api/sessioni': () => Promise.resolve({ metodo: 'HEAD', url: '/api/sessioni' }),
-  'GET /api/operatori': () => Promise.resolve({ metodo: 'GET', url: '/api/operatori' }),
-  'HEAD /api/operatori': () => Promise.resolve({ metodo: 'HEAD', url: '/api/operatori' }),
-  'GET /api/etichette': () => Promise.resolve({ metodo: 'GET', url: '/api/etichette' }),
-  'HEAD /api/etichette': () => Promise.resolve({ metodo: 'HEAD', url: '/api/etichette' }),
+  ...lettura('/api/sessioni'),
+  ...lettura('/api/operatori'),
+  ...lettura('/api/etichette'),
+  ...lettura('/api/registro'),
+  // Una al minuto in tutto.
+  ...lettura('/api/registro/verifica', () => {
+    s.orologio.avanza(60_000);
+    return '/api/registro/verifica';
+  }),
+  ...Object.assign(
+    {},
+    ...['', '/utilizzo', '/attivita'].map((parte) =>
+      lettura(`/api/aziende/:id${parte}`, () => `/api/aziende/${azienda}${parte}`),
+    ),
+  ),
   'POST /api/sessione/rinnova': () => {
     s.orologio.avanza(2 * 60_000);
     return Promise.resolve({ metodo: 'POST', url: '/api/sessione/rinnova' });
@@ -418,16 +439,23 @@ describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
       if (!chiamata) throw new Error(`manca la ricetta di ${k}`);
       const { metodo, url, corpo } = chiamata;
       const da = await ultimoProgressivo(s);
+      // La verifica non si raggruppa: lascia una riga ogni volta, una al minuto.
+      const verifica = k === 'GET /api/registro/verifica';
+      const passaTempo = () => {
+        if (verifica) s.orologio.avanza(60_000);
+      };
       for (let i = 0; i < 2; i++) {
+        passaTempo();
         const r = await s.chiedi(metodo, url, { cookie, corpo, ip: IP_GUASTO });
         expect(r.statusCode, k).toBe(500);
         expect(Object.keys(r.json<object>()), k).toEqual(['errore']);
       }
       expect(await registroDopo(s, da), k).toEqual([]);
       for (let i = 0; i < 2; i++) {
+        passaTempo();
         expect((await s.chiedi(metodo, url, { cookie, corpo })).statusCode, k).toBe(200);
       }
-      expect(await registroDopo(s, da), k).toHaveLength(1);
+      expect(await registroDopo(s, da), k).toHaveLength(verifica ? 2 : 1);
     }
   });
 
@@ -514,6 +542,29 @@ describe('S-60, S-32: niente segreti nel registro e nei log', () => {
     // L'email inesistente: solo un'impronta, mai il testo.
     expect(scarico).not.toContain(inesistente);
     expect(scarico).not.toContain(inesistente.split('@')[0] ?? '-');
+    // Il registro mostrato in pagina: niente segreti, sessioni, impronte, email degli operatori.
+    const lettore = await nuovoOperatore();
+    const suo = await sessione(lettore);
+    const nascosti = await s.admin<{ x: string }[]>`
+      select id::text as x from crm.sessione union select email from crm.operatore
+      union select dettagli->>'impronta' from crm.registro where dettagli ? 'impronta'`;
+    let mostrato = '';
+    for (let prima = '', giri = 0; giri < 100; giri++) {
+      const r = await s.chiedi('GET', `/api/registro${prima}`, { cookie: suo });
+      expect(r.statusCode).toBe(200);
+      mostrato += r.body;
+      const { righe: viste, altre } = r.json<{
+        righe: { progressivo: number }[];
+        altre: boolean;
+      }>();
+      if (!altre) break;
+      prima = `?primaDi=${String(viste.at(-1)?.progressivo)}`;
+    }
+    expect(mostrato).toContain('"accesso.fallito"');
+    expect(mostrato).toContain('"attivazione.completata"');
+    for (const x of [...segreti, ...nascosti.map((n) => n.x)]) {
+      expect(mostrato.includes(x), `nel registro mostrato: ${x.slice(0, 6)}…`).toBe(false);
+    }
     // Nei log niente cookie del CRM e niente intestazioni con segreti.
     expect(log).not.toMatch(/__Host-crm_(sessione|sfida)=/);
   });

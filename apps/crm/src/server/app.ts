@@ -24,6 +24,7 @@ import { Limitatore } from './limiti.js';
 import { orologioDiSistema, type Orologio } from './orologio.js';
 import { creaPassword, type Password } from './password.js';
 import { rotteProfilo } from './profilo/rotte.js';
+import { rotteRegistro } from './registro/rotte.js';
 import { ePubblica, eSottoApi, ROTTE_AUTOMATICHE } from './rotte-pubbliche.js';
 import { rotteSessione } from './sessione/rotte.js';
 import { caricaSessione } from './sessioni.js';
@@ -181,6 +182,7 @@ export function creaApp(o: OpzioniApp): FastifyInstance {
     rotteProfilo(a, d);
     rotteAziende(a, d);
     rotteEtichette(a, d);
+    rotteRegistro(a, d);
     rotteRiepiloghi(a, d, pianificatore);
     rotteStatiche(a, o.cartellaWeb ?? CARTELLA_WEB);
     fatto();

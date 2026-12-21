@@ -64,6 +64,34 @@ afterAll(async () => {
   await s.chiudi();
 });
 
+it('S-46: nessuna funzione di lettura del database, elencata dal catalogo, dà quelle stringhe', async () => {
+  const funzioni = await s.admin<{ nome: string; argomenti: string[] }[]>`
+    select p.proname as nome,
+      coalesce((select array_agg(format_type(t, null) order by n)
+        from unnest(p.proargtypes::oid[]) with ordinality as a(t, n)), '{}') as argomenti
+    from pg_proc p where p.pronamespace = 'crm_lettura'::regnamespace order by 1`;
+  expect(funzioni.length).toBeGreaterThanOrEqual(5);
+  for (const { nome, argomenti } of funzioni) {
+    // Date: gli ultimi 7 giorni, dalla più vecchia; numeri: le settimane.
+    let date = 0;
+    const valori = argomenti.map((t) => {
+      if (t === 'uuid') return `'${azienda}'::uuid`;
+      if (t === 'date') return date++ === 0 ? 'current_date - 7' : 'current_date + 1';
+      if (t === 'integer') return '12';
+      throw new Error(`${nome}: argomento ${t} da aggiungere a questa prova`);
+    });
+    const righe = await s.sql.unsafe<{ r: string }[]>(
+      `select row_to_json(x)::text as r from crm_lettura.${nome}(${valori.join(', ')}) x`,
+    );
+    const testo = righe.map((x) => x.r).join('\n');
+    // Le sedi mancano a quest'azienda; tutte le altre funzioni devono avere qualcosa da dire.
+    if (nome !== 'sedi') expect(righe.length, nome).toBeGreaterThan(0);
+    for (const [quale, sentinella] of Object.entries(SENTINELLE)) {
+      expect(testo.includes(sentinella), `${nome}: ${quale}`).toBe(false);
+    }
+  }
+});
+
 it('S-47: nessuna rotta di lettura fa uscire persone, contenuti o identificativi di utenti', async () => {
   const letture = [
     ...s.app.elencoRotte
@@ -73,6 +101,7 @@ it('S-47: nessuna rotta di lettura fa uscire persone, contenuti o identificativi
     ...Object.keys(POST_DI_SOLA_LETTURA),
   ];
   expect(letture).toContain('POST /api/aziende/cerca');
+  expect(letture).toContain('GET /api/aziende/:id/attivita');
   for (const k of letture) {
     const [metodo = '', percorso = ''] = k.split(' ');
     const r = await s.chiedi(metodo, percorso.replace(':id', azienda), { cookie, corpo: {} });

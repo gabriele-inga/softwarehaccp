@@ -7,13 +7,13 @@ import { dataLocale } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { Dipendenze } from '../contesto.js';
 import { sha256 } from '../cripto.js';
-import { ORA_MS } from '../orologio.js';
 import { LettureRecenti, registra } from '../registro.js';
 import { leggi } from '../schemi.js';
 import { sessioneDi } from '../sessione/rotte.js';
-import { calcolatoIl, contaElenco, contaViste, righeElenco } from './elenco.js';
+import { calcolatoIl, contaElenco, contaViste, righeElenco, statoCalcolo } from './elenco.js';
 import { rottaEsporta } from './esporta.js';
 import { filtriPerRegistro, schemaCerca } from './filtri.js';
+import { rotteScheda } from './scheda.js';
 
 /**
  * `POST` che non modificano nulla: nel registro contano come letture e si possono raggruppare
@@ -23,11 +23,9 @@ export const POST_DI_SOLA_LETTURA: Readonly<Record<string, string>> = {
   'POST /api/aziende/cerca': 'il testo cercato può contenere dati di persone: sta nel corpo',
 };
 
-/** Un calcolo dei riepiloghi più vecchio di così è «vecchio» (docs/12-crm.md §3.4). */
-const RIEPILOGO_VECCHIO_MS = 2 * ORA_MS;
-
 export function rotteAziende(app: FastifyInstance, d: Dipendenze): void {
   rottaEsporta(app, d);
+  rotteScheda(app, d);
   const letture = new LettureRecenti();
 
   app.post('/api/aziende/cerca', async (req) => {
@@ -61,9 +59,7 @@ export function rotteAziende(app: FastifyInstance, d: Dipendenze): void {
       totale: r.totale,
       conteggi: r.conteggi,
       oggi,
-      calcolatoIl: r.calcolato?.toISOString() ?? null,
-      riepilogoVecchio:
-        r.calcolato === null || adesso.getTime() - r.calcolato.getTime() > RIEPILOGO_VECCHIO_MS,
+      ...statoCalcolo(r.calcolato, adesso),
     };
   });
 }

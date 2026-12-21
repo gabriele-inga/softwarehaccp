@@ -17,6 +17,7 @@ export {
 export {
   ATTORI_REGISTRO_CRM,
   ESITI_REGISTRO_CRM,
+  MOTIVI_CATENA_ROTTA,
   scriviRegistroCrm,
   verificaRegistroCrm,
   type AttoreRegistroCrm,

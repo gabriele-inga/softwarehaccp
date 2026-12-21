@@ -163,6 +163,35 @@ describe('S-34: ricerca, filtri, ordine e pagine', () => {
     expect(await impronta()).toEqual(prima);
   });
 
+  it('SQL e tipi sbagliati nell’indirizzo di ogni lettura con parametri: 400, nessuna riga cambia', async () => {
+    const prima = await impronta();
+    const da = await ultimoProgressivo(s);
+    const parametri: Record<string, string[]> = {
+      '/api/registro': ['dal', 'al', 'operatoreId', 'gruppo', 'aziendaId', 'primaDi', 'inventato'],
+      [`/api/aziende/${ID_FINTO}/utilizzo`]: ['periodo', 'inventato'],
+      [`/api/aziende/${ID_FINTO}/attivita`]: ['dal', 'al', 'modulo', 'inventato'],
+    };
+    for (const [percorso, campi] of Object.entries(parametri)) {
+      for (const campo of campi) {
+        for (const valore of [...SQL, '', '__proto__', '1e9', '2026-02-30', 'x'.repeat(3_000)]) {
+          const url = `${percorso}?${campo}=${encodeURIComponent(valore)}`;
+          const r = await s.chiedi('GET', url, { cookie });
+          expect(r.statusCode, url.slice(0, 120)).toBe(400);
+        }
+        const doppio = await s.chiedi('GET', `${percorso}?${campo}=1&${campo}=2`, { cookie });
+        expect(doppio.statusCode, `${percorso} ${campo} ripetuto`).toBe(400);
+      }
+    }
+    for (const parte of ['', '/utilizzo', '/attivita']) {
+      for (const id of [...SQL, `${ID_FINTO}x`]) {
+        const url = `/api/aziende/${encodeURIComponent(id)}${parte}`;
+        expect((await s.chiedi('GET', url, { cookie })).statusCode, url).toBe(400);
+      }
+    }
+    expect(await impronta()).toEqual(prima);
+    expect(await ultimoProgressivo(s)).toBe(da);
+  });
+
   it('una pagina non supera mai 100 righe', async () => {
     for (const perPagina of [101, 100_000, -1, 0]) {
       const r = await s.chiedi('POST', CERCA, { cookie, corpo: { perPagina } });

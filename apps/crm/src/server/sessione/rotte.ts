@@ -6,13 +6,12 @@
 import { crm } from '@haccp/db';
 import { PIANI, STATI_TENANT } from '@haccp/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { z } from 'zod';
 import type { Dipendenze } from '../contesto.js';
 import { ECCEZIONI_MOSTRABILI } from '../eccezioni.js';
 import { ErroreCrm, nonAutenticato } from '../errori.js';
 import { ORA_MS, secondiA, piu } from '../orologio.js';
 import { LettureRecenti, registra } from '../registro.js';
-import { leggi, schemaVuoto } from '../schemi.js';
+import { leggi, schemaId, schemaVuoto } from '../schemi.js';
 import {
   INATTIVITA_MS,
   chiudiSessione,
@@ -37,8 +36,6 @@ export const OPZIONI = {
   moduli: crm.MODULI_CRM,
   soglie: SOGLIE,
 } as const;
-
-const schemaId = z.strictObject({ id: z.uuid() });
 
 /** La sessione c'è sempre sulle rotte protette: se manca è un errore del servizio, non un 200. */
 export function sessioneDi(req: FastifyRequest): SessioneAttiva {
@@ -194,10 +191,11 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
 
   app.get('/api/operatori', async (req) => {
     const s = sessioneDi(req);
-    const righe = await d.sql<{ id: string; nome: string }[]>`
-      select id, nome from crm.operatore
-      where disattivato_il is null and password_hash is not null and totp_attivato_il is not null
-      order by nome, id`;
+    // Anche chi non può entrare: nel registro resta il suo nome (F-348).
+    const righe = await d.sql<{ id: string; nome: string; attivo: boolean }[]>`
+      select id, nome, (disattivato_il is null and password_hash is not null
+                        and totp_attivato_il is not null) as attivo
+      from crm.operatore order by attivo desc, nome, id`;
     await letture.registra(
       { sessioneId: s.id, rotta: 'GET /api/operatori', adesso: d.orologio() },
       () =>
@@ -207,7 +205,7 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
           dettagli: { righe: righe.length },
         }),
     );
-    return { operatori: righe.map((r) => ({ id: r.id, nome: r.nome })) };
+    return { operatori: righe.map((r) => ({ id: r.id, nome: r.nome, attivo: r.attivo })) };
   });
 
   // Nessun dato: solo elenchi fissi. Non va nel registro (eccezione motivata, §4).
