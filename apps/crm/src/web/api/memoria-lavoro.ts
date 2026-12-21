@@ -57,6 +57,13 @@ export function cambiaScheda(
   void client.invalidateQueries({ queryKey: chiaviQuery.aziende });
 }
 
+/** Un referente che diventa il principale cambia anche quello di prima: la scheda si rilegge. */
+export function rileggiScheda(client: QueryClient, aziendaId: string): void {
+  for (const queryKey of [chiaviQuery.scheda(aziendaId), chiaviQuery.aziende]) {
+    void client.invalidateQueries({ queryKey });
+  }
+}
+
 /** Il principale è uno solo e sta per primo, come nelle risposte del servizio. */
 export function conReferente(elenco: readonly Referente[], r: Referente): Referente[] {
   const altri = elenco.map((x) =>

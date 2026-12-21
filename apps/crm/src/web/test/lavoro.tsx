@@ -34,8 +34,8 @@ export const nota = (campi: Partial<Nota> = {}): Nota => ({
   autore: { id: ID_OPERATORE, nome: 'Operatore Uno' },
   creataIl: '2026-12-20T09:30:00.000Z',
   modificataIl: null,
-  modificabile: true,
-  eliminabile: true,
+  modificataDa: null,
+  versione: 1,
   ...campi,
 });
 export const note = (elenco: Nota[], altre = false) => ({ corpo: { note: elenco, altre } });
@@ -49,6 +49,7 @@ export const promemoria = (campi: Partial<Promemoria> = {}): Promemoria => ({
   assegnatario: { id: ID_OPERATORE, nome: 'Operatore Uno', attivo: true },
   completatoIl: null,
   completatoDa: null,
+  versione: 1,
   ...campi,
 });
 export const elencoPromemoria = (elenco: Promemoria[], altri = false) => ({

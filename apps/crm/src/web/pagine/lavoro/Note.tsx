@@ -4,6 +4,7 @@ import { FileText, Handshake, Mail, Phone, Presentation, type LucideIcon } from 
 import { useState } from 'react';
 import { conCodice } from '../../api/errori.js';
 import {
+  cercaNota,
   chiamateLavoro,
   chiaviLavoro,
   queryNote,
@@ -11,7 +12,7 @@ import {
   type Nota,
   type TipoNota,
 } from '../../api/lavoro.js';
-import { mettiNota, togliNota } from '../../api/memoria-lavoro.js';
+import { mettiNota, rileggiNote, togliNota } from '../../api/memoria-lavoro.js';
 import { ErroreConRiprova } from '../../componenti/Errore.js';
 import { ErroreLavoro } from '../../componenti/ErroreLavoro.js';
 import {
@@ -26,9 +27,11 @@ import { MostraAltre } from '../../componenti/MostraAltre.js';
 import { dataOra } from '../../componenti/ora.js';
 import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
+import { AvvisoConflitto, nomeAzione, useConVersione } from './conflitto.js';
 
 const t = lavoro.note;
 const c = lavoro.comune;
+const conflitto = lavoro.conflitto;
 const MASSIMO = 5000;
 
 const ICONE: Record<TipoNota, LucideIcon> = {
@@ -133,6 +136,37 @@ function NuovaNota({ aziendaId }: { aziendaId: string }) {
   );
 }
 
+/** Chi ha scritto la nota e, se è cambiata, chi l'ha cambiata per ultimo. */
+function ChiEQuando({ nota }: { nota: Nota }) {
+  return (
+    <>
+      {t.autore(nota.autore.nome, dataOra(nota.creataIl))}
+      {nota.modificataIl === null || nota.modificataDa === null ? null : (
+        <span className="block">
+          {t.modificata(nota.modificataDa.nome, dataOra(nota.modificataIl))}
+        </span>
+      )}
+    </>
+  );
+}
+
+const TestoDellaNota = ({ testo }: { testo: string }) => (
+  /* Sempre testo, senza collegamenti; `bdi` perché non cambi il verso di ciò che ha accanto. */
+  <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
+    <bdi>{testo}</bdi>
+  </p>
+);
+
+/** La nota com'è adesso, dentro l'avviso del conflitto. */
+const notaAttuale = (nota: Nota) => (
+  <div className="flex flex-col gap-1">
+    <p className="tabular-nums">
+      {t.tipi[tipoNoto(nota.tipo)]} · <ChiEQuando nota={nota} />
+    </p>
+    <TestoDellaNota testo={nota.testo} />
+  </div>
+);
+
 function ModificaNota({
   aziendaId,
   nota,
@@ -143,33 +177,71 @@ function ModificaNota({
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
-  const [tipo, setTipo] = useState(tipoNoto(nota.tipo));
-  const [testo, setTesto] = useState(nota.testo);
+  // Com'era all'apertura, anche se l'elenco si rilegge intanto.
+  const [partenza] = useState(nota);
+  const [tipo, setTipo] = useState(tipoNoto(partenza.tipo));
+  const [testo, setTesto] = useState(partenza.testo);
   const [errore, setErrore] = useState<string | null>(null);
-  const cambiata = tipo !== tipoNoto(nota.tipo) || testo.trim() !== nota.testo;
-  const salva = useMutation({
-    mutationFn: () => chiamateLavoro.modificaNota(nota.id, { tipo, testo: testo.trim() }),
-    gcTime: 0,
-    onSuccess: (nuova) => {
-      mettiNota(client, aziendaId, nuova);
+  const [chiave, cambiaChiave] = useChiaveInvio();
+  const cambiata = tipo !== tipoNoto(partenza.tipo) || testo.trim() !== partenza.testo;
+  const salva = useConVersione({
+    visto: partenza,
+    manda: (versione) =>
+      chiamateLavoro.modificaNota(partenza.id, { tipo, testo: testo.trim(), versione }),
+    rileggi: () => cercaNota(aziendaId, partenza.id),
+    onFatto: (nuova) => {
+      if (nuova) mettiNota(client, aziendaId, nuova);
+      else rileggiNote(client, aziendaId);
       onChiudi();
+    },
+  });
+  const sparita = salva.fase.tipo === 'sparito';
+  const chiudi = () => {
+    if (salva.daRileggere) rileggiNote(client, aziendaId);
+    onChiudi();
+  };
+  /** L'altro l'ha eliminata: il testo si può tenere come nota nuova. */
+  const crea = useMutation({
+    mutationFn: () => chiamateLavoro.creaNota(aziendaId, { tipo, testo: testo.trim(), chiave }),
+    gcTime: 0,
+    onSuccess: chiudi,
+    onError: (e) => {
+      if (conCodice(e, 'CHIAVE_GIA_USATA')) cambiaChiave();
     },
   });
   return (
     <PannelloModulo
       titolo={t.modificaTitolo}
       nonSalvato={cambiata}
-      inCorso={salva.isPending}
-      errore={salva.error}
-      onChiudi={onChiudi}
+      inCorso={salva.inCorso || crea.isPending}
+      errore={sparita ? crea.error : salva.errore}
+      salva={
+        nomeAzione(salva.fase, { normale: c.salva, loStesso: conflitto.salvaLoStesso }) ??
+        conflitto.nota.salvaNuova
+      }
+      onChiudi={chiudi}
       onInvia={() => {
         const trovato = erroreTesto(testo);
         setErrore(trovato);
         if (trovato !== null) return;
-        if (cambiata) salva.mutate();
+        if (sparita) {
+          // Il secondo clic di un doppio clic su «Salva» non crea una nota.
+          if (!salva.appenaComparsa()) crea.mutate();
+          return;
+        }
+        // Dopo un conflitto anche il testo di partenza è una modifica: l'altro l'ha cambiato.
+        if (cambiata || salva.daRileggere) salva.avanti();
         else onChiudi();
       }}
     >
+      <AvvisoConflitto
+        fase={salva.fase}
+        inCorso={salva.inCorso}
+        cambiato={conflitto.nota.cambiata}
+        sparito={conflitto.nota.sparita}
+        conseguenza={conflitto.nota.salvando}
+        mostra={notaAttuale}
+      />
       <SceltaTipo valore={tipo} onCambia={setTipo} />
       <CampoArea
         etichetta={t.testo}
@@ -196,10 +268,13 @@ function EliminaNota({
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
-  const elimina = useMutation({
-    mutationFn: () => chiamateLavoro.eliminaNota(nota.id),
-    onSuccess: () => {
-      togliNota(client, aziendaId, nota.id);
+  const [partenza] = useState(nota);
+  const elimina = useConVersione({
+    visto: partenza,
+    manda: (versione) => chiamateLavoro.eliminaNota(partenza.id, { versione }),
+    rileggi: () => cercaNota(aziendaId, partenza.id),
+    onFatto: () => {
+      togliNota(client, aziendaId, partenza.id);
       onChiudi();
     },
   });
@@ -207,12 +282,29 @@ function EliminaNota({
     <Conferma
       titolo={t.eliminaTitolo}
       testo={t.eliminaTesto}
-      inCorso={elimina.isPending}
-      errore={elimina.error}
-      onChiudi={onChiudi}
-      onConferma={() => {
-        elimina.mutate();
+      avviso={
+        elimina.daRileggere ? (
+          <AvvisoConflitto
+            fase={elimina.fase}
+            inCorso={elimina.inCorso}
+            cambiato={conflitto.nota.cambiata}
+            sparito={conflitto.giaEliminato}
+            conseguenza={conflitto.eliminando}
+            mostra={notaAttuale}
+          />
+        ) : undefined
+      }
+      azione={nomeAzione(elimina.fase, {
+        normale: c.elimina,
+        loStesso: conflitto.eliminaLoStesso,
+      })}
+      inCorso={elimina.inCorso}
+      errore={elimina.errore}
+      onChiudi={() => {
+        if (elimina.daRileggere) rileggiNote(client, aziendaId);
+        onChiudi();
       }}
+      onConferma={elimina.avanti}
     />
   );
 }
@@ -229,42 +321,31 @@ function RigaNota({ aziendaId, nota }: { aziendaId: string; nota: Nota }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <Badge icona={<Icona className="size-3.5" />}>{t.tipi[tipo]}</Badge>
         <span className="text-neutro-600 tabular-nums">
-          {t.autore(nota.autore.nome, dataOra(nota.creataIl))}
-          {nota.modificataIl === null ? null : (
-            <span className="block">{t.modificata(dataOra(nota.modificataIl))}</span>
-          )}
+          <ChiEQuando nota={nota} />
         </span>
       </div>
-      {/* Sempre testo, senza collegamenti; `bdi` perché non cambi il verso di ciò che ha accanto. */}
-      <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
-        <bdi>{nota.testo}</bdi>
-      </p>
-      {nota.modificabile || nota.eliminabile ? (
-        <div className="flex flex-wrap gap-2">
-          {nota.modificabile ? (
-            <Pulsante
-              variante="fantasma"
-              dimensione="compatto"
-              onClick={() => {
-                setAperto('modifica');
-              }}
-            >
-              {c.modifica}
-            </Pulsante>
-          ) : null}
-          {nota.eliminabile ? (
-            <Pulsante
-              variante="fantasma"
-              dimensione="compatto"
-              onClick={() => {
-                setAperto('elimina');
-              }}
-            >
-              {c.elimina}
-            </Pulsante>
-          ) : null}
-        </div>
-      ) : null}
+      <TestoDellaNota testo={nota.testo} />
+      {/* Ognuno può cambiare ed eliminare ogni nota, anche quelle dell'altro (F-356). */}
+      <div className="flex flex-wrap gap-2">
+        <Pulsante
+          variante="fantasma"
+          dimensione="compatto"
+          onClick={() => {
+            setAperto('modifica');
+          }}
+        >
+          {c.modifica}
+        </Pulsante>
+        <Pulsante
+          variante="fantasma"
+          dimensione="compatto"
+          onClick={() => {
+            setAperto('elimina');
+          }}
+        >
+          {c.elimina}
+        </Pulsante>
+      </div>
       {aperto === 'modifica' ? (
         <ModificaNota aziendaId={aziendaId} nota={nota} onChiudi={chiudi} />
       ) : null}

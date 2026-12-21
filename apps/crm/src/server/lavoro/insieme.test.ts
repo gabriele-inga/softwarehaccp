@@ -127,11 +127,73 @@ it('referenti principali creati e cambiati insieme: mai un errore, ne resta uno'
     ids.push(...r.risposte.map((x) => x.json<{ id: string }>().id));
     expect(await principali()).toBe(1);
   }
+  const versioni = new Map(
+    (
+      await s.admin<{ id: string; versione: number }[]>`
+        select id, versione from crm.referente where azienda_id = ${azienda}`
+    ).map((r) => [r.id, r.versione]),
+  );
   const cambi = await Promise.all(
-    ids.slice(0, 6).map((id) => chiama('PUT', `/api/referenti/${id}`, { principale: true })),
+    ids
+      .slice(0, 6)
+      .map((id) =>
+        chiama('PUT', `/api/referenti/${id}`, { principale: true, versione: versioni.get(id) }),
+      ),
   );
   expect(cambi.map((x) => x.statusCode)).toEqual([200, 200, 200, 200, 200, 200]);
   expect(await principali()).toBe(1);
+});
+
+it('stessa nota cambiata ed eliminata insieme con la stessa versione: vince una sola (T-18)', async () => {
+  for (let giro = 0; giro < GIRI; giro++) {
+    const nota = (
+      await chiama('POST', `${base}/note`, { tipo: 'altro', testo: 'Prima', chiave: randomUUID() })
+    ).json<{ id: string }>();
+    const url = `/api/note/${nota.id}`;
+    const r = await insieme(
+      'PUT',
+      url,
+      [1, 2, 3, 4].map((n) => ({ tipo: 'altro', testo: `Versione ${String(n)}`, versione: 1 })),
+    );
+    expect(r.stati).toEqual([200, 409, 409, 409]);
+    const voci = await s.admin`
+      select 1 from crm.registro
+      where azione = 'nota.modificata' and dettagli->>'nota' = ${nota.id}`;
+    expect(voci).toHaveLength(1);
+    const [salva, elimina] = await Promise.all([
+      chiama('PUT', url, { tipo: 'altro', testo: 'Ultima', versione: 2 }),
+      chiama('DELETE', url, { versione: 2 }),
+    ]);
+    // Se vince il salvataggio l'eliminazione trova un'altra versione; altrimenti la nota non c'è più.
+    expect([
+      [200, 409],
+      [404, 204],
+    ]).toContainEqual([salva.statusCode, elimina.statusCode]);
+    if (salva.statusCode === 200) {
+      expect((await chiama('DELETE', url, { versione: 3 })).statusCode).toBe(204);
+    }
+  }
+});
+
+it('promemoria passato a un altro mentre lo si cambia: 409, mai «non trovato»', async () => {
+  const altro = await creaOperatoreAttivato(s);
+  for (let giro = 0; giro < GIRI; giro++) {
+    const p = (
+      await chiama('POST', `${base}/promemoria`, {
+        titolo: 'Da passare',
+        scadenza: dataLocale(s.orologio()),
+        assegnatarioId: op.id,
+        chiave: randomUUID(),
+      })
+    ).json<{ id: string }>();
+    const r = await insieme('PUT', `/api/promemoria/${p.id}`, [
+      { assegnatarioId: altro.id, versione: 1 },
+      { titolo: 'Uno', versione: 1 },
+      { titolo: 'Due', versione: 1 },
+      { titolo: 'Tre', versione: 1 },
+    ]);
+    expect(r.stati).toEqual([200, 409, 409, 409]);
+  }
 });
 
 it('etichette con lo stesso nome insieme: una nasce, le altre 409; eliminare mentre si assegna', async () => {

@@ -165,6 +165,7 @@ describe('GET /api/aziende/:id', () => {
         telefono: null,
         email: null,
         principale: nome === 'Principale',
+        versione: 1,
       })),
       etichette: [{ id: etichetta, nome: `Scheda ${sigla}`, colore: 'info' }],
       oggi,

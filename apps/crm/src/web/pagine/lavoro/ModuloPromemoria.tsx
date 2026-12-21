@@ -9,10 +9,18 @@ import { Campo } from '../../componenti/Campo.js';
 import { Conferma, PannelloModulo, useChiaveInvio } from '../../componenti/Modulo.js';
 import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
-import { giorniPrima } from '../clienti/testi-riga.js';
+import { giorniPrima, giorno } from '../clienti/testi-riga.js';
+import {
+  AvvisoConflitto,
+  CampiAttuali,
+  nomeAzione,
+  useCampiCambiati,
+  useConVersione,
+} from './conflitto.js';
 import { SceltaOperatore } from './SceltaOperatore.js';
 
 const t = lavoro.promemoria;
+const conflitto = lavoro.conflitto;
 export const MASSIMO_TITOLO = 200;
 
 /** Il campo data del browser dà una data intera o niente. */
@@ -150,72 +158,152 @@ export function differenze<T extends object>(prima: T, dopo: T): Partial<T> {
   ) as Partial<T>;
 }
 
+/** Com'è adesso, tra quelli ancora da fare della stessa azienda. */
+const rileggiQuesto = async (p: Promemoria) =>
+  (await chiamateLavoro.promemoria({ aziendaId: p.azienda.id })).promemoria.find(
+    (x) => x.id === p.id,
+  );
+
+const promemoriaAttuale = (p: Promemoria) => (
+  <CampiAttuali
+    campi={[
+      [t.cheCosa, p.titolo],
+      [t.quando, giorno(p.scadenza)],
+      [t.chi, p.assegnatario.nome],
+    ]}
+  />
+);
+
+function TogliPromemoria({
+  promemoria,
+  onFatto,
+  onChiudi,
+}: {
+  promemoria: Promemoria;
+  onFatto: () => void;
+  /** `daRileggere`: intanto è cambiato, l'elenco dietro è vecchio. */
+  onChiudi: (daRileggere: boolean) => void;
+}) {
+  const [partenza] = useState(promemoria);
+  const togli = useConVersione({
+    visto: partenza,
+    manda: (versione) =>
+      chiamateLavoro.modificaPromemoria(partenza.id, { stato: 'annullato', versione }),
+    rileggi: () => rileggiQuesto(partenza),
+    onFatto,
+  });
+  return (
+    <Conferma
+      titolo={t.togliTitolo}
+      testo={t.togliTesto}
+      avviso={
+        togli.daRileggere ? (
+          <AvvisoConflitto
+            fase={togli.fase}
+            inCorso={togli.inCorso}
+            cambiato={conflitto.promemoria.cambiato}
+            sparito={conflitto.promemoria.chiuso}
+            conseguenza={conflitto.promemoria.togliendo}
+            mostra={promemoriaAttuale}
+          />
+        ) : undefined
+      }
+      azione={nomeAzione(togli.fase, {
+        normale: t.togliConferma,
+        loStesso: conflitto.togliLoStesso,
+      })}
+      inCorso={togli.inCorso}
+      errore={togli.errore}
+      onConferma={togli.avanti}
+      onChiudi={() => {
+        onChiudi(togli.daRileggere);
+      }}
+    />
+  );
+}
+
 export function ModificaPromemoria({
-  promemoria: p,
+  promemoria,
   onChiudi,
 }: {
   promemoria: Promemoria;
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
+  // Com'era all'apertura, anche se l'elenco si rilegge intanto.
+  const [p] = useState(promemoria);
   const [toglie, setToglie] = useState(false);
+  const [vecchio, setVecchio] = useState(false);
   const partenza = {
     titolo: p.titolo,
     scadenza: p.scadenza,
     assegnatarioId: p.assegnatario.id,
   };
   const { dati, errori, cambia, controllato } = useModulo(partenza);
-  const cambiati = differenze(partenza, { ...dati, titolo: dati.titolo.trim() });
+  const { cambiati, sporco, segnaMandati } = useCampiCambiati(partenza, {
+    ...dati,
+    titolo: dati.titolo.trim(),
+  });
   const fine = () => {
     rileggiPromemoria(client);
     onChiudi();
   };
-  const salva = useMutation({
-    mutationFn: () => chiamateLavoro.modificaPromemoria(p.id, cambiati),
-    gcTime: 0,
-    onSuccess: fine,
+  const salva = useConVersione({
+    visto: p,
+    manda: (versione) => chiamateLavoro.modificaPromemoria(p.id, { ...cambiati, versione }),
+    rileggi: () => rileggiQuesto(p),
+    onFatto: fine,
   });
-  const togli = useMutation({
-    mutationFn: () => chiamateLavoro.modificaPromemoria(p.id, { stato: 'annullato' }),
-    onSuccess: fine,
-  });
-  const sporco = Object.keys(cambiati).length > 0;
+  const attuale = salva.fase.tipo === 'cambiato' ? salva.fase.attuale : p;
   return (
     <>
       <PannelloModulo
         titolo={t.modificaTitolo}
         nonSalvato={sporco}
-        inCorso={salva.isPending}
-        errore={salva.error}
-        onChiudi={onChiudi}
+        inCorso={salva.inCorso}
+        errore={salva.errore}
+        salva={nomeAzione(salva.fase, {
+          normale: lavoro.comune.salva,
+          loStesso: conflitto.salvaLoStesso,
+        })}
+        onChiudi={salva.daRileggere || vecchio ? fine : onChiudi}
         onInvia={() => {
           if (!controllato()) return;
-          if (sporco) salva.mutate();
-          else onChiudi();
+          if (!sporco) {
+            onChiudi();
+            return;
+          }
+          segnaMandati();
+          salva.avanti();
         }}
       >
+        <AvvisoConflitto
+          fase={salva.fase}
+          inCorso={salva.inCorso}
+          cambiato={conflitto.promemoria.cambiato}
+          sparito={conflitto.promemoria.chiusoConTesto}
+          conseguenza={conflitto.salvandoCampi}
+          mostra={promemoriaAttuale}
+        />
         <Campi dati={dati} errori={errori} attuale={p.assegnatario} onCambia={cambia} />
-        <Pulsante
-          variante="secondario"
-          className="self-start"
-          onClick={() => {
-            setToglie(true);
-          }}
-        >
-          {t.togli}
-        </Pulsante>
+        {salva.fase.tipo === 'sparito' ? null : (
+          <Pulsante
+            variante="secondario"
+            className="self-start"
+            onClick={() => {
+              setToglie(true);
+            }}
+          >
+            {t.togli}
+          </Pulsante>
+        )}
       </PannelloModulo>
       {toglie ? (
-        <Conferma
-          titolo={t.togliTitolo}
-          testo={t.togliTesto}
-          azione={t.togliConferma}
-          inCorso={togli.isPending}
-          errore={togli.error}
-          onConferma={() => {
-            togli.mutate();
-          }}
-          onChiudi={() => {
+        <TogliPromemoria
+          promemoria={attuale}
+          onFatto={fine}
+          onChiudi={(daRileggere) => {
+            if (daRileggere) setVecchio(true);
             setToglie(false);
           }}
         />

@@ -130,7 +130,8 @@ export function PannelloModulo({
   inCorso: boolean;
   errore?: unknown;
   avviso?: ReactNode;
-  salva?: string;
+  /** Nome del pulsante che salva; `null` se non c'è più niente da salvare. */
+  salva?: string | null;
   /** L'azione toglie qualcosa al cliente: pulsante rosso. */
   critico?: boolean;
   /**
@@ -174,7 +175,7 @@ export function PannelloModulo({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!inCorso) onInvia();
+          if (!inCorso && salva !== null) onInvia();
         }}
       >
         <CorpoPannello>{children}</CorpoPannello>
@@ -193,9 +194,11 @@ export function PannelloModulo({
             ) : null
           }
         >
-          <Pulsante type="submit" variante={critico ? 'critico' : 'primario'} disabled={inCorso}>
-            {inCorso ? (attesa?.pulsante ?? lavoro.comune.salvataggio) : salva}
-          </Pulsante>
+          {salva === null ? null : (
+            <Pulsante type="submit" variante={critico ? 'critico' : 'primario'} disabled={inCorso}>
+              {inCorso ? (attesa?.pulsante ?? lavoro.comune.salvataggio) : salva}
+            </Pulsante>
+          )}
         </BarraPannello>
       </form>
       <BloccoUscita sporco={nonSalvato && !inCorso} />
@@ -208,6 +211,7 @@ export function PannelloModulo({
 export function Conferma({
   titolo,
   testo,
+  avviso,
   azione = lavoro.comune.elimina,
   inCorso,
   errore,
@@ -216,7 +220,10 @@ export function Conferma({
 }: {
   titolo: string;
   testo: string;
-  azione?: string;
+  /** Al posto del testo, quando intanto è successo qualcosa. */
+  avviso?: ReactNode;
+  /** `null`: non c'è più niente da confermare, si può solo chiudere. */
+  azione?: string | null;
   inCorso: boolean;
   errore: unknown;
   onConferma: () => void;
@@ -231,16 +238,18 @@ export function Conferma({
       azioni={
         <>
           <Pulsante variante="secondario" data-autofocus="" onClick={onChiudi}>
-            {it.comune.annulla}
+            {azione === null ? it.comune.chiudi : it.comune.annulla}
           </Pulsante>
-          <Pulsante variante="critico" disabled={inCorso} onClick={onConferma}>
-            {inCorso ? it.comune.attendere : azione}
-          </Pulsante>
+          {azione === null ? null : (
+            <Pulsante variante="critico" disabled={inCorso} onClick={onConferma}>
+              {inCorso ? it.comune.attendere : azione}
+            </Pulsante>
+          )}
         </>
       }
     >
-      <div className="flex flex-col gap-3 p-4">
-        <p className="text-sm">{testo}</p>
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
+        {avviso ?? <p className="text-sm">{testo}</p>}
         {errore ? <ErroreLavoro errore={errore} /> : null}
       </div>
     </Dialogo>

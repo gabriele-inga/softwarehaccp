@@ -2,7 +2,7 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import * as z from 'zod/mini';
 import { richiesta } from './client.js';
-import { schemaScheda, type SchedaAzienda } from './schemi.js';
+import { schemaScheda, type Referente, type SchedaAzienda } from './schemi.js';
 
 export const TIPI_NOTA = ['telefonata', 'email', 'demo', 'accordo', 'altro'] as const;
 export type TipoNota = (typeof TIPI_NOTA)[number];
@@ -20,8 +20,9 @@ const schemaNota = z.object({
   autore: persona,
   creataIl: istante,
   modificataIl: z.nullable(istante),
-  modificabile: z.boolean(),
-  eliminabile: z.boolean(),
+  /** Chi l'ha cambiata per ultimo: può non essere l'autore. */
+  modificataDa: z.nullable(persona),
+  versione: z.int(),
 });
 export type Nota = z.infer<typeof schemaNota>;
 const schemaNote = z.object({ note: z.array(schemaNota), altre: z.boolean() });
@@ -37,6 +38,7 @@ const schemaPromemoria = z.object({
   assegnatario: z.object({ id: z.string(), nome: z.string(), attivo: z.boolean() }),
   completatoIl: z.nullable(istante),
   completatoDa: z.nullable(z.object({ id: z.string(), nome: z.nullable(z.string()) })),
+  versione: z.int(),
 });
 export type Promemoria = z.infer<typeof schemaPromemoria>;
 const schemaElencoPromemoria = z.object({
@@ -57,6 +59,10 @@ const schemaEtichettaUsata = z.object({
 });
 export type EtichettaUsata = z.infer<typeof schemaEtichettaUsata>;
 
+/** La versione che si aveva davanti. */
+interface Vista {
+  versione: number;
+}
 export interface TestoNota {
   tipo: TipoNota;
   testo: string;
@@ -100,7 +106,9 @@ const parametri = (valori: Record<string, string | undefined>): string => {
 /**
  * `chiave` è scelta quando si apre il modulo: lo stesso invio arrivato due volte crea una cosa
  * sola. Le modifiche mandano solo i campi cambiati, così una pagina aperta da tempo non rimette
- * valori vecchi sopra quelli dell'altro titolare.
+ * valori vecchi sopra quelli dell'altro titolare. Note, promemoria e referenti mandano anche la
+ * versione vista: se non è l'ultima, 409 `CAMBIATO_NEL_FRATTEMPO`. Una modifica senza risposta (204)
+ * era già stata fatta: si rilegge.
  */
 export const chiamateLavoro = {
   note: (aziendaId: string, primaDi: string | undefined, segnale?: AbortSignal) =>
@@ -110,9 +118,10 @@ export const chiamateLavoro = {
     }),
   creaNota: (aziendaId: string, dati: TestoNota & { chiave: string }) =>
     richiesta(`${azienda(aziendaId)}/note`, { metodo: 'POST', corpo: dati, schema: schemaNota }),
-  modificaNota: (id: string, dati: TestoNota) =>
+  modificaNota: (id: string, dati: TestoNota & Vista): Promise<Nota | undefined> =>
     richiesta(uno('note', id), { metodo: 'PUT', corpo: dati, schema: schemaNota }),
-  eliminaNota: (id: string) => richiesta(uno('note', id), { metodo: 'DELETE' }),
+  eliminaNota: (id: string, dati: Vista) =>
+    richiesta(uno('note', id), { metodo: 'DELETE', corpo: dati }),
 
   promemoria: ({ vista, assegnatarioId, aziendaId }: FiltriPromemoria, segnale?: AbortSignal) =>
     richiesta(`/promemoria${parametri({ vista, assegnatarioId, aziendaId })}`, {
@@ -127,8 +136,9 @@ export const chiamateLavoro = {
     }),
   modificaPromemoria: (
     id: string,
-    dati: Partial<DatiPromemoria> & { stato?: 'aperto' | 'annullato' },
-  ) => richiesta(uno('promemoria', id), { metodo: 'PUT', corpo: dati, schema: schemaPromemoria }),
+    dati: Partial<DatiPromemoria> & Vista & { stato?: 'aperto' | 'annullato' },
+  ): Promise<Promemoria | undefined> =>
+    richiesta(uno('promemoria', id), { metodo: 'PUT', corpo: dati, schema: schemaPromemoria }),
   completa: (id: string, esito: TestoNota | undefined) =>
     richiesta(`${uno('promemoria', id)}/completa`, {
       metodo: 'POST',
@@ -160,9 +170,13 @@ export const chiamateLavoro = {
       corpo: dati,
       schema: schemaReferente,
     }),
-  modificaReferente: (id: string, dati: Partial<DatiReferente>) =>
+  modificaReferente: (
+    id: string,
+    dati: Partial<DatiReferente> & Vista,
+  ): Promise<Referente | undefined> =>
     richiesta(uno('referenti', id), { metodo: 'PUT', corpo: dati, schema: schemaReferente }),
-  eliminaReferente: (id: string) => richiesta(uno('referenti', id), { metodo: 'DELETE' }),
+  eliminaReferente: (id: string, dati: Vista) =>
+    richiesta(uno('referenti', id), { metodo: 'DELETE', corpo: dati }),
 
   etichette: (segnale?: AbortSignal) =>
     richiesta('/etichette', {
@@ -175,6 +189,20 @@ export const chiamateLavoro = {
     richiesta(uno('etichette', id), { metodo: 'PUT', corpo: dati, schema: schemaEtichettaUsata }),
   eliminaEtichetta: (id: string) => richiesta(uno('etichette', id), { metodo: 'DELETE' }),
 };
+
+/**
+ * Una nota com'è adesso, dalla rotta normale: un pezzo alla volta finché non si trova. `undefined`
+ * se non c'è più.
+ */
+export async function cercaNota(aziendaId: string, id: string): Promise<Nota | undefined> {
+  let primaDi: string | undefined;
+  for (;;) {
+    const { note, altre } = await chiamateLavoro.note(aziendaId, primaDi);
+    const trovata = note.find((n) => n.id === id);
+    primaDi = note.at(-1)?.id;
+    if (trovata || !altre || primaDi === undefined) return trovata;
+  }
+}
 
 export const chiaviLavoro = {
   note: (aziendaId: string) => ['note', aziendaId] as const,

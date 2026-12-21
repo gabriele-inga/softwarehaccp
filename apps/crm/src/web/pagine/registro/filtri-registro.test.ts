@@ -232,6 +232,10 @@ describe('frasi del registro', () => {
         expect(frasi).not.toContain(ignoto);
       }
       expect(dettagli({ autoreId: ID }, nome)).toEqual([f.scrittaDa('Operatore Uno')]);
+      // F-356: una nota modificata dall'altro dice che cosa è cambiato e di chi era.
+      expect(
+        dettagli({ campi: ['tipo', 'testo'], autoreId: ID }, nome, 'nota.modificata').join(', '),
+      ).toBe('cambiato: tipo, testo, scritta da Operatore Uno');
     });
 
     it('di titoli, testi e recapiti solo il nome del campo, anche se arrivasse il valore', () => {

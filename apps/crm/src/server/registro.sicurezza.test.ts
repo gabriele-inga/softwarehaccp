@@ -155,11 +155,12 @@ const LAVORO: Record<string, Ricetta> = {
   'PUT /api/referenti/:id': async (_op, cookie) => ({
     metodo: 'PUT',
     url: `/api/referenti/${await creaReferente(cookie)}`,
-    corpo: referenteNuovo(),
+    corpo: { ...referenteNuovo(), versione: 1 },
   }),
   'DELETE /api/referenti/:id': async (_op, cookie) => ({
     metodo: 'DELETE',
     url: `/api/referenti/${await creaReferente(cookie)}`,
+    corpo: { versione: 1 },
   }),
   'POST /api/aziende/:id/note': () =>
     Promise.resolve({
@@ -170,11 +171,12 @@ const LAVORO: Record<string, Ricetta> = {
   'PUT /api/note/:id': async (_op, cookie) => ({
     metodo: 'PUT',
     url: `/api/note/${await creaNota(cookie)}`,
-    corpo: notaNuova(),
+    corpo: { ...notaNuova(), versione: 1 },
   }),
   'DELETE /api/note/:id': async (_op, cookie) => ({
     metodo: 'DELETE',
     url: `/api/note/${await creaNota(cookie)}`,
+    corpo: { versione: 1 },
   }),
   'POST /api/aziende/:id/promemoria': (op) =>
     Promise.resolve({
@@ -185,7 +187,7 @@ const LAVORO: Record<string, Ricetta> = {
   'PUT /api/promemoria/:id': async (op, cookie) => ({
     metodo: 'PUT',
     url: `/api/promemoria/${await creaPromemoria(cookie, op)}`,
-    corpo: { ...promemoriaNuovo(op), scadenza: '2027-02-28', stato: 'annullato' },
+    corpo: { ...promemoriaNuovo(op), scadenza: '2027-02-28', stato: 'annullato', versione: 1 },
   }),
   'POST /api/promemoria/:id/completa': async (op, cookie) => ({
     metodo: 'POST',

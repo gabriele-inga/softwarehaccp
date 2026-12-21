@@ -14,15 +14,17 @@ import { LettureRecenti, registra } from '../registro.js';
 import { giorno, leggi, schemaId, schemaVuoto } from '../schemi.js';
 import { sessioneDi } from '../sessione/rotte.js';
 import {
-  almenoUno,
+  almenoUnoOltreVersione,
   campiCambiati,
   chiaveInvio,
   chiaveUsata,
   controllaAssegnatario,
+  controllaVersione,
   modifica,
   nonTrovato,
   riga,
   soloCampi,
+  versione,
   type Tx,
 } from './comuni.js';
 import { schemaTestoNota, scriviNota } from './note.js';
@@ -45,8 +47,9 @@ export const schemaPromemoriaParziale = z
     scadenza: giorno.optional(),
     assegnatarioId: z.uuid().optional(),
     stato: z.enum(['aperto', 'annullato']).optional(),
+    versione,
   })
-  .refine(almenoUno);
+  .refine(almenoUnoOltreVersione);
 export const schemaCompleta = z.strictObject({ esito: schemaTestoNota.optional() });
 export const schemaVista = z.strictObject({
   vista: z.enum(VISTE_PROMEMORIA).default('tutti'),
@@ -67,6 +70,7 @@ interface RigaPromemoria {
   completatoIl: Date | null;
   completatoDaId: string | null;
   completatoDa: string | null;
+  versione: number;
 }
 
 const SELEZIONE = (sql: Sql) => sql`
@@ -75,7 +79,7 @@ const SELEZIONE = (sql: Sql) => sql`
     (a.disattivato_il is null and a.password_hash is not null
       and a.totp_attivato_il is not null) as "assegnatarioAttivo",
     p.creato_il as "creatoIl", p.completato_il as "completatoIl",
-    p.completato_da as "completatoDaId", c.nome as "completatoDa"
+    p.completato_da as "completatoDaId", c.nome as "completatoDa", p.versione
   from crm.promemoria p join crm.operatore a on a.id = p.assegnatario_id
     left join crm.operatore c on c.id = p.completato_da`;
 
@@ -89,6 +93,7 @@ const mostra = (p: RigaPromemoria, nome: string | null) => ({
   creatoIl: p.creatoIl.toISOString(),
   completatoIl: p.completatoIl?.toISOString() ?? null,
   completatoDa: p.completatoDaId ? { id: p.completatoDaId, nome: p.completatoDa } : null,
+  versione: p.versione,
 });
 
 async function leggiUno(tx: Tx, id: string) {
@@ -99,7 +104,10 @@ async function leggiUno(tx: Tx, id: string) {
 
 /** Il promemoria con la riga già bloccata: stato e valori di prima sono quelli veri. */
 async function riserva(tx: Tx, id: string): Promise<RigaPromemoria> {
-  const [p] = await tx<RigaPromemoria[]>`${SELEZIONE(tx)} where p.id = ${id} for update of p`;
+  // Prima il blocco, poi la lettura: insieme, se un altro ha appena cambiato l'assegnatario, la
+  // riga unita a quello di prima sparirebbe e sembrerebbe che il promemoria non c'è.
+  await tx`select 1 from crm.promemoria where id = ${id} for update`;
+  const [p] = await tx<RigaPromemoria[]>`${SELEZIONE(tx)} where p.id = ${id}`;
   if (!p) throw nonTrovato();
   return p;
 }
@@ -221,36 +229,42 @@ export function rottePromemoria(app: FastifyInstance, d: Dipendenze): void {
     return reply.code(r.creato ? 201 : 200).send(r.promemoria);
   });
 
-  app.put('/api/promemoria/:id', async (req) => {
+  app.put('/api/promemoria/:id', async (req, reply) => {
     const s = sessioneDi(req);
     const { id } = leggi(schemaId, req.params);
-    const nuovi = leggi(schemaPromemoriaParziale, req.body);
-    return modifica(d, async (tx) => {
+    const { versione: vista, ...nuovi } = leggi(schemaPromemoriaParziale, req.body);
+    const promemoria = await modifica(d, async (tx) => {
       const prima = await riserva(tx, id);
-      if (prima.stato === 'completato') throw chiuso();
       const campi = campiCambiati<RigaPromemoria>(prima, nuovi);
-      if (campi.length > 0) {
-        const dopo = { ...prima, ...soloCampi<RigaPromemoria>({ ...prima, ...nuovi }, campi) };
-        if (campi.includes('assegnatarioId')) await controllaAssegnatario(tx, dopo.assegnatarioId);
-        await tx`
-          update crm.promemoria set titolo = ${dopo.titolo}, scadenza = ${dopo.scadenza},
-            assegnatario_id = ${dopo.assegnatarioId}, stato = ${dopo.stato}
-          where id = ${id}`;
-        const mostrabili = campi.filter((c) => c !== 'titolo');
-        await registra(tx, req, {
-          azione: 'promemoria.modificato',
-          operatoreId: s.operatoreId,
-          aziendaId: prima.aziendaId,
-          dettagli: {
-            promemoria: id,
-            campi,
-            prima: soloCampi(prima, mostrabili) as Record<string, string>,
-            dopo: soloCampi(dopo, mostrabili) as Record<string, string>,
-          },
-        });
-      }
+      // Uno annullato non compare in nessuna vista: si può solo riaprire, o annullare di nuovo.
+      const riapre = nuovi.stato === 'aperto';
+      const giaAnnullato = nuovi.stato === 'annullato' && campi.length === 0;
+      if (prima.stato === 'completato') throw chiuso();
+      if (prima.stato === 'annullato' && !riapre && !giaAnnullato) throw chiuso();
+      // Già com'è chiesto: niente da scrivere e nessun dato in risposta, qualunque sia la versione.
+      if (campi.length === 0) return null;
+      controllaVersione(prima, vista);
+      const dopo = { ...prima, ...soloCampi<RigaPromemoria>({ ...prima, ...nuovi }, campi) };
+      if (campi.includes('assegnatarioId')) await controllaAssegnatario(tx, dopo.assegnatarioId);
+      await tx`
+        update crm.promemoria set titolo = ${dopo.titolo}, scadenza = ${dopo.scadenza},
+          assegnatario_id = ${dopo.assegnatarioId}, stato = ${dopo.stato}
+        where id = ${id}`;
+      const mostrabili = campi.filter((c) => c !== 'titolo');
+      await registra(tx, req, {
+        azione: 'promemoria.modificato',
+        operatoreId: s.operatoreId,
+        aziendaId: prima.aziendaId,
+        dettagli: {
+          promemoria: id,
+          campi,
+          prima: soloCampi(prima, mostrabili) as Record<string, string>,
+          dopo: soloCampi(dopo, mostrabili) as Record<string, string>,
+        },
+      });
       return leggiUno(tx, id);
     });
+    return promemoria ?? reply.code(204).send();
   });
 
   app.post('/api/promemoria/:id/completa', async (req) => {

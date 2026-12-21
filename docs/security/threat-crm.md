@@ -196,6 +196,15 @@ Regola comune: le prove **elencano da sole** rotte, tabelle e funzioni (dal serv
 | S-73 | Ogni dipendenza nuova è approvata per scritto prima di entrare (chi la mantiene, quanto è usata, vulnerabilità note, alternative già nel repository). Nessuna crittografia scritta a mano: solo `node:crypto` e librerie note. | + | `pnpm audit --audit-level high` nella CI copre `apps/crm`; l'approvazione è nella descrizione della PR delle dipendenze. |
 | S-74 | Prima della consegna il CRM avviato in locale viene attaccato da fuori (rotte, parametri, sessioni, accesso, testi enormi). Ogni problema trovato si chiude solo con una prova automatica che lo ripete. | + | Sezione «Problemi corretti» di questo documento, con il nome della prova di ciascuno. |
 
+### M. Lavoro in due: note condivise e aggiornamento da solo
+
+Le prove indicate qui entrano insieme al codice che descrivono.
+
+| ID | Requisito | Piano | Prova |
+|---|---|---|---|
+| S-75 | La pagina si aggiorna da sola senza indebolire sessione e registro. Il segnale (`GET /api/novita`) dice solo che cosa rileggere: un numero, le parti e l'identificativo dell'azienda, mai nomi, testi o autori; per questo non scrive righe. Segnale e riletture automatiche non rinnovano mai la sessione, e un 401 riporta subito all'accesso e svuota la memoria della pagina. Le riletture si dichiarano con un'intestazione, ammessa solo su un elenco fisso di letture: altrove, o con un altro valore, 400. Ognuna lascia la sua riga nel registro prima di rispondere, distinta da un gesto; una riga automatica non copre mai un'apertura fatta dall'operatore, né il contrario. Nella pagina del registro si possono nascondere, e la pagina lo dice. Limiti per sessione separati, che non bloccano mai i gesti. | 6, 7, 9 | `tempo-reale.sicurezza.test.ts`, con orologio comandato: solo segnale e riletture ⇒ 401 dopo 30 minuti e dopo 12 ore; sessione chiusa o operatore disattivato ⇒ 401 alla richiesta dopo; intestazione su ogni altra rotta, elencate in automatico ⇒ 400, e 401 senza sessione; il segnale contiene solo i campi previsti; registro non scrivibile ⇒ nessun dato; oltre il limite 429, e i gesti funzionano ancora. `richieste-automatiche.test.ts`: solo i file ammessi hanno un timer. |
+| S-76 | Note condivise: ogni operatore attivo può modificare ed eliminare le note di tutti. L'autore non cambia mai; chi ha modificato per ultimo viene dalla sessione e si vede. Il registro dice chi, quale nota, di quale autore e quali campi, mai il testo. Nessuno copre senza saperlo il lavoro dell'altro: per salvare o eliminare note e referenti, e per salvare o annullare promemoria, la richiesta porta la versione vista. Se manca, 400; se è vecchia, 409 senza testi e non cambia niente. Nessun parametro salta il controllo: «Salva lo stesso» rimanda la versione appena mostrata. Se ciò che si salva è già così non si scrive niente e la risposta non contiene dati, qualunque versione porti. | 9, + | `note-condivise.sicurezza.test.ts`: autore invariato dopo la modifica dell'altro; `autoreId` e `modificataDa` nella richiesta ⇒ 400; il 409 e la ripetizione di ciò che è già così non contengono testi né recapiti; nel registro nessun testo. `lavoro/lavoro.test.ts`: versione mancante, vecchia e giusta sui tre tipi. `lavoro/insieme.test.ts`: salvataggi insieme ⇒ uno solo riesce. `isolamento.test.ts` (B): `crm_app` non può cambiare l'autore di una nota né la versione. |
+
 ## Copertura della sezione 3 del piano
 
 | Punto del piano | Requisiti |
@@ -205,10 +214,10 @@ Regola comune: le prove **elencano da sole** rotte, tabelle e funzioni (dal serv
 | 3. Identità separata dall'app | S-03, S-14, S-18, S-66, S-69 |
 | 4. Processo separato | S-63 |
 | 5. Database: ruolo proprio, funzioni strette, mai `0000…` | S-02, S-38…S-48, S-50, S-54 |
-| 6. Sessioni | S-10, S-11, S-13…S-19 |
-| 7. Tentativi | S-12, S-20, S-21 |
+| 6. Sessioni | S-10, S-11, S-13…S-19, S-75 |
+| 7. Tentativi | S-12, S-20, S-21, S-75 |
 | 8. Ogni rotta richiede l'accesso | S-01, S-10, S-23, S-24 |
-| 9. Registro di tutto, doppio registro per stato e piano | S-37, S-53…S-62 |
+| 9. Registro di tutto, doppio registro per stato e piano | S-37, S-53…S-62, S-75, S-76 |
 | 10. Rete | S-26, S-64, S-65 |
 | 11. Intestazioni, CORS, origine, anti-CSRF | S-25, S-27, S-29…S-31 |
 | 12. Repository pubblico | S-32, S-48, S-60, S-62, S-66…S-68, S-70, S-71 |

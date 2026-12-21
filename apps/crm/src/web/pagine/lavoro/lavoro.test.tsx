@@ -142,18 +142,18 @@ describe('note', () => {
     expect(servizio.verso(`POST ${NOTE}`)).toHaveLength(1);
   });
 
-  it('ogni pulsante segue il suo permesso', async () => {
+  it('F-356: ognuno può modificare ed eliminare ogni nota, anche quelle dell’altro', async () => {
     await pronte([
       nota({ id: 'a', testo: 'mia' }),
-      nota({ id: 'b', testo: 'di altri', modificabile: false, eliminabile: false }),
-      nota({ id: 'c', testo: 'di chi non c’è più', modificabile: false }),
+      nota({ id: 'b', testo: 'di altri', autore: { id: ID_ALTRO, nome: 'Operatore Due' } }),
     ]);
     const pulsanti = screen.getAllByRole('listitem').map((r) =>
       within(r)
         .queryAllByRole('button')
         .map((b) => b.textContent),
     );
-    expect(pulsanti).toEqual([[t.comune.modifica, t.comune.elimina], [], [t.comune.elimina]]);
+    const tutti = [t.comune.modifica, t.comune.elimina];
+    expect(pulsanti).toEqual([tutti, tutti]);
   });
 
   it('modifica: senza cambi non manda niente; il rifiuto si legge nel pannello', async () => {
@@ -163,18 +163,29 @@ describe('note', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     premi(t.comune.modifica);
     scrivi(t.note.testo, 'Corretta');
-    servizio.imposta('PUT /api/note/n1', rifiuto(403, 'NON_TUA'));
+    servizio.imposta('PUT /api/note/n1', rifiuto(503, 'OCCUPATO'));
     premi(t.comune.salva);
-    expect((await screen.findByRole('alert')).textContent).toContain(t.errori.nonTua);
+    expect((await screen.findByRole('alert')).textContent).toContain(testi.errori.occupato);
     servizio.imposta('PUT /api/note/n1', {
-      corpo: nota({ testo: 'Corretta', modificataIl: '2026-12-21T10:00:00.000Z' }),
+      corpo: nota({
+        testo: 'Corretta',
+        modificataIl: '2026-12-21T10:00:00.000Z',
+        modificataDa: { id: ID_ALTRO, nome: 'Operatore Due' },
+        versione: 2,
+      }),
     });
     premi(t.comune.salva);
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(screen.getByText('Corretta')).toBeTruthy();
-    expect(screen.getByText(t.note.modificata('21/12/2026, 11:00'))).toBeTruthy();
+    // L'autore resta chi l'ha scritta; sotto c'è chi l'ha cambiata.
+    expect(screen.getByRole('listitem').textContent).toContain('Operatore Uno, 20/12/2026');
+    expect(screen.getByText('modificata da Operatore Due, 21/12/2026, 11:00')).toBeTruthy();
+    expect(servizio.verso('PUT /api/note/n1').map((c) => c.corpo)).toEqual([
+      { tipo: 'telefonata', testo: 'Corretta', versione: 1 },
+      { tipo: 'telefonata', testo: 'Corretta', versione: 1 },
+    ]);
   });
 
   it('elimina dopo la conferma, che non promette «per sempre»', async () => {
@@ -187,6 +198,7 @@ describe('note', () => {
     expect(servizio.verso('DELETE /api/note/n1')).toHaveLength(0);
     fireEvent.click(within(finestra).getByRole('button', { name: t.comune.elimina }));
     expect(await screen.findByText(t.note.vuota)).toBeTruthy();
+    expect(servizio.verso('DELETE /api/note/n1')[0]?.corpo).toEqual({ versione: 1 });
   });
 
   it('le precedenti partono dall’ultima in pagina, anche dopo averla eliminata', async () => {
@@ -429,8 +441,8 @@ describe('promemoria', () => {
       expect(servizio.verso(MODIFICA)).toHaveLength(2);
     });
     expect(servizio.verso(MODIFICA).map((c) => c.corpo)).toEqual([
-      { scadenza: '2027-01-08' },
-      { stato: 'annullato' },
+      { scadenza: '2027-01-08', versione: 1 },
+      { stato: 'annullato', versione: 1 },
     ]);
   });
 
@@ -540,6 +552,77 @@ describe('dati commerciali, referenti ed etichette', () => {
     ]);
   });
 
+  const PUT_RAPPORTO = `PUT /api/aziende/${ID}/commerciale`;
+  const apriRapporto = async (azienda: Partial<SchedaAzienda['azienda']>, fineProva?: string) => {
+    const servizio = servizioFinto({
+      ...RISPOSTE,
+      [PUT_RAPPORTO]: { corpo: dati.commerciale },
+    });
+    conScheda(
+      <ModificaCommerciale
+        scheda={scheda({ azienda, commerciale: { fineProva: fineProva ?? null } }).corpo}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: t.commerciale.modifica }));
+    return servizio;
+  };
+  const campoData = () => screen.getByLabelText<HTMLInputElement>(t.commerciale.fineProva);
+  const proposteViste = () => screen.queryAllByRole('button', { name: /^Metti / });
+
+  it('fine prova: la data a 21 giorni entra solo premendo, e si salva solo con «Salva»', async () => {
+    const servizio = await apriRapporto({ stato: 'prova', iscrittaIl: '2026-12-20' });
+    // Il campo resta vuoto: chi cambia solo il rapporto non salva una data che non ha scelto.
+    expect(campoData().value).toBe('');
+    expect(proposteViste()).toHaveLength(1);
+    premi('Metti 10/01/2027 (21 giorni dall’iscrizione)');
+    expect(campoData().value).toBe('2027-01-10');
+    expect(document.activeElement).toBe(campoData());
+    expect(proposteViste()).toEqual([]);
+    expect(servizio.verso(PUT_RAPPORTO)).toEqual([]);
+    premi(t.comune.salva);
+    await waitFor(() => {
+      expect(servizio.verso(PUT_RAPPORTO).map((c) => c.corpo)).toEqual([
+        { fineProva: '2027-01-10' },
+      ]);
+    });
+  });
+
+  it('fine prova: senza premere la proposta la data non parte', async () => {
+    const servizio = await apriRapporto({ stato: 'prova', iscrittaIl: '2026-12-20' });
+    scrivi(t.commerciale.stato, 'perso');
+    premi(t.comune.salva);
+    await waitFor(() => {
+      expect(servizio.verso(PUT_RAPPORTO).map((c) => c.corpo)).toEqual([
+        { statoCommerciale: 'perso' },
+      ]);
+    });
+  });
+
+  it('fine prova: se la data è già passata lo dice e propone anche da oggi', async () => {
+    await apriRapporto({ stato: 'prova', iscrittaIl: '2026-11-29' });
+    expect(proposteViste().map((p) => p.textContent)).toEqual([
+      'Metti 20/12/2026 (21 giorni dall’iscrizione, già passata)',
+      'Metti 11/01/2027 (21 giorni da oggi)',
+    ]);
+    expect(campoData().value).toBe('');
+  });
+
+  it('fine prova: se scade oggi non è ancora passata', async () => {
+    await apriRapporto({ stato: 'prova', iscrittaIl: '2026-11-30' });
+    expect(proposteViste().map((p) => p.textContent)).toEqual([
+      'Metti 21/12/2026 (21 giorni dall’iscrizione)',
+    ]);
+  });
+
+  it.each([
+    ['non è in prova', 'attivo', undefined],
+    ['ha già una data', 'prova', '2027-01-31'],
+  ] as const)('fine prova: nessuna proposta se %s', async (_, stato, data) => {
+    await apriRapporto({ stato, iscrittaIl: '2026-12-20' }, data);
+    expect(campoData().value).toBe(data ?? '');
+    expect(proposteViste()).toEqual([]);
+  });
+
   it('referente nuovo: telefono ed email controllati, il principale passa per primo', async () => {
     const POST = `POST /api/aziende/${ID}/referenti`;
     const nuovo = referente({ id: 'r2', nome: 'Referente Due', telefono: null, email: null });
@@ -590,7 +673,10 @@ describe('dati commerciali, referenti ed etichette', () => {
     await waitFor(() => {
       expect(inMemoria(pagina)?.referenti[0]?.ruolo).toBeNull();
     });
-    expect(servizio.verso('PUT /api/referenti/r1')[0]?.corpo).toEqual({ ruolo: null });
+    expect(servizio.verso('PUT /api/referenti/r1')[0]?.corpo).toEqual({
+      ruolo: null,
+      versione: 1,
+    });
     premi(di(t.comune.elimina));
     premi(t.comune.elimina);
     await waitFor(() => {

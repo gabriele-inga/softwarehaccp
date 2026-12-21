@@ -31,6 +31,7 @@ CREATE TABLE crm.referente (
   creato_da uuid NOT NULL REFERENCES crm.operatore (id),
   aggiornato_il timestamptz NOT NULL DEFAULT pg_catalog.now(),
   eliminato_il timestamptz,
+  versione integer NOT NULL DEFAULT 1,
   CONSTRAINT referente_nome CHECK (pg_catalog.length(pg_catalog.btrim(nome)) BETWEEN 1 AND 200),
   CONSTRAINT referente_ruolo CHECK (ruolo IS NULL OR pg_catalog.length(ruolo) <= 120),
   CONSTRAINT referente_telefono CHECK (telefono IS NULL OR pg_catalog.length(telefono) <= 40),
@@ -44,7 +45,8 @@ CREATE UNIQUE INDEX referente_un_principale ON crm.referente (azienda_id)
 --> statement-breakpoint
 
 -- ── Note ─────────────────────────────────────────────────────────────────────────────────
--- `chiave_invio` evita la nota doppia quando la stessa richiesta arriva due volte.
+-- `chiave_invio` evita la nota doppia quando la stessa richiesta arriva due volte. Ogni operatore
+-- modifica ed elimina le note di tutti: `modificata_da` dice chi, `autore_id` resta chi l'ha scritta.
 CREATE TABLE crm.nota (
   id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
   azienda_id uuid NOT NULL REFERENCES public.tenant (id),
@@ -54,9 +56,12 @@ CREATE TABLE crm.nota (
   chiave_invio text,
   creato_il timestamptz NOT NULL DEFAULT pg_catalog.now(),
   modificata_il timestamptz,
+  modificata_da uuid REFERENCES crm.operatore (id),
   eliminata_il timestamptz,
+  versione integer NOT NULL DEFAULT 1,
   CONSTRAINT nota_tipo CHECK (tipo IN ('telefonata', 'email', 'demo', 'accordo', 'altro')),
   CONSTRAINT nota_testo CHECK (pg_catalog.length(pg_catalog.btrim(testo)) BETWEEN 1 AND 5000),
+  CONSTRAINT nota_modificata CHECK ((modificata_il IS NULL) = (modificata_da IS NULL)),
   CONSTRAINT nota_chiave_invio CHECK (
     chiave_invio IS NULL OR pg_catalog.length(chiave_invio) BETWEEN 8 AND 64)
 );
@@ -81,6 +86,7 @@ CREATE TABLE crm.promemoria (
   chiave_invio text,
   creato_da uuid NOT NULL REFERENCES crm.operatore (id),
   creato_il timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  versione integer NOT NULL DEFAULT 1,
   CONSTRAINT promemoria_titolo CHECK (pg_catalog.length(pg_catalog.btrim(titolo)) BETWEEN 1 AND 200),
   CONSTRAINT promemoria_stato CHECK (stato IN ('aperto', 'completato', 'annullato')),
   CONSTRAINT promemoria_completato CHECK (
@@ -236,6 +242,39 @@ CREATE TRIGGER referente_eliminato_il BEFORE INSERT OR UPDATE ON crm.referente
 REVOKE ALL ON FUNCTION crm.nota_eliminata_il(), crm.referente_eliminato_il() FROM PUBLIC;
 --> statement-breakpoint
 
+-- ── Versione ─────────────────────────────────────────────────────────────────────────────
+-- Cresce a ogni modifica di ciò che un operatore vede: chi salva manda quella che ha letto, e il
+-- servizio si accorge se intanto un altro ha cambiato la riga. La mette il database: il servizio
+-- non può sceglierla. Il collegamento alla nota d'esito, che la pulizia toglie, non conta.
+CREATE FUNCTION crm.versione_avanti() RETURNS trigger
+  LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp
+  AS $$
+  BEGIN
+    IF TG_OP = 'INSERT' THEN
+      NEW.versione := 1;
+    ELSE
+      NEW.versione := OLD.versione + 1;
+    END IF;
+    RETURN NEW;
+  END
+  $$;
+--> statement-breakpoint
+CREATE TRIGGER nota_versione
+  BEFORE INSERT OR UPDATE OF tipo, testo, modificata_il, modificata_da, eliminata_il ON crm.nota
+  FOR EACH ROW EXECUTE FUNCTION crm.versione_avanti();
+--> statement-breakpoint
+CREATE TRIGGER referente_versione
+  BEFORE INSERT OR UPDATE OF nome, ruolo, telefono, email, principale, eliminato_il ON crm.referente
+  FOR EACH ROW EXECUTE FUNCTION crm.versione_avanti();
+--> statement-breakpoint
+CREATE TRIGGER promemoria_versione
+  BEFORE INSERT OR UPDATE OF titolo, scadenza, assegnatario_id, stato, completato_il, completato_da
+  ON crm.promemoria
+  FOR EACH ROW EXECUTE FUNCTION crm.versione_avanti();
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION crm.versione_avanti() FROM PUBLIC;
+--> statement-breakpoint
+
 -- ── Pulizia ──────────────────────────────────────────────────────────────────────────────
 -- Il servizio non può cancellare sessioni, collegamenti di attivazione, note né referenti: lo fa
 -- questa funzione, con regole fisse. Svuota subito i campi provvisori dei collegamenti scaduti; cancella sessioni,
@@ -293,13 +332,13 @@ REVOKE ALL ON ALL TABLES IN SCHEMA crm FROM PUBLIC;
 GRANT SELECT, INSERT, UPDATE ON crm.azienda_scheda, crm.riepilogo_azienda, crm.calcolo TO crm_app;
 --> statement-breakpoint
 -- Di referenti, note e promemoria si aggiornano contenuto e stato: autore, azienda e data di
--- creazione restano quelli della prima scrittura.
+-- creazione restano quelli della prima scrittura. La versione la cambia solo il trigger.
 GRANT SELECT, INSERT ON crm.referente, crm.nota, crm.promemoria TO crm_app;
 --> statement-breakpoint
 GRANT UPDATE (nome, ruolo, telefono, email, principale, aggiornato_il, eliminato_il)
   ON crm.referente TO crm_app;
 --> statement-breakpoint
-GRANT UPDATE (tipo, testo, modificata_il, eliminata_il) ON crm.nota TO crm_app;
+GRANT UPDATE (tipo, testo, modificata_il, modificata_da, eliminata_il) ON crm.nota TO crm_app;
 --> statement-breakpoint
 GRANT UPDATE (titolo, scadenza, assegnatario_id, stato, completato_il, completato_da, nota_esito_id)
   ON crm.promemoria TO crm_app;

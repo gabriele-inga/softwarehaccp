@@ -1,7 +1,7 @@
 import { Pulsante } from '@haccp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { chiamateLavoro, type DatiCommerciali } from '../../api/lavoro.js';
 import { cambiaScheda } from '../../api/memoria-lavoro.js';
 import type { SchedaAzienda } from '../../api/schemi.js';
@@ -10,21 +10,36 @@ import { CampoScelta, PannelloModulo } from '../../componenti/Modulo.js';
 import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
 import { STATI_COMMERCIALI } from '../clienti/ricerca.js';
+import { giorniPrima, giorno } from '../clienti/testi-riga.js';
 import { dataValida, differenze } from './ModuloPromemoria.js';
 import { SceltaOperatore } from './SceltaOperatore.js';
 
 const t = lavoro.commerciale;
+/** Quanto dura di solito la prova gratuita. */
+const GIORNI_PROVA = 21;
 
-function Modulo({
-  aziendaId,
-  commerciale: c,
-  onChiudi,
-}: {
-  aziendaId: string;
-  commerciale: SchedaAzienda['commerciale'];
-  onChiudi: () => void;
-}) {
+/**
+ * Le date da proporre a chi è in prova e non ne ha una: finiscono nel campo solo se si preme, e si
+ * salvano solo con «Salva». Da oggi si propone solo quando quella dall'iscrizione è già passata.
+ */
+function proposte({ azienda, oggi }: SchedaAzienda): { data: string; testo: string }[] {
+  if (azienda.stato !== 'prova') return [];
+  const data = giorniPrima(azienda.iscrittaIl, -GIORNI_PROVA);
+  const passata = data < oggi;
+  const daIscrizione = {
+    data,
+    testo: t.proponiDaIscrizione(giorno(data), GIORNI_PROVA, passata),
+  };
+  if (!passata) return [daIscrizione];
+  const daOggi = giorniPrima(oggi, -GIORNI_PROVA);
+  return [daIscrizione, { data: daOggi, testo: t.proponiDaOggi(giorno(daOggi), GIORNI_PROVA) }];
+}
+
+function Modulo({ scheda, onChiudi }: { scheda: SchedaAzienda; onChiudi: () => void }) {
   const client = useQueryClient();
+  const c = scheda.commerciale;
+  const aziendaId = scheda.azienda.id;
+  const campoFineProva = useRef<HTMLDivElement>(null);
   // Com'era all'apertura: se la scheda si rilegge intanto, le differenze restano quelle giuste.
   const [partenza] = useState<DatiCommerciali>({
     statoCommerciale: c.statoCommerciale,
@@ -71,15 +86,34 @@ function Modulo({
           </option>
         ))}
       </CampoScelta>
-      <Campo
-        etichetta={t.fineProva}
-        aiuto={t.aiutoFineProva}
-        type="date"
-        value={dati.fineProva ?? ''}
-        onChange={(e) => {
-          cambia({ fineProva: dataValida(e.target.value) ? e.target.value : null });
-        }}
-      />
+      <div ref={campoFineProva} className="flex flex-col items-start gap-2">
+        <Campo
+          etichetta={t.fineProva}
+          aiuto={t.aiutoFineProva}
+          className="w-full"
+          type="date"
+          value={dati.fineProva ?? ''}
+          onChange={(e) => {
+            cambia({ fineProva: dataValida(e.target.value) ? e.target.value : null });
+          }}
+        />
+        {dati.fineProva === null
+          ? proposte(scheda).map(({ data, testo }) => (
+              <Pulsante
+                key={data}
+                type="button"
+                variante="secondario"
+                onClick={() => {
+                  cambia({ fineProva: data });
+                  // Il pulsante sparisce: il focus va alla data appena messa.
+                  campoFineProva.current?.querySelector('input')?.focus();
+                }}
+              >
+                {testo}
+              </Pulsante>
+            ))
+          : null}
+      </div>
       <SceltaOperatore
         etichetta={t.assegnatario}
         nessuno={t.nessuno}
@@ -110,8 +144,7 @@ export function ModificaCommerciale({ scheda }: { scheda: SchedaAzienda }) {
       </Pulsante>
       {aperto ? (
         <Modulo
-          aziendaId={scheda.azienda.id}
-          commerciale={scheda.commerciale}
+          scheda={scheda}
           onChiudi={() => {
             setAperto(false);
           }}

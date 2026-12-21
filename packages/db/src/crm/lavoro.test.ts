@@ -149,7 +149,11 @@ describe('crm: lavoro commerciale scritto dal servizio', () => {
           s.unsafe(`update crm.${tabella} set ${modifica} where azienda_id = '${azienda}'`),
         );
       const ammessi = [
-        await prova('nota', `tipo = 'email', testo = 'Nuovo', modificata_il = now()`),
+        await prova(
+          'nota',
+          `tipo = 'email', testo = 'Nuovo', modificata_il = now(),
+           modificata_da = '${operatore}'`,
+        ),
         await prova('nota', `eliminata_il = now()`),
         await prova(
           'promemoria',
@@ -169,9 +173,9 @@ describe('crm: lavoro commerciale scritto dal servizio', () => {
       ];
       const vietati: Record<string, string> = {};
       for (const [tabella, colonne] of Object.entries({
-        nota: ['id', 'azienda_id', 'autore_id', 'creato_il', 'chiave_invio'],
-        promemoria: ['id', 'azienda_id', 'creato_da', 'creato_il', 'chiave_invio'],
-        referente: ['id', 'azienda_id', 'creato_da', 'creato_il'],
+        nota: ['id', 'azienda_id', 'autore_id', 'creato_il', 'chiave_invio', 'versione'],
+        promemoria: ['id', 'azienda_id', 'creato_da', 'creato_il', 'chiave_invio', 'versione'],
+        referente: ['id', 'azienda_id', 'creato_da', 'creato_il', 'versione'],
       })) {
         for (const c of colonne) vietati[`${tabella}.${c}`] = await prova(tabella, `${c} = ${c}`);
       }
@@ -181,6 +185,45 @@ describe('crm: lavoro commerciale scritto dal servizio', () => {
     for (const [colonna, e] of Object.entries(r.vietati)) {
       expect(e, colonna).toContain('permission denied for table');
     }
+  });
+
+  it('la versione la mette il database: parte da 1 e cresce solo se cambia ciò che si vede (F-356)', async () => {
+    const r = await inProva(async (tx) => {
+      const { azienda, operatore } = await scenario(tx);
+      await come(tx, 'crm_app');
+      // Un valore scelto dal servizio non conta.
+      await tx`insert into crm.nota (azienda_id, tipo, testo, autore_id, versione)
+               values (${azienda}, 'altro', 'Testo', ${operatore}, 90)`;
+      await tx`insert into crm.referente (azienda_id, nome, creato_da, versione)
+               values (${azienda}, 'Referente', ${operatore}, 90)`;
+      await tx`insert into crm.promemoria (azienda_id, titolo, scadenza, assegnatario_id, creato_da, versione)
+               values (${azienda}, 'Titolo', '2027-02-01', ${operatore}, ${operatore}, 90)`;
+      const versioni = async () => {
+        const [v] = await tx<{ n: number; r: number; p: number }[]>`
+          select (select versione from crm.nota where azienda_id = ${azienda}) as n,
+                 (select versione from crm.referente where azienda_id = ${azienda}) as r,
+                 (select versione from crm.promemoria where azienda_id = ${azienda}) as p`;
+        return v && [v.n, v.r, v.p];
+      };
+      const nate = await versioni();
+      await tx`update crm.promemoria set stato = 'annullato' where azienda_id = ${azienda}`;
+      await tx`update crm.referente set principale = true where azienda_id = ${azienda}`;
+      await tx`update crm.nota set eliminata_il = now() where azienda_id = ${azienda}`;
+      const cambiate = await versioni();
+      // Come fa la pulizia: il collegamento alla nota non è una modifica di chi lavora.
+      await tx`update crm.promemoria set nota_esito_id = null where azienda_id = ${azienda}`;
+      const senzaAutore = await esitoDi(
+        tx,
+        (s) => s`update crm.nota set modificata_il = now() where azienda_id = ${azienda}`,
+      );
+      return { nate, cambiate, fine: await versioni(), senzaAutore };
+    });
+    expect(r).toEqual({
+      nate: [1, 1, 1],
+      cambiate: [2, 2, 2],
+      fine: [2, 2, 2],
+      senzaAutore: 'nota_modificata',
+    });
   });
 
   it('i comandi sul server non vedono il lavoro commerciale', async () => {

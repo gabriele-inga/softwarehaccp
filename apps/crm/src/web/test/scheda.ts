@@ -31,6 +31,7 @@ export const referente = (campi: Partial<SchedaAzienda['referenti'][number]> = {
   telefono: '+39 055 000 0000',
   email: 'uno@esempio.invalid',
   principale: true,
+  versione: 1,
   ...campi,
 });
 

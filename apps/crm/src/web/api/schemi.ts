@@ -200,6 +200,8 @@ export const schemaScheda = z.object({
       telefono: z.nullable(z.string()),
       email: z.nullable(z.string()),
       principale: z.boolean(),
+      /** Cresce a ogni cambio: si rimanda per non coprire quello di un altro (F-356). */
+      versione: z.int(),
     }),
   ),
   etichette: z.array(etichetta),

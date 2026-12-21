@@ -137,6 +137,7 @@ export const referente = schemaCrm.table('referente', {
   creatoDa: uuid('creato_da').notNull(),
   aggiornatoIl: istante('aggiornato_il').notNull().defaultNow(),
   eliminatoIl: istante('eliminato_il'),
+  versione: integer('versione').notNull().default(1),
 });
 
 export const nota = schemaCrm.table('nota', {
@@ -148,7 +149,9 @@ export const nota = schemaCrm.table('nota', {
   chiaveInvio: text('chiave_invio'),
   creatoIl: istante('creato_il').notNull().defaultNow(),
   modificataIl: istante('modificata_il'),
+  modificataDa: uuid('modificata_da'),
   eliminataIl: istante('eliminata_il'),
+  versione: integer('versione').notNull().default(1),
 });
 
 export const promemoria = schemaCrm.table('promemoria', {
@@ -164,6 +167,7 @@ export const promemoria = schemaCrm.table('promemoria', {
   chiaveInvio: text('chiave_invio'),
   creatoDa: uuid('creato_da').notNull(),
   creatoIl: istante('creato_il').notNull().defaultNow(),
+  versione: integer('versione').notNull().default(1),
 });
 
 export const etichetta = schemaCrm.table('etichetta', {

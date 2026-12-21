@@ -13,17 +13,21 @@ import type { Dipendenze } from '../contesto.js';
 import { ErroreCrm } from '../errori.js';
 import { MASSIMO_ETICHETTE } from '../etichette/rotte.js';
 import { registra } from '../registro.js';
-import { giorno, leggi, schemaId, schemaVuoto } from '../schemi.js';
+import { giorno, leggi, schemaId } from '../schemi.js';
 import { sessioneDi } from '../sessione/rotte.js';
 import {
   almenoUno,
+  almenoUnoOltreVersione,
   campiCambiati,
   controllaAssegnatario,
+  controllaVersione,
   modifica,
   nonTrovato,
   riga,
   riservaAzienda,
+  schemaElimina,
   soloCampi,
+  versione,
   type Tx,
 } from './comuni.js';
 
@@ -73,8 +77,9 @@ export const schemaReferenteParziale = z
     telefono: campiReferente.telefono.optional(),
     email: campiReferente.email.optional(),
     principale: campiReferente.principale.optional(),
+    versione,
   })
-  .refine(almenoUno);
+  .refine(almenoUnoOltreVersione);
 
 interface DatiCommerciali {
   statoCommerciale: string;
@@ -92,7 +97,7 @@ async function riservaReferente(
   if (!di) throw nonTrovato();
   await riservaAzienda(tx, di.azienda_id);
   const [prima] = await tx<Referente[]>`
-    select id, nome, ruolo, telefono, email, principale from crm.referente
+    select id, nome, ruolo, telefono, email, principale, versione from crm.referente
     where id = ${id} and eliminato_il is null for update`;
   if (!prima) throw nonTrovato();
   return { aziendaId: di.azienda_id, prima };
@@ -192,7 +197,7 @@ export function rotteCommerciale(app: FastifyInstance, d: Dipendenze): void {
           (azienda_id, nome, ruolo, telefono, email, principale, creato_il, aggiornato_il, creato_da)
         values (${id}, ${r.nome}, ${r.ruolo}, ${r.telefono}, ${r.email}, ${r.principale},
           ${adesso}, ${adesso}, ${s.operatoreId})
-        returning id, nome, ruolo, telefono, email, principale`;
+        returning id, nome, ruolo, telefono, email, principale, versione`;
       if (!nuovo) throw new Error('referente non creato');
       await registra(tx, req, {
         azione: 'referente.creato',
@@ -205,40 +210,46 @@ export function rotteCommerciale(app: FastifyInstance, d: Dipendenze): void {
     return reply.code(201).send(creato);
   });
 
-  app.put('/api/referenti/:id', async (req) => {
+  app.put('/api/referenti/:id', async (req, reply) => {
     const s = sessioneDi(req);
     const { id } = leggi(schemaId, req.params);
-    const nuovi = leggi(schemaReferenteParziale, req.body);
-    return modifica(d, async (tx) => {
+    const { versione: vista, ...nuovi } = leggi(schemaReferenteParziale, req.body);
+    const referente = await modifica(d, async (tx) => {
       const { aziendaId, prima } = await riservaReferente(tx, id);
       const campi = campiCambiati<Referente>(prima, nuovi);
-      if (campi.length === 0) return prima;
+      // Già com'è chiesto: niente da scrivere e nessun dato in risposta, qualunque sia la versione.
+      if (campi.length === 0) return null;
+      controllaVersione(prima, vista);
       const dopo: Referente = { ...prima, ...soloCampi<Referente>({ ...prima, ...nuovi }, campi) };
       const adesso = d.orologio();
       if (campi.includes('principale') && dopo.principale) {
         await togliPrincipale(tx, aziendaId, adesso);
       }
-      await tx`
+      const [salvato] = await tx<Referente[]>`
         update crm.referente set nome = ${dopo.nome}, ruolo = ${dopo.ruolo},
           telefono = ${dopo.telefono}, email = ${dopo.email}, principale = ${dopo.principale},
           aggiornato_il = ${adesso}
-        where id = ${id}`;
+        where id = ${id}
+        returning id, nome, ruolo, telefono, email, principale, versione`;
+      if (!salvato) throw nonTrovato();
       await registra(tx, req, {
         azione: 'referente.modificato',
         operatoreId: s.operatoreId,
         aziendaId,
         dettagli: { referente: id, campi },
       });
-      return dopo;
+      return salvato;
     });
+    return referente ?? reply.code(204).send();
   });
 
   app.delete('/api/referenti/:id', async (req, reply) => {
     const s = sessioneDi(req);
     const { id } = leggi(schemaId, req.params);
-    leggi(schemaVuoto, req.body);
+    const { versione: vista } = leggi(schemaElimina, req.body);
     await modifica(d, async (tx) => {
-      const { aziendaId } = await riservaReferente(tx, id);
+      const { aziendaId, prima } = await riservaReferente(tx, id);
+      controllaVersione(prima, vista);
       await tx`update crm.referente set eliminato_il = ${d.orologio()} where id = ${id}`;
       await registra(tx, req, {
         azione: 'referente.eliminato',

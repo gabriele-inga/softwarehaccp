@@ -27,8 +27,8 @@ export const GRANT_ATTESI_CRM: Record<string, Record<RuoloCrmConAccesso, string>
   azienda_scheda: { crm_app: 'SIU', crm_ops: '' },
   calcolo: { crm_app: 'SIU', crm_ops: '' },
   etichetta: { crm_app: 'SIUD', crm_ops: '' },
-  // Autore, azienda e data di creazione non si cambiano.
-  nota: { crm_app: 'SI U(eliminata_il,modificata_il,testo,tipo)', crm_ops: '' },
+  // Autore, azienda e data di creazione non si cambiano; la versione la cambia solo il trigger.
+  nota: { crm_app: 'SI U(eliminata_il,modificata_da,modificata_il,testo,tipo)', crm_ops: '' },
   promemoria: {
     crm_app:
       'SI U(assegnatario_id,completato_da,completato_il,nota_esito_id,scadenza,stato,titolo)',
@@ -187,6 +187,7 @@ export const FUNZIONI_CRM: Record<string, readonly string[]> = {
   'crm.registro_hash(crm.registro)': [],
   'crm.registro_immutabile()': [],
   'crm.registro_verifica()': [RUOLI_CRM.app, RUOLI_CRM.ops],
+  'crm.versione_avanti()': [],
 };
 
 /** Tabelle di `crm` che si possono solo allungare, per chiunque. */

@@ -2,19 +2,20 @@
  * F-344: demo locale del CRM interno (docs/12-crm.md §7.5, S-71, S-72, C-13).
  *
  *   pnpm crm:demo                 programma con le aziende di esempio + CRM collegato
- *   pnpm crm:demo -- --attiva     … e attiva subito l'operatore di prova (password casuale)
+ *   pnpm crm:demo -- --attiva     … e attiva subito i due operatori di prova (password casuali)
  *   pnpm crm:demo -- --sviluppo   pagine servite da Vite (si ricaricano da sole) invece che costruite
- *   pnpm crm:demo:codice          codice a 6 cifre valido adesso per l'operatore attivato
+ *   pnpm crm:demo:codice          codice a 6 cifre valido adesso per il primo operatore attivato
+ *   pnpm crm:demo:codice -- due   … e per il secondo
  *
  * Il servizio del CRM non contiene niente «da demo»: parte con le sue variabili normali, come in
  * produzione. Tutto ciò che è di prova sta qui:
  * - usa solo il PostgreSQL embedded che avvia `avviaAmbiente` (mai un indirizzo dall'ambiente) e
  *   rifiuta `NODE_ENV=production`;
  * - dà credenziali casuali, nuove a ogni avvio, ai ruoli `crm_app` e `crm_ops` di quel database;
- * - crea l'operatore di prova con lo stesso comando della produzione (`crm:operatore-crea`) e
- *   stampa il collegamento di attivazione;
+ * - crea i due operatori di prova con lo stesso comando della produzione (`crm:operatore-crea`) e
+ *   stampa i collegamenti di attivazione;
  * - riceve le email di avviso con un piccolo ricevitore SMTP locale che le stampa.
- * Segreti del servizio e credenziali dell'operatore stanno nella cartella della demo (ignorata da
+ * Segreti del servizio e credenziali degli operatori stanno nella cartella della demo (ignorata da
  * git, permessi 600). `pnpm demo:reset` cancella anche questi.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -38,7 +39,15 @@ const VITE = join(CARTELLA_CRM, 'node_modules/vite/bin/vite.js');
 
 /** Destinatari degli avvisi nella demo: domini riservati agli esempi, nessuna casella vera. */
 export const AVVISI_DEMO = ['titolare.uno@example.test', 'titolare.due@example.test'];
-export const OPERATORE_DEMO = { nome: 'Operatore di prova', email: 'operatore.demo@example.test' };
+/**
+ * Due, come i titolari: così si vede dal vivo che cosa ha cambiato l'altro (F-356). Il nome del
+ * secondo non contiene quello del primo: gli script delle schermate cercano per testo.
+ */
+export const OPERATORI_DEMO = {
+  uno: { nome: 'Operatore di prova', email: 'operatore.demo@example.test' },
+  due: { nome: 'Collega di prova', email: 'operatore.demo.due@example.test' },
+} as const;
+type QualeOperatore = keyof typeof OPERATORI_DEMO;
 
 export interface CredenzialiCrm {
   url: string;
@@ -392,46 +401,77 @@ export async function avviaCrm(o: OpzioniCrm): Promise<Crm> {
 }
 
 /**
- * Operatore di prova della demo: al primo avvio lo crea con il comando di produzione e carica i
- * dati commerciali di esempio (che hanno bisogno di un autore). Restituisce il collegamento da
- * aprire, oppure `null` se l'operatore è già attivo.
+ * Operatori di prova della demo: al primo avvio li crea con il comando di produzione e carica i
+ * dati commerciali di esempio (che hanno bisogno di un autore). Per ognuno restituisce il
+ * collegamento da aprire, oppure `null` se è già attivo.
  */
-export async function preparaOperatoreDemo(crm: Crm, urlAdminDb: string): Promise<string | null> {
+export async function preparaOperatoriDemo(
+  crm: Crm,
+  urlAdminDb: string,
+): Promise<Record<QualeOperatore, string | null>> {
   const sql = postgres(urlAdminDb, { max: 1, onnotice: () => undefined });
-  try {
+  const prepara = async (quale: QualeOperatore) => {
+    const { nome, email } = OPERATORI_DEMO[quale];
     const [o] = await sql<{ id: string; attivo: boolean }[]>`
       select id, (password_hash is not null and totp_attivato_il is not null) as attivo
-      from crm.operatore where email = ${OPERATORE_DEMO.email}`;
-    if (o?.attivo) return null;
-    if (o) return await crm.nuovoCollegamento(OPERATORE_DEMO.email);
-    const creato = await crm.creaOperatore(OPERATORE_DEMO.nome, OPERATORE_DEMO.email);
-    await seminaCrmCommerciale(sql, creato.id);
-    return creato.collegamento;
+      from crm.operatore where email = ${email}`;
+    if (!o) return crm.creaOperatore(nome, email);
+    return { id: o.id, collegamento: o.attivo ? null : await crm.nuovoCollegamento(email) };
+  };
+  try {
+    const uno = await prepara('uno');
+    const due = await prepara('due');
+    await seminaCrmCommerciale(sql, uno.id);
+    return { uno: uno.collegamento, due: due.collegamento };
   } finally {
     await sql.end({ timeout: 5 });
   }
 }
 
-function descriviCredenziali(c: CredenzialiCrm): string {
+function descriviCredenziali(quale: QualeOperatore, c: CredenzialiCrm): string {
   return [
     `  Operatore: ${c.nome} <${c.email}>`,
     `  Password:  ${c.password}`,
     `  Chiave dell'app di autenticazione: ${c.chiave}`,
-    '  (oppure il codice di adesso con: pnpm crm:demo:codice)',
+    `  (oppure il codice di adesso con: pnpm crm:demo:codice${quale === 'due' ? ' -- due' : ''})`,
     `  Codici di recupero: ${c.codiciRecupero.join('  ')}`,
   ].join('\n');
 }
 
 const FILE_CREDENZIALI = 'crm-credenziali.json';
 
-/** Il codice valido adesso, dal file delle credenziali della demo. */
-function stampaCodice(cartella: string): void {
+/** Il primo operatore sta in cima al file, come quando era uno solo; il secondo sotto `due`. */
+type FileCredenziali = Partial<CredenzialiCrm> & { due?: CredenzialiCrm };
+
+function leggiCredenziali(cartella: string): Partial<Record<QualeOperatore, CredenzialiCrm>> {
   const file = join(cartella, FILE_CREDENZIALI);
-  if (!existsSync(file)) {
-    console.error('Nessun operatore attivato dalla demo: avvia `pnpm crm:demo -- --attiva`.');
+  if (!existsSync(file)) return {};
+  const { due, ...uno } = JSON.parse(readFileSync(file, 'utf8')) as FileCredenziali;
+  return { ...(uno.chiave ? { uno: uno as CredenzialiCrm } : {}), ...(due ? { due } : {}) };
+}
+
+function salvaCredenziali(
+  cartella: string,
+  c: Partial<Record<QualeOperatore, CredenzialiCrm>>,
+): void {
+  const contenuto: FileCredenziali = { ...c.uno, ...(c.due ? { due: c.due } : {}) };
+  writeFileSync(join(cartella, FILE_CREDENZIALI), JSON.stringify(contenuto, null, 2), {
+    mode: 0o600,
+  });
+}
+
+/** Il codice valido adesso, dal file delle credenziali della demo. */
+function stampaCodice(cartella: string, scelta: string[]): void {
+  const quale = scelta[0] ?? 'uno';
+  if (scelta.length > 1 || (quale !== 'uno' && quale !== 'due')) {
+    console.error('Uso: pnpm crm:demo:codice [-- uno | due]');
     process.exit(1);
   }
-  const c = JSON.parse(readFileSync(file, 'utf8')) as CredenzialiCrm;
+  const c = leggiCredenziali(cartella)[quale];
+  if (!c) {
+    console.error('Operatore non attivato dalla demo: avvia `pnpm crm:demo -- --attiva`.');
+    process.exit(1);
+  }
   const adesso = new Date();
   const mancano = 30 - (Math.floor(adesso.getTime() / 1000) % 30);
   console.log(
@@ -444,7 +484,10 @@ async function principale(argv: string[]): Promise<void> {
   const porteCrm = porteCrmDemo();
   const cartella = join(RADICE, porte.cartella);
   if (argv[0] === 'codice') {
-    stampaCodice(cartella);
+    stampaCodice(
+      cartella,
+      argv.slice(1).filter((a) => a !== '--'),
+    );
     return;
   }
   const attivaSubito = argv.includes('--attiva');
@@ -487,30 +530,41 @@ async function principale(argv: string[]): Promise<void> {
       ricostruisci: argv.includes('--ricostruisci'),
       stampaEmail: true,
     });
-    const collegamento = await preparaOperatoreDemo(crm, ambiente.urlAdminDb);
-    let operatore: string;
-    if (collegamento && attivaSubito) {
-      const c = await crm.attiva(collegamento);
-      writeFileSync(join(cartella, FILE_CREDENZIALI), JSON.stringify(c, null, 2), { mode: 0o600 });
-      operatore = `${descriviCredenziali(c)}\n  (salvate in ${join(porte.cartella, FILE_CREDENZIALI)})`;
-    } else if (collegamento) {
-      operatore = [
-        `  Operatore di prova: ${OPERATORE_DEMO.email} — da attivare (vale 24 ore, una volta):`,
-        `  ${collegamento}`,
-        '  Scegli una password di almeno 15 caratteri e collega l’app di autenticazione.',
-      ].join('\n');
-    } else {
-      operatore = existsSync(join(cartella, FILE_CREDENZIALI))
-        ? descriviCredenziali(
-            JSON.parse(readFileSync(join(cartella, FILE_CREDENZIALI), 'utf8')) as CredenzialiCrm,
-          )
-        : `  Operatore di prova già attivato: ${OPERATORE_DEMO.email}`;
+    const collegamenti = await preparaOperatoriDemo(crm, ambiente.urlAdminDb);
+    const credenziali = leggiCredenziali(cartella);
+    const descrizioni: string[] = [];
+    for (const quale of ['uno', 'due'] as const) {
+      const collegamento = collegamenti[quale];
+      const { nome, email } = OPERATORI_DEMO[quale];
+      if (collegamento && !attivaSubito) {
+        descrizioni.push(
+          `  ${nome}: ${email} — da attivare (vale 24 ore, una volta):\n  ${collegamento}`,
+        );
+        continue;
+      }
+      if (collegamento) {
+        credenziali[quale] = await crm.attiva(collegamento);
+        salvaCredenziali(cartella, credenziali);
+      }
+      const c = credenziali[quale];
+      descrizioni.push(c ? descriviCredenziali(quale, c) : `  ${nome} già attivato: ${email}`);
     }
+    if (!attivaSubito && (collegamenti.uno ?? collegamenti.due)) {
+      descrizioni.push(
+        '  Scegli una password di almeno 15 caratteri e collega l’app di autenticazione.',
+      );
+    }
+    if (credenziali.uno ?? credenziali.due) {
+      descrizioni.push(`  (credenziali salvate in ${join(porte.cartella, FILE_CREDENZIALI)})`);
+    }
+    descrizioni.push(
+      '  Per usarli insieme: due browser diversi, oppure una finestra normale e una in incognito.',
+    );
     console.log(`
 ══════════════════════════════════════════════════════════════════════
   CRM interno — demo locale pronta
   Apri ${crm.url}  (Chrome, Edge o Firefox: il nome crm.localhost è voluto)
-${operatore}
+${descrizioni.join('\n\n')}
 
   Programma: ${ambiente.urlWeb}
 ${descriviDatiDemo(dati)}

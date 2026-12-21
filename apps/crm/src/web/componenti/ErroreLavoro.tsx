@@ -7,7 +7,6 @@ const t = lavoro.errori;
 
 /** I rifiuti del lavoro commerciale (F-350) con una frase loro. */
 const FRASI: Record<string, string> = {
-  NON_TUA: t.nonTua,
   PROMEMORIA_CHIUSO: t.promemoriaChiuso,
   PROMEMORIA_NON_CHIUSO: t.promemoriaNonChiuso,
   ETICHETTA_DOPPIA: t.etichettaDoppia,

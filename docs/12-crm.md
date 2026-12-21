@@ -315,9 +315,9 @@ Regole su `dettagli` (S-60): mai password, codici, collegamenti, token, segreti;
 | Tabella | Colonne |
 |---|---|
 | `crm.azienda_scheda` | `azienda_id` (chiave), `stato_commerciale`, `fine_prova date`, `assegnatario_id`, `aggiornato_il`, `aggiornato_da` |
-| `crm.referente` | `id`, `azienda_id`, `nome`, `ruolo`, `telefono`, `email`, `principale` (uno per azienda), `creato_il`, `creato_da`, `aggiornato_il`, `eliminato_il` |
-| `crm.nota` | `id`, `azienda_id`, `tipo` (`telefonata`, `email`, `demo`, `accordo`, `altro`), `testo`, `autore_id`, `creato_il`, `modificata_il`, `eliminata_il` |
-| `crm.promemoria` | `id`, `azienda_id`, `titolo`, `scadenza date`, `assegnatario_id`, `stato` (`aperto`, `completato`, `annullato`), `completato_il`, `completato_da`, `nota_esito_id`, `creato_da`, `creato_il` |
+| `crm.referente` | `id`, `azienda_id`, `nome`, `ruolo`, `telefono`, `email`, `principale` (uno per azienda), `creato_il`, `creato_da`, `aggiornato_il`, `eliminato_il`, `versione` |
+| `crm.nota` | `id`, `azienda_id`, `tipo` (`telefonata`, `email`, `demo`, `accordo`, `altro`), `testo`, `autore_id`, `creato_il`, `modificata_il`, `eliminata_il`, `modificata_da`, `versione` |
+| `crm.promemoria` | `id`, `azienda_id`, `titolo`, `scadenza date`, `assegnatario_id`, `stato` (`aperto`, `completato`, `annullato`), `completato_il`, `completato_da`, `nota_esito_id`, `creato_da`, `creato_il`, `versione` |
 | `crm.etichetta` | `id`, `nome` (unico senza distinguere maiuscole), `colore` (nome di un colore del tema) |
 | `crm.azienda_etichetta` | `azienda_id`, `etichetta_id` |
 
@@ -343,7 +343,7 @@ Indici di `crm.riepilogo_azienda`: `(stato)`, `(indicatore)`, `(ultimo_accesso)`
 
 Il limite di 15 secondi per query e di 10 connessioni di `crm_app` impedisce che un calcolo pesante fermi il programma (S-38). Se un calcolo fallisce o è più vecchio di 2 ore, l'API lo dice (`riepilogoVecchio: true`) e la pagina lo mostra (scenario E12 delle prove). Lo stesso calcolo si lancia a mano con il comando `crm:riepiloghi-ricalcola`, che serve anche alle prove.
 
-**Precisazioni nate con la migrazione `crm_lavoro`.** `crm.nota` e `crm.promemoria` hanno `chiave_invio`, unica per autore, contro il doppio invio. `crm.etichetta` ha `creato_il`. `crm.calcolo.esito` vale `in_corso`, `ok` o `errore`. `crm.riepilogo_azienda.iscritta_il` è una data senza ora. Un promemoria `completato` ha sempre `completato_il` e `completato_da`. I riepiloghi (`crm.riepilogo_azienda`, `crm.utilizzo_giornaliero`) sono copie e spariscono con l'azienda; le tabelle di lavoro la trattengono. `crm.pulizia()` svuota i campi provvisori dei collegamenti scaduti e cancella sessioni, sfide e collegamenti finiti da più di 30 giorni; non tocca mai il registro. Le sole chiavi esterne da `crm` verso il programma sono `azienda_id → tenant`.
+**Precisazioni nate con la migrazione `crm_lavoro`.** `crm.nota` e `crm.promemoria` hanno `chiave_invio`, unica per autore, contro il doppio invio. `crm.etichetta` ha `creato_il`. `crm.calcolo.esito` vale `in_corso`, `ok` o `errore`. `crm.riepilogo_azienda.iscritta_il` è una data senza ora. Un promemoria `completato` ha sempre `completato_il` e `completato_da`. I riepiloghi (`crm.riepilogo_azienda`, `crm.utilizzo_giornaliero`) sono copie e spariscono con l'azienda; le tabelle di lavoro la trattengono. `crm.pulizia()` svuota i campi provvisori dei collegamenti scaduti e cancella sessioni, sfide e collegamenti finiti da più di 30 giorni; non tocca mai il registro. Le sole chiavi esterne da `crm` verso il programma sono `azienda_id → tenant`. `crm.nota.modificata_da` dice chi l'ha cambiata per ultimo ed è piena se e solo se lo è `modificata_il`. `versione` di note, referenti e promemoria parte da 1 e cresce a ogni modifica visibile: la mette un trigger, il servizio non può sceglierla.
 
 ### 3.5 Permessi sulle tabelle `crm` (`GRANT_ATTESI_CRM`)
 
@@ -360,13 +360,13 @@ S = `SELECT`, I = `INSERT`, U = `UPDATE`, D = `DELETE`. Tra parentesi le sole co
 | `registro` | S, I | S, I |
 | `registro_testa` | — | — |
 | `azienda_scheda`, `riepilogo_azienda`, `calcolo` | S, I, U | — |
-| `nota` | S, I, U (`testo`, `tipo`, `modificata_il`, `eliminata_il`) | — |
+| `nota` | S, I, U (`testo`, `tipo`, `modificata_il`, `modificata_da`, `eliminata_il`) | — |
 | `promemoria` | S, I, U (`titolo`, `scadenza`, `assegnatario_id`, `stato`, `completato_il`, `completato_da`, `nota_esito_id`) | — |
 | `referente` | S, I, U (`nome`, `ruolo`, `telefono`, `email`, `principale`, `aggiornato_il`, `eliminato_il`) | — |
 | `etichetta`, `azienda_etichetta`, `utilizzo_giornaliero` | S, I, U, D | — |
 | Funzioni `crm.registro_verifica()`, `crm.pulizia()` | `EXECUTE` | `EXECUTE` solo sulla verifica |
 
-Autore, azienda e data di creazione di note, promemoria e referenti non si cambiano nemmeno dal servizio.
+Autore, azienda e data di creazione di note, promemoria e referenti non si cambiano nemmeno dal servizio. Nemmeno la versione.
 
 Conseguenza voluta (S-02): chi prende il controllo del servizio web **non può creare un operatore né un collegamento di attivazione**. Può sovrascrivere password e segreto di un operatore esistente: è il rischio residuo già scritto nel modello delle minacce, e lascia traccia e avviso.
 
@@ -433,26 +433,28 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 | PUT | `/api/aziende/:id/commerciale` | sessione | Solo i campi da cambiare, almeno uno: `statoCommerciale`, `fineProva` o null, `assegnatarioId` o null | Dati commerciali aggiornati | `azienda.commerciale_modificata` (campi, prima e dopo); niente se non cambia nulla |
 | PUT | `/api/aziende/:id/etichette` | sessione | Solo le differenze: `aggiungi`, `togli` (id); massimo 20 per azienda | Etichette dell'azienda | `azienda.etichette_modificate` (id aggiunti e tolti) |
 | POST | `/api/aziende/:id/referenti` | sessione | `nome`, e se ci sono `ruolo`, `telefono`, `email`, `principale`; massimo 50 per azienda | Referente creato; se è principale, l'altro smette di esserlo | `referente.creato` (solo id) |
-| PUT | `/api/referenti/:id` | sessione | Solo i campi da cambiare, almeno uno | Referente aggiornato | `referente.modificato` (nomi dei campi) |
-| DELETE | `/api/referenti/:id` | sessione | — | 204 | `referente.eliminato` |
+| PUT | `/api/referenti/:id` | sessione | Solo i campi da cambiare, almeno uno, più `versione` | Referente aggiornato | `referente.modificato` (nomi dei campi) |
+| DELETE | `/api/referenti/:id` | sessione | `versione` | 204 | `referente.eliminato` |
 
 ### Note, promemoria, etichette
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/aziende/:id/note` | sessione | `primaDi` (id di una nota della stessa azienda) | 50 note per volta, dalla più recente, con autore, data, `modificabile` ed `eliminabile`; `altre` | `note.consultate` (righe) |
+| GET | `/api/aziende/:id/note` | sessione | `primaDi` (id di una nota della stessa azienda) | 50 note per volta, dalla più recente, con autore, data, chi l'ha modificata per ultimo e `versione`; `altre` | `note.consultate` (righe) |
 | POST | `/api/aziende/:id/note` | sessione | `tipo`, `testo` (massimo 5.000 caratteri), `chiave` (UUID, contro il doppio invio) | Nota creata, o quella già creata con la stessa chiave | `nota.creata` (id, tipo) |
-| PUT | `/api/note/:id` | sessione, solo l'autore | `tipo`, `testo` | Nota aggiornata | `nota.modificata` (nomi dei campi) |
-| DELETE | `/api/note/:id` | sessione, solo l'autore; chiunque se l'autore è disattivato | — | 204 (resta come eliminata per 30 giorni) | `nota.eliminata` (id, tipo, id dell'autore) |
+| PUT | `/api/note/:id` | sessione | `tipo`, `testo`, `versione` | Nota aggiornata | `nota.modificata` (nomi dei campi, id dell'autore) |
+| DELETE | `/api/note/:id` | sessione | `versione` | 204 (resta come eliminata per 30 giorni) | `nota.eliminata` (id, tipo, id dell'autore) |
 | GET | `/api/promemoria` | sessione | `vista` (`scaduti`, `oggi`, `prossimi` a 7 giorni, `tutti` gli aperti, `fatti` negli ultimi 30 giorni), `assegnatarioId`, `aziendaId` | Al massimo 200 promemoria con il nome dell'azienda; `altri`, `conteggi`, `oggi` | `promemoria.consultati` (vista, righe) |
 | POST | `/api/aziende/:id/promemoria` | sessione | `titolo`, `scadenza`, `assegnatarioId` (operatore attivo), `chiave` | Promemoria creato, o quello già creato con la stessa chiave | `promemoria.creato` (id, scadenza, assegnatario) |
-| PUT | `/api/promemoria/:id` | sessione | Solo i campi da cambiare, almeno uno: `titolo`, `scadenza`, `assegnatarioId`, `stato` (`aperto`, `annullato`) | Promemoria aggiornato; 409 se è completato | `promemoria.modificato` (campi; prima e dopo, tranne il titolo) |
+| PUT | `/api/promemoria/:id` | sessione | Solo i campi da cambiare, almeno uno: `titolo`, `scadenza`, `assegnatarioId`, `stato` (`aperto`, `annullato`); più `versione` | Promemoria aggiornato; 409 se è completato, o se è annullato e non si chiede di riaprirlo | `promemoria.modificato` (campi; prima e dopo, tranne il titolo) |
 | POST | `/api/promemoria/:id/completa` | sessione | `esito` facoltativo: `tipo`, `testo` | Promemoria completato e la nota, o null | `promemoria.completato` (id, id della nota) |
 | POST | `/api/promemoria/:id/riapri` | sessione | — | Promemoria di nuovo aperto; la nota resta, non più collegata | `promemoria.riaperto` |
 | GET | `/api/etichette` | sessione | — | Elenco, con quante aziende la usano | `etichette.consultate` |
 | POST | `/api/etichette` | sessione | `nome`, `colore` (`successo`, `attenzione`, `critico`, `info`, `neutro`); massimo 100 in tutto | Etichetta creata; doppione rifiutato | `etichetta.creata` (id, colore) |
 | PUT | `/api/etichette/:id` | sessione | `nome`, `colore` | Etichetta aggiornata; doppione rifiutato | `etichetta.modificata` (nomi dei campi) |
 | DELETE | `/api/etichette/:id` | sessione | — | 204; si toglie da tutte le aziende | `etichetta.eliminata` (id, numero di aziende) |
+
+**Modifiche insieme.** Note, referenti e promemoria portano una `versione`. Chi cambia o toglie manda quella che ha letto; se manca, 400. Se intanto la riga è cambiata: 409 `CAMBIATO_NEL_FRATTEMPO`, senza dati, e non si salva niente; la pagina rilegge e mostra la versione nuova. Se i campi mandati sono già così non si scrive niente e si risponde 204 senza dati. Per gli altri dati vale l'ultimo salvataggio.
 
 ### Stato e piano (solo se la domanda 3 resta sì)
 
@@ -842,12 +844,12 @@ Backup: `pg_dump` dell'intero database comprende già gli schemi nuovi. Il file 
 
 ### 7.5 Demo sul PC (S-71, S-72)
 
-`pnpm crm:demo` → `demo/crm.ts`. L'operatore di prova non si attiva da solo: lo script stampa il collegamento di attivazione; con `--attiva` lo attiva e stampa le credenziali, e `pnpm crm:demo:codice` stampa il codice a 6 cifre del momento. `--sviluppo` serve le pagine con Vite. **Il servizio non contiene codice di prova**: tutto ciò che è «da demo» sta nello script.
+`pnpm crm:demo` → `demo/crm.ts`. I **due** operatori di prova non si attivano da soli: lo script stampa i collegamenti di attivazione; con `--attiva` li attiva e stampa le credenziali. `pnpm crm:demo:codice` stampa il codice a 6 cifre del primo, `pnpm crm:demo:codice -- due` quello del secondo. `--sviluppo` serve le pagine con Vite. **Il servizio non contiene codice di prova**: tutto ciò che è «da demo» sta nello script.
 
 1. Avvia l'ambiente di `pnpm demo` (`avviaAmbiente`: PostgreSQL embedded, migrazioni, api, worker, web, dati di esempio). Rifiuta di partire con `NODE_ENV=production` o se l'indirizzo del database non è locale.
 2. Con il superutente **locale** dà una password casuale a `crm_app` e `crm_ops`, poi avvia il servizio del CRM con le variabili normali.
-3. Al primo avvio crea l'operatore di prova **con lo stesso comando della produzione** (`crm:operatore-crea`, ruolo `crm_ops`), poi completa l'attivazione chiamando le rotte pubbliche come farebbe un browser: password casuale generata al momento, segreto ricevuto dal servizio, codice calcolato con `otpauth`. Stampa email, password, QR e codici di recupero nel terminale e li salva in `<cartella demo>/crm-credenziali.json` (permessi `600`, cartella ignorata da git).
-4. `pnpm crm:demo:codice` stampa il codice a 6 cifre valido in quel momento.
+3. Al primo avvio crea i due operatori di prova **con lo stesso comando della produzione** (`crm:operatore-crea`, ruolo `crm_ops`), poi completa l'attivazione chiamando le rotte pubbliche come farebbe un browser: password casuale generata al momento, segreto ricevuto dal servizio, codice calcolato con `otpauth`. Stampa email, password, QR e codici di recupero nel terminale e li salva in `<cartella demo>/crm-credenziali.json` (permessi `600`, cartella ignorata da git): il primo sta in cima, il secondo sotto `due`.
+4. `pnpm crm:demo:codice` stampa il codice a 6 cifre valido in quel momento; con `-- due` quello del secondo operatore.
 5. Email di avviso: lo script avvia un piccolo ricevitore SMTP locale che le stampa nel terminale e le salva nella cartella della demo; il servizio conosce solo `SMTP_URL`. È anche la casella di prova per le prove end-to-end. Da decidere nella PR se scriverlo con `node:net` o con una dipendenza di sviluppo.
 6. Lancia `crm:riepiloghi-ricalcola`, così l'elenco è pieno.
 

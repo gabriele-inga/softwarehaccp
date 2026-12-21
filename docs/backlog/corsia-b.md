@@ -110,4 +110,7 @@ Realizza la «console separata» di `docs/08` (punto 8). Servizio a parte in `ap
 | [x] | F-352 | CRM: migrazione `crm_azioni` e attore `piattaforma` | M | M | F-340 | Vincolo `audit_log_attore`, trigger `audit_log_catena`, funzioni di cambio stato e piano; `docs/09` e `docs/08` aggiornati; il registro del cliente mostra l'attore con il suo nome |
 | [x] | F-353 | CRM: stato, piano ed eccezioni | M | M | F-349, F-352 | Attivare, sospendere, disdire, cambiare piano e `feature_flags` con conferma, causale da elenco chiuso e doppio registro |
 | [x] | F-354 | CRM: installazione sul VPS | M | M | F-343 | Servizio `haccp-crm` solo su indirizzo locale, `installa.sh --crm`, `prova.sh`, backup, `infra/README.md` |
-| [ ] | F-355 | CRM: collaudo finale | M | M | F-353, F-354 | Prove end-to-end complete, numeri verificati con calcolo indipendente, attacco da fuori senza problemi bloccanti o gravi |
+| [ ] | F-355 | CRM: collaudo finale | M | M | F-354, F-358 | Prove end-to-end complete, numeri verificati con calcolo indipendente, attacco da fuori senza problemi bloccanti o gravi |
+| [x] | F-356 | CRM: note condivise e fine della prova | S | S | F-351, F-353 | I due operatori modificano ed eliminano ogni nota, con «modificata da»; se l'altro ha cambiato lo stesso testo si vede prima la sua versione; pulsante con la data a 21 giorni dall'iscrizione |
+| [ ] | F-357 | CRM: prossimo promemoria nell'elenco | S | S | F-356 | Icona e scadenza sotto il nome dell'azienda, con la parola «scaduto» |
+| [ ] | F-358 | CRM: aggiornamento automatico tra i due operatori | M | S | F-356 | Un cambio dell'altro compare entro pochi secondi, senza toccare i testi a metà, senza allungare la sessione e con una riga riconoscibile nel registro |

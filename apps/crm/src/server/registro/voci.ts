@@ -109,7 +109,7 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
   'referente.modificato': { gruppo: 'modifiche', dettagli: ['campi'] },
   'referente.eliminato': { gruppo: 'modifiche', dettagli: [] },
   'nota.creata': { gruppo: 'modifiche', dettagli: ['tipo'] },
-  'nota.modificata': { gruppo: 'modifiche', dettagli: ['campi'] },
+  'nota.modificata': { gruppo: 'modifiche', dettagli: ['campi', 'autoreId'] },
   'nota.eliminata': { gruppo: 'modifiche', dettagli: ['tipo', 'autoreId'] },
   'promemoria.creato': { gruppo: 'modifiche', dettagli: ['scadenza', 'assegnatarioId'] },
   'promemoria.modificato': { gruppo: 'modifiche', dettagli: ['campi', 'prima', 'dopo'] },

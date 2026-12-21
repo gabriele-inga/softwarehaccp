@@ -43,6 +43,27 @@ export const chiaveInvio = z.uuid();
 export const almenoUno = (o: Record<string, unknown>): boolean =>
   Object.values(o).some((v) => v !== undefined);
 
+/** La versione letta dalla pagina: obbligatoria per cambiare o togliere una riga di tutti e due. */
+export const versione = z.int().min(1).max(2_147_483_647);
+export const schemaElimina = z.strictObject({ versione });
+/** Come `almenoUno`: la sola versione non è una modifica. */
+export const almenoUnoOltreVersione = (o: Record<string, unknown>): boolean =>
+  almenoUno({ ...o, versione: undefined });
+
+/**
+ * Da chiamare con la riga già bloccata. Nella risposta nessun dato: la pagina rilegge dalla rotta
+ * normale, che lascia la sua riga nel registro.
+ */
+export function controllaVersione(attuale: { versione: number }, vista: number): void {
+  if (attuale.versione !== vista) {
+    throw new ErroreCrm(
+      409,
+      'CAMBIATO_NEL_FRATTEMPO',
+      'Intanto è stato cambiato: guarda la versione nuova prima di salvare',
+    );
+  }
+}
+
 export const nonTrovato = () => new ErroreCrm(404, 'NON_TROVATO', 'Risorsa non trovata');
 export const chiaveUsata = () =>
   new ErroreCrm(409, 'CHIAVE_GIA_USATA', 'Questo invio è già stato usato per un altro contenuto');

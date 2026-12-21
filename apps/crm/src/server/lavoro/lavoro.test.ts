@@ -29,9 +29,9 @@ interface Nota {
   id: string;
   testo: string;
   autore: { nome: string };
-  modificabile: boolean;
-  eliminabile: boolean;
   modificataIl: string | null;
+  modificataDa: { id: string; nome: string } | null;
+  versione: number;
 }
 interface Promemoria {
   id: string;
@@ -39,6 +39,13 @@ interface Promemoria {
   stato: string;
   scadenza: string;
   completatoDa: { nome: string } | null;
+  versione: number;
+}
+interface Referente {
+  id: string;
+  nome: string;
+  principale: boolean;
+  versione: number;
 }
 interface Vista {
   promemoria: Promemoria[];
@@ -78,10 +85,7 @@ async function righeDi(fai: () => Promise<unknown>) {
   }));
 }
 const scheda = (id = azienda) =>
-  bene<{ commerciale: unknown; referenti: { id: string; nome: string; principale: boolean }[] }>(
-    'GET',
-    `/api/aziende/${id}`,
-  );
+  bene<{ commerciale: unknown; referenti: Referente[] }>('GET', `/api/aziende/${id}`);
 const nuovoPromemoria = (dati: Record<string, unknown> = {}) => ({
   titolo: 'Richiamare',
   scadenza: dataLocale(s.orologio()),
@@ -185,6 +189,8 @@ describe('referenti', () => {
   it('crea, cambia, elimina; un solo principale; nel registro mai i valori', async () => {
     let uno = { id: '' };
     let due = { id: '' };
+    const versioneDi = async (id: string) =>
+      (await scheda()).referenti.find((r) => r.id === id)?.versione;
     const righe = await righeDi(async () => {
       uno = await bene('POST', url, { nome: ' Ada Èsempio ', principale: true }, 201);
       expect(uno).toEqual({
@@ -194,6 +200,7 @@ describe('referenti', () => {
         telefono: null,
         email: null,
         principale: true,
+        versione: 1,
       });
       due = await bene(
         'POST',
@@ -201,7 +208,14 @@ describe('referenti', () => {
         { nome: 'Bice', telefono: '+39 000 111', email: 'bice@example.test', principale: true },
         201,
       );
-      await bene('PUT', `/api/referenti/${uno.id}`, { ruolo: 'Titolare', nome: 'Ada Èsempio' });
+      // Non è più principale: anche questo è un cambio, e la versione letta prima non vale più.
+      const cambio = { ruolo: 'Titolare', nome: 'Ada Èsempio' };
+      const suo = `/api/referenti/${uno.id}`;
+      await rifiuta('PUT', suo, { ...cambio, versione: 1 }, 409, 'CAMBIATO_NEL_FRATTEMPO');
+      expect(await bene('PUT', suo, { ...cambio, versione: 2 })).toMatchObject({
+        ruolo: 'Titolare',
+        versione: 3,
+      });
     });
     expect(righe).toEqual([
       { azione: 'referente.creato', azienda, dettagli: { referente: uno.id } },
@@ -218,18 +232,22 @@ describe('referenti', () => {
       ['Bice', true],
       ['Ada Èsempio', false],
     ]);
-    await bene('PUT', `/api/referenti/${uno.id}`, { principale: true });
+    await bene('PUT', `/api/referenti/${uno.id}`, { principale: true, versione: 3 });
+    expect(await versioneDi(uno.id)).toBe(4);
+    expect(await versioneDi(due.id)).toBe(2);
     expect(await principali()).toEqual([
       ['Ada Èsempio', true],
       ['Bice', false],
     ]);
-    const fine = await righeDi(() => bene('DELETE', `/api/referenti/${uno.id}`, {}, 204));
+    const fine = await righeDi(() =>
+      bene('DELETE', `/api/referenti/${uno.id}`, { versione: 4 }, 204),
+    );
     expect(fine).toEqual([
       { azione: 'referente.eliminato', azienda, dettagli: { referente: uno.id } },
     ]);
     expect(await principali()).toEqual([['Bice', false]]);
-    await rifiuta('PUT', `/api/referenti/${uno.id}`, { nome: 'X' }, 404);
-    await rifiuta('DELETE', `/api/referenti/${uno.id}`, {}, 404);
+    await rifiuta('PUT', `/api/referenti/${uno.id}`, { nome: 'X', versione: 5 }, 404);
+    await rifiuta('DELETE', `/api/referenti/${uno.id}`, { versione: 5 }, 404);
   });
 
   it('valori sbagliati 400; oltre 50 referenti 409', async () => {
@@ -264,74 +282,60 @@ describe('note', () => {
   const elenco = (query = '', cookie = ck) =>
     bene<{ note: Nota[]; altre: boolean }>('GET', url + query, undefined, 200, cookie);
 
-  it('testo com’è, autore giusto; la cambia e la elimina solo chi l’ha scritta', async () => {
+  it('la cambiano e la eliminano tutti e due; autore fermo, si vede chi l’ha cambiata (F-356)', async () => {
     const testo = 'Perché no?\nÈ d’accordo: <b>€ 20</b>';
-    let nota = { id: '' };
+    const nota = await bene<Nota>(
+      'POST',
+      url,
+      { tipo: 'telefonata', testo: `  ${testo}\r\nfine `, chiave: randomUUID() },
+      201,
+    );
+    expect(nota).toMatchObject({
+      testo: `${testo}\nfine`,
+      autore: { id: carla.id, nome: 'Carla Prova' },
+      modificataIl: null,
+      modificataDa: null,
+      versione: 1,
+    });
+    const suo = `/api/note/${nota.id}`;
     const righe = await righeDi(async () => {
-      nota = await bene(
-        'POST',
-        url,
-        { tipo: 'telefonata', testo: `  ${testo}\r\nfine `, chiave: randomUUID() },
-        201,
-      );
-      const dopo = await bene<Nota>('PUT', `/api/note/${nota.id}`, { tipo: 'demo', testo });
-      expect(dopo.modificataIl).not.toBeNull();
+      const cambio = { tipo: 'demo', testo, versione: 1 };
+      const daDario = await bene<Nota>('PUT', suo, cambio, 200, ckDario);
+      expect(daDario).toMatchObject({
+        testo,
+        autore: { id: carla.id, nome: 'Carla Prova' },
+        modificataDa: { id: dario.id, nome: 'Dario Prova' },
+        versione: 2,
+      });
+      expect(daDario.modificataIl).not.toBeNull();
+      const daCarla = await bene<Nota>('PUT', suo, { tipo: 'altro', testo, versione: 2 });
+      expect(daCarla).toMatchObject({ modificataDa: { id: carla.id }, versione: 3 });
     });
     expect(righe).toEqual([
-      { azione: 'nota.creata', azienda, dettagli: { nota: nota.id, tipo: 'telefonata' } },
       {
         azione: 'nota.modificata',
         azienda,
-        dettagli: { nota: nota.id, campi: ['tipo', 'testo'] },
+        dettagli: { nota: nota.id, campi: ['tipo', 'testo'], autoreId: carla.id },
+      },
+      {
+        azione: 'nota.modificata',
+        azienda,
+        dettagli: { nota: nota.id, campi: ['tipo'], autoreId: carla.id },
       },
     ]);
-    const [vista] = (await elenco('', ckDario)).note;
-    expect(vista).toMatchObject({
-      testo,
-      autore: { nome: 'Carla Prova' },
-      modificabile: false,
-      eliminabile: false,
-    });
-    for (const [metodo, corpo] of [
-      ['PUT', { tipo: 'altro', testo: 'mia ora' }],
-      ['DELETE', {}],
-    ] as const) {
-      const r = await chiama(metodo, `/api/note/${nota.id}`, corpo, ckDario);
-      expect([r.statusCode, r.json<{ errore?: unknown }>()]).toMatchObject([403, {}]);
-      expect(r.body).toContain('NON_TUA');
-    }
-    const via = await righeDi(() => bene('DELETE', `/api/note/${nota.id}`, {}, 204));
+    const vista = (await elenco('', ckDario)).note.find((n) => n.id === nota.id);
+    expect(vista).toMatchObject({ testo, autore: { nome: 'Carla Prova' }, versione: 3 });
+    const via = await righeDi(() => bene('DELETE', suo, { versione: 3 }, 204, ckDario));
     expect(via).toEqual([
       {
         azione: 'nota.eliminata',
         azienda,
-        dettagli: { nota: nota.id, tipo: 'demo', autoreId: carla.id },
+        dettagli: { nota: nota.id, tipo: 'altro', autoreId: carla.id },
       },
     ]);
     expect((await elenco()).note.map((n) => n.id)).not.toContain(nota.id);
-    await rifiuta('PUT', `/api/note/${nota.id}`, { tipo: 'altro', testo: 'x' }, 404);
-  });
-
-  it('di un operatore disattivato: la elimina chiunque, non la modifica nessuno', async () => {
-    const uscente = await creaOperatoreAttivato(s, { nome: 'Uscente Prova' });
-    const suo = await entra(s, uscente);
-    const corpo = { tipo: 'altro', testo: 'Di chi esce', chiave: randomUUID() };
-    const nota = await bene<Nota>('POST', url, corpo, 201, suo);
-    const mostrata = async () => (await elenco()).note.find((n) => n.id === nota.id);
-    // In attesa di una password nuova non è disattivato: le note restano sue.
-    await s.admin`update crm.operatore set password_hash = null where id = ${uscente.id}`;
-    expect(await mostrata()).toMatchObject({ modificabile: false, eliminabile: false });
-    await rifiuta('DELETE', `/api/note/${nota.id}`, {}, 403, 'NON_TUA');
-    await disattivaOperatore(s.comando, uscente.email);
-    expect(await mostrata()).toMatchObject({ modificabile: false, eliminabile: true });
-    await rifiuta('PUT', `/api/note/${nota.id}`, { tipo: 'altro', testo: 'x' }, 403, 'NON_TUA');
-    expect(await righeDi(() => bene('DELETE', `/api/note/${nota.id}`, {}, 204))).toEqual([
-      {
-        azione: 'nota.eliminata',
-        azienda,
-        dettagli: { nota: nota.id, tipo: 'altro', autoreId: uscente.id },
-      },
-    ]);
+    await rifiuta('PUT', suo, { tipo: 'altro', testo: 'x', versione: 3 }, 404);
+    await rifiuta('DELETE', suo, { versione: 3 }, 404);
   });
 
   it('stessa chiave: una nota sola; altro contenuto, altra azienda o nota eliminata 409', async () => {
@@ -346,7 +350,7 @@ describe('note', () => {
     await rifiuta('POST', `/api/aziende/${altra}/note`, corpo, 409, 'CHIAVE_GIA_USATA');
     // La chiave è di chi la usa: un altro operatore può avere la stessa.
     await bene('POST', url, corpo, 201, ckDario);
-    await bene('DELETE', `/api/note/${id}`, {}, 204);
+    await bene('DELETE', `/api/note/${id}`, { versione: 1 }, 204);
     await rifiuta('POST', url, corpo, 409, 'CHIAVE_GIA_USATA');
   });
 
@@ -359,7 +363,7 @@ describe('note', () => {
     const prima = await bene<{ note: Nota[]; altre: boolean }>('GET', base);
     expect([prima.note.length, prima.altre]).toEqual([50, true]);
     const ultima = prima.note.at(-1)?.id ?? '';
-    await bene('DELETE', `/api/note/${ultima}`, {}, 204);
+    await bene('DELETE', `/api/note/${ultima}`, { versione: 1 }, 204);
     const poi = await bene<{ note: Nota[]; altre: boolean }>('GET', `${base}?primaDi=${ultima}`);
     expect([poi.note.length, poi.altre]).toEqual([10, false]);
     expect(new Set([...prima.note, ...poi.note].map((n) => n.id)).size).toBe(60);
@@ -460,7 +464,13 @@ describe('promemoria', () => {
     expect((await vista('&vista=fatti')).promemoria.map((x) => x.id)).toEqual([p.id]);
 
     await rifiuta('POST', `/api/promemoria/${p.id}/completa`, {}, 409, 'PROMEMORIA_CHIUSO');
-    await rifiuta('PUT', `/api/promemoria/${p.id}`, { stato: 'aperto' }, 409, 'PROMEMORIA_CHIUSO');
+    await rifiuta(
+      'PUT',
+      `/api/promemoria/${p.id}`,
+      { stato: 'aperto', versione: 2 },
+      409,
+      'PROMEMORIA_CHIUSO',
+    );
     const riaperto = await righeDi(async () => {
       expect(await bene('POST', `/api/promemoria/${p.id}/riapri`, {})).toMatchObject({
         promemoria: { stato: 'aperto', completatoIl: null, completatoDa: null },
@@ -485,8 +495,9 @@ describe('promemoria', () => {
         titolo: 'Riservato',
         scadenza: '2027-03-01',
         assegnatarioId: dario.id,
+        versione: 1,
       });
-      await bene('PUT', `/api/promemoria/${p.id}`, { scadenza: '2027-03-01' });
+      await bene('PUT', `/api/promemoria/${p.id}`, { scadenza: '2027-03-01', versione: 2 }, 204);
     });
     expect(righe).toEqual([
       {
@@ -501,13 +512,23 @@ describe('promemoria', () => {
       },
     ]);
     const suo = `/api/promemoria/${p.id}`;
-    await rifiuta('PUT', suo, { assegnatarioId: spento.id }, 409, 'ASSEGNATARIO_NON_ATTIVO');
-    expect(await bene('PUT', suo, { stato: 'annullato' })).toMatchObject({ stato: 'annullato' });
+    const aSpento = { assegnatarioId: spento.id, versione: 2 };
+    await rifiuta('PUT', suo, aSpento, 409, 'ASSEGNATARIO_NON_ATTIVO');
+    const annulla = { stato: 'annullato', versione: 2 };
+    expect(await bene('PUT', suo, annulla)).toMatchObject({ stato: 'annullato', versione: 3 });
+    // Annullato: si può solo riaprire. Annullarlo di nuovo non cambia niente e non è un errore.
+    for (const corpo of [{ titolo: 'Altro' }, { titolo: 'Altro', stato: 'annullato' }]) {
+      await rifiuta('PUT', suo, { ...corpo, versione: 3 }, 409, 'PROMEMORIA_CHIUSO');
+    }
+    expect(await righeDi(() => bene('PUT', suo, annulla, 204))).toEqual([]);
     await rifiuta('POST', `${suo}/completa`, {}, 409, 'PROMEMORIA_CHIUSO');
-    expect(await bene('PUT', suo, { stato: 'aperto' })).toMatchObject({ stato: 'aperto' });
-    await rifiuta('PUT', suo, { stato: 'completato' }, 400);
-    await rifiuta('PUT', suo, {}, 400);
-    await rifiuta('PUT', `/api/promemoria/${NESSUNO}`, { titolo: 'X' }, 404);
+    await rifiuta('PUT', suo, { stato: 'aperto', versione: 2 }, 409, 'CAMBIATO_NEL_FRATTEMPO');
+    expect(await bene('PUT', suo, { stato: 'aperto', versione: 3 })).toMatchObject({
+      stato: 'aperto',
+      versione: 4,
+    });
+    await rifiuta('PUT', suo, { stato: 'completato', versione: 4 }, 400);
+    await rifiuta('PUT', `/api/promemoria/${NESSUNO}`, { titolo: 'X', versione: 1 }, 404);
   });
 
   it('stessa chiave: un promemoria solo; ingressi sbagliati 400', async () => {
@@ -527,6 +548,86 @@ describe('promemoria', () => {
     }
     await rifiuta('POST', url, nuovoPromemoria({ assegnatarioId: spento.id }), 409);
     await rifiuta('GET', '/api/promemoria?vista=ieri', undefined, 400);
+  });
+});
+
+describe('cambiato nel frattempo (F-356, T-18)', () => {
+  const nuovi: Record<string, () => Promise<{ id: string; versione: number }>> = {
+    note: () =>
+      bene(
+        'POST',
+        `/api/aziende/${azienda}/note`,
+        { tipo: 'altro', testo: 'Prima', chiave: randomUUID() },
+        201,
+      ),
+    referenti: () => bene('POST', `/api/aziende/${azienda}/referenti`, { nome: 'Prima' }, 201),
+    promemoria: () =>
+      bene('POST', `/api/aziende/${azienda}/promemoria`, nuovoPromemoria({ titolo: 'Prima' }), 201),
+  };
+  const corpo = (che: string, valore: string) =>
+    che === 'note'
+      ? { tipo: 'altro', testo: valore }
+      : che === 'referenti'
+        ? { nome: valore }
+        : { titolo: valore };
+  const togli = (che: string, url: string, versione: unknown) =>
+    che === 'promemoria'
+      ? chiama('PUT', url, { stato: 'annullato', versione })
+      : chiama('DELETE', url, { versione });
+
+  it.each(Object.keys(nuovi))(
+    '%s: chi ha letto prima non copre e non toglie la versione dell’altro',
+    async (che) => {
+      const nuovo = await nuovi[che]?.();
+      expect(nuovo?.versione).toBe(1);
+      const url = `/api/${che}/${nuovo?.id ?? ''}`;
+      const testoDario = `Numero di Dario ${che}`;
+      const daDario = { ...corpo(che, testoDario), versione: 1 };
+      await bene('PUT', url, daDario, 200, ckDario);
+
+      const righe = await righeDi(async () => {
+        const salva = await chiama('PUT', url, { ...corpo(che, 'Di Carla'), versione: 1 });
+        for (const r of [salva, await togli(che, url, 1)]) {
+          expect(r.statusCode).toBe(409);
+          expect(r.body).toContain('CAMBIATO_NEL_FRATTEMPO');
+          expect(r.body).not.toContain(testoDario);
+        }
+        // Già com'è chiesto: nessun dato in risposta, né con la versione di prima né con quella
+        // giusta. Altrimenti, provando i numeri, si rileggerebbe la riga senza traccia (L-39).
+        for (const versione of [1, 2, 3]) {
+          const ripetuto = await chiama('PUT', url, { ...daDario, versione }, ckDario);
+          expect([ripetuto.statusCode, ripetuto.body], String(versione)).toEqual([204, '']);
+        }
+      });
+      expect(righe).toEqual([]);
+
+      // Una terza versione, mai vista, non si copre nemmeno con «Salva lo stesso».
+      await bene('PUT', url, { ...corpo(che, 'Terza'), versione: 2 }, 200, ckDario);
+      const loStesso = { ...corpo(che, 'Di Carla'), versione: 2 };
+      await rifiuta('PUT', url, loStesso, 409, 'CAMBIATO_NEL_FRATTEMPO');
+      expect(await bene('PUT', url, { ...loStesso, versione: 3 })).toMatchObject({ versione: 4 });
+      expect((await togli(che, url, 4)).statusCode).toBe(che === 'promemoria' ? 200 : 204);
+    },
+  );
+
+  it.each(Object.keys(nuovi))('%s: versione mancante o sbagliata 400', async (che) => {
+    const url = `/api/${che}/${(await nuovi[che]?.())?.id ?? ''}`;
+    for (const versione of [undefined, null, 0, -1, 1.5, '1', 2 ** 31]) {
+      await rifiuta('PUT', url, { ...corpo(che, 'X'), versione }, 400);
+      expect((await togli(che, url, versione)).statusCode, String(versione)).toBe(400);
+    }
+    // La sola versione non è una modifica.
+    await rifiuta('PUT', url, { versione: 1 }, 400);
+    await rifiuta('PUT', url, { ...corpo(che, 'X'), versione: 1, forza: true }, 400);
+  });
+
+  it('completare e riaprire un promemoria ne aumentano la versione', async () => {
+    const p = await nuovi.promemoria?.();
+    const url = `/api/promemoria/${p?.id ?? ''}`;
+    const versioneDopo = async (azione: string) =>
+      (await bene<{ promemoria: Promemoria }>('POST', `${url}/${azione}`, {})).promemoria.versione;
+    expect(await versioneDopo('completa')).toBe(2);
+    expect(await versioneDopo('riapri')).toBe(3);
   });
 });
 

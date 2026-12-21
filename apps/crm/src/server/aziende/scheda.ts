@@ -97,12 +97,14 @@ export interface Referente {
   telefono: string | null;
   email: string | null;
   principale: boolean;
+  /** Quella da rimandare per cambiarlo o eliminarlo (F-356). */
+  versione: number;
 }
 
 /** Il principale per primo, senza gli eliminati. */
 export async function referentiDi(sql: Sql, id: string): Promise<Referente[]> {
   const righe = await sql<Referente[]>`
-    select id, nome, ruolo, telefono, email, principale from crm.referente
+    select id, nome, ruolo, telefono, email, principale, versione from crm.referente
     where azienda_id = ${id} and eliminato_il is null
     order by principale desc, creato_il, id`;
   return [...righe];

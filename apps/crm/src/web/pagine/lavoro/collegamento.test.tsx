@@ -141,18 +141,41 @@ describe('testo scritto a metà nella scheda', () => {
 
 describe('scheda e lavoro commerciale', () => {
   it('un referente aggiunto si vede subito anche in «Chi chiamare»', async () => {
-    const { s } = await aperta();
+    const { s, queryClient } = await aperta();
     s.imposta(`POST /api/aziende/${ID}/referenti`, {
       stato: 201,
       corpo: referente({ id: 'r2', nome: 'Referente Due' }),
     });
+    s.imposta(
+      `GET /api/aziende/${ID}`,
+      scheda({
+        referenti: [
+          referente({ id: 'r2', nome: 'Referente Due' }),
+          referente({ principale: false, versione: 2 }),
+        ],
+      }),
+    );
     premi(t.referenti.aggiungi);
     scrivi(t.referenti.nome, 'Referente Due');
     fireEvent.click(screen.getByLabelText(t.referenti.principale));
     premi(t.comune.salva);
     const chi = within(screen.getByRole('region', { name: testi.scheda.prima.chiChiamare }));
     expect(await chi.findByText('Referente Due')).toBeTruthy();
-    expect(s.verso(`GET /api/aziende/${ID}`)).toHaveLength(1);
+    // Si rilegge una volta: è cambiata anche la versione di chi era il principale.
+    await waitFor(() => {
+      const letta = queryClient.getQueryData(queryScheda(ID).queryKey);
+      expect(letta?.referenti.map((r) => r.versione)).toEqual([1, 2]);
+    });
+    expect(s.verso(`GET /api/aziende/${ID}`)).toHaveLength(2);
+    s.imposta('PUT /api/referenti/r1', { corpo: referente({ principale: false, versione: 3 }) });
+    premi(t.promemoria.di(t.comune.modifica, 'Referente Uno'));
+    scrivi(t.referenti.ruolo, 'Direttore');
+    premi(t.comune.salva);
+    await waitFor(() => {
+      expect(s.verso('PUT /api/referenti/r1').map((c) => c.corpo)).toEqual([
+        { ruolo: 'Direttore', versione: 2 },
+      ]);
+    });
   });
 
   it('da «Prima di chiamare» si arriva al riquadro per modificare, senza cambiare pagina', async () => {
