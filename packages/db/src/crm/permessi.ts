@@ -27,9 +27,17 @@ export const GRANT_ATTESI_CRM: Record<string, Record<RuoloCrmConAccesso, string>
   azienda_scheda: { crm_app: 'SIU', crm_ops: '' },
   calcolo: { crm_app: 'SIU', crm_ops: '' },
   etichetta: { crm_app: 'SIUD', crm_ops: '' },
-  nota: { crm_app: 'SIU', crm_ops: '' },
-  promemoria: { crm_app: 'SIU', crm_ops: '' },
-  referente: { crm_app: 'SIU', crm_ops: '' },
+  // Autore, azienda e data di creazione non si cambiano.
+  nota: { crm_app: 'SI U(eliminata_il,modificata_il,testo,tipo)', crm_ops: '' },
+  promemoria: {
+    crm_app:
+      'SI U(assegnatario_id,completato_da,completato_il,nota_esito_id,scadenza,stato,titolo)',
+    crm_ops: '',
+  },
+  referente: {
+    crm_app: 'SI U(aggiornato_il,eliminato_il,email,nome,principale,ruolo,telefono)',
+    crm_ops: '',
+  },
   riepilogo_azienda: { crm_app: 'SIU', crm_ops: '' },
   utilizzo_giornaliero: { crm_app: 'SIUD', crm_ops: '' },
   attivazione: {

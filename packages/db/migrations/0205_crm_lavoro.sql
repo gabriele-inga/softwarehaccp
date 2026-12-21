@@ -218,8 +218,9 @@ CREATE FUNCTION crm.pulizia()
       WHERE a.scade_il < pg_catalog.now()
         AND (a.password_hash_provvisorio IS NOT NULL OR a.totp_segreto_provvisorio IS NOT NULL);
     GET DIAGNOSTICS v_provvisori = ROW_COUNT;
-    DELETE FROM crm.sessione s
-      WHERE s.chiusa_il < v_limite OR s.scade_il < v_limite;
+    -- Conta solo la scadenza: `chiusa_il` la scrive il servizio, che mettendola nel passato
+    -- potrebbe far sparire una sessione appena usata. Una sessione chiusa scade entro 12 ore.
+    DELETE FROM crm.sessione s WHERE s.scade_il < v_limite;
     GET DIAGNOSTICS v_sessioni = ROW_COUNT;
     DELETE FROM crm.sfida f WHERE f.scade_il < v_limite;
     GET DIAGNOSTICS v_sfide = ROW_COUNT;
@@ -239,8 +240,19 @@ REVOKE ALL ON ALL TABLES IN SCHEMA crm FROM PUBLIC;
 --> statement-breakpoint
 -- Solo il servizio: i comandi sul server non vedono il lavoro commerciale né i riepiloghi.
 -- Scheda, referenti, note e promemoria non si cancellano: si segnano come eliminati o annullati.
-GRANT SELECT, INSERT, UPDATE ON crm.azienda_scheda, crm.referente, crm.nota, crm.promemoria,
-  crm.riepilogo_azienda, crm.calcolo TO crm_app;
+GRANT SELECT, INSERT, UPDATE ON crm.azienda_scheda, crm.riepilogo_azienda, crm.calcolo TO crm_app;
+--> statement-breakpoint
+-- Di referenti, note e promemoria si aggiornano contenuto e stato: autore, azienda e data di
+-- creazione restano quelli della prima scrittura.
+GRANT SELECT, INSERT ON crm.referente, crm.nota, crm.promemoria TO crm_app;
+--> statement-breakpoint
+GRANT UPDATE (nome, ruolo, telefono, email, principale, aggiornato_il, eliminato_il)
+  ON crm.referente TO crm_app;
+--> statement-breakpoint
+GRANT UPDATE (tipo, testo, modificata_il, eliminata_il) ON crm.nota TO crm_app;
+--> statement-breakpoint
+GRANT UPDATE (titolo, scadenza, assegnatario_id, stato, completato_il, completato_da, nota_esito_id)
+  ON crm.promemoria TO crm_app;
 --> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON crm.etichetta, crm.azienda_etichetta,
   crm.utilizzo_giornaliero TO crm_app;

@@ -134,6 +134,55 @@ describe('crm: lavoro commerciale scritto dal servizio', () => {
     for (const e of r) expect(e).toContain('permission denied for table');
   });
 
+  it('il servizio aggiorna contenuto e stato, mai autore, azienda o data di creazione (L-14)', async () => {
+    const r = await inProva(async (tx) => {
+      const { azienda, operatore } = await scenario(tx);
+      await tx`insert into crm.referente (azienda_id, nome, creato_da)
+               values (${azienda}, 'Referente', ${operatore})`;
+      await tx`insert into crm.nota (azienda_id, tipo, testo, autore_id)
+               values (${azienda}, 'altro', 'Testo', ${operatore})`;
+      await tx`insert into crm.promemoria (azienda_id, titolo, scadenza, assegnatario_id, creato_da)
+               values (${azienda}, 'Titolo', '2027-02-01', ${operatore}, ${operatore})`;
+      await come(tx, 'crm_app');
+      const prova = (tabella: string, modifica: string) =>
+        esitoDi(tx, (s) =>
+          s.unsafe(`update crm.${tabella} set ${modifica} where azienda_id = '${azienda}'`),
+        );
+      const ammessi = [
+        await prova('nota', `tipo = 'email', testo = 'Nuovo', modificata_il = now()`),
+        await prova('nota', `eliminata_il = now()`),
+        await prova(
+          'promemoria',
+          `titolo = 'Nuovo', scadenza = '2027-03-01', assegnatario_id = '${operatore}'`,
+        ),
+        await prova(
+          'promemoria',
+          `stato = 'completato', completato_il = now(), completato_da = '${operatore}',
+           nota_esito_id = (select id from crm.nota where azienda_id = '${azienda}')`,
+        ),
+        await prova(
+          'referente',
+          `nome = 'Nuovo', ruolo = 'Titolare', telefono = '000', email = 'a@esempio.test',
+           principale = true, aggiornato_il = now()`,
+        ),
+        await prova('referente', `eliminato_il = now()`),
+      ];
+      const vietati: Record<string, string> = {};
+      for (const [tabella, colonne] of Object.entries({
+        nota: ['id', 'azienda_id', 'autore_id', 'creato_il', 'chiave_invio'],
+        promemoria: ['id', 'azienda_id', 'creato_da', 'creato_il', 'chiave_invio'],
+        referente: ['id', 'azienda_id', 'creato_da', 'creato_il'],
+      })) {
+        for (const c of colonne) vietati[`${tabella}.${c}`] = await prova(tabella, `${c} = ${c}`);
+      }
+      return { ammessi, vietati };
+    });
+    expect(r.ammessi).toEqual(Array.from({ length: 6 }, () => 'ACCETTATO'));
+    for (const [colonna, e] of Object.entries(r.vietati)) {
+      expect(e, colonna).toContain('permission denied for table');
+    }
+  });
+
   it('i comandi sul server non vedono il lavoro commerciale', async () => {
     const r = await inProva(async (tx) => {
       await come(tx, 'crm_ops');
@@ -301,6 +350,9 @@ describe('crm.pulizia', () => {
       await sessione('-1 day', '-2 days'); // chiusa da poco
       await sessione('-40 days', '-41 days'); // chiusa da più di 30 giorni
       await sessione('-35 days', null); // scaduta da più di 30 giorni, mai chiusa
+      // Il servizio può scrivere `chiusa_il`, anche nel passato: non basta a far sparire una
+      // sessione appena usata (L-13).
+      await sessione('10 hours', '-60 days');
       await tx`insert into crm.sfida (token_hash, scade_il) values
         (${impronta()}, now() - interval '1 hour'), (${impronta()}, now() - interval '31 days')`;
       const [registroPrima] = await tx<
@@ -328,7 +380,7 @@ describe('crm.pulizia', () => {
     expect(r.seconda).toMatchObject({ provvisori_svuotati: '0', sessioni: '0' });
     const stato = Object.fromEntries(r.attivazioni.map((a) => [a.operatore_id, a.pieno]));
     expect(stato).toEqual({ [r.scaduto]: false, [r.valido]: true });
-    expect(r.conta?.sessioni).toBe(2);
+    expect(r.conta?.sessioni).toBe(3);
     expect(r.conta?.registro).toBe(r.registroPrima?.n);
   });
 });
