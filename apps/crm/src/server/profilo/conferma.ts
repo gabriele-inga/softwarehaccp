@@ -31,8 +31,15 @@ export async function operatoreDellaSessione(
  * Sempre operatore e poi sessione. `no key`: ogni riga di registro prende un blocco condiviso
  * sull'operatore per la sua chiave esterna, e chi chiude una sessione la scrive dopo averla
  * bloccata; con un `for update` pieno le due transazioni si aspetterebbero a vicenda.
+ *
+ * `letto` è l'operatore con cui si verificano password e codice, preso prima di mettersi in fila: se
+ * intanto la password o il secondo fattore sono cambiati, la conferma non vale (L-26).
  */
-export async function bloccaPerConferma(tx: Sql, s: SessioneAttiva): Promise<void> {
+export async function bloccaPerConferma(
+  tx: Sql,
+  s: SessioneAttiva,
+  letto?: OperatoreAttivo,
+): Promise<void> {
   await limitaAttesa(tx);
   await tx`select 1 from crm.operatore where id = ${s.operatoreId} for no key update`;
   const r = await tx`
@@ -40,6 +47,16 @@ export async function bloccaPerConferma(tx: Sql, s: SessioneAttiva): Promise<voi
     where id = ${s.id} and chiusa_il is null and conferme_fallite < ${CONFERME_SBAGLIATE_MASSIME}
     for no key update`;
   if (r.length !== 1) throw nonAutenticato();
+  if (!letto) return;
+  const adesso = await operatorePerId(tx, s.operatoreId);
+  if (
+    !adesso ||
+    !eAttivo(adesso) ||
+    adesso.password_hash !== letto.password_hash ||
+    adesso.totp_segreto !== letto.totp_segreto
+  ) {
+    throw nonAutenticato();
+  }
 }
 
 /**

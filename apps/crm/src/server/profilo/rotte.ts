@@ -74,7 +74,7 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
     );
     const adesso = d.orologio();
     return d.sql.begin(async (tx) => {
-      await bloccaPerConferma(tx, s);
+      await bloccaPerConferma(tx, s, operatore);
       let codiceGiusto = false;
       if (passwordGiusta) {
         codiceGiusto =
@@ -162,6 +162,7 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
     const operatore = await operatoreDellaSessione(d, s);
     const codici = nuoviCodiciRecupero();
     const esito = await d.sql.begin(async (tx) => {
+      // Senza operatore: qui si verifica il segreto nuovo, e il vecchio lo confronta l'update.
       await bloccaPerConferma(tx, s);
       const passo = verificaCodice(
         decifra(d.config.chiaveSegreti, attesa.segretoCifrato, operatore.id),

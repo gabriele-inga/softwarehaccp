@@ -54,7 +54,7 @@ export function rottaEsporta(app: FastifyInstance, d: Dipendenze): void {
     const operatore = await operatoreDellaSessione(d, s);
     const adesso = d.orologio();
     const r = await d.sql.begin(async (tx) => {
-      await bloccaPerConferma(tx, s);
+      await bloccaPerConferma(tx, s, operatore);
       if (!(await consumaCodice(tx, d, operatore, codice, adesso))) {
         return { sessioneChiusa: await contaConfermaErrata(tx, d, req, s, 'esportazione') };
       }
