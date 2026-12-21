@@ -3,6 +3,7 @@
  * PostgreSQL embedded, api e web su porte dedicate. Avvio: `pnpm e2e` dalla radice.
  */
 import { defineConfig, devices } from '@playwright/test';
+import { indirizzoCrm, porteCrmE2e } from '@haccp/demo/porte';
 import { URL_PRONTO, URL_WEB } from './ambiente.js';
 
 export default defineConfig({
@@ -31,6 +32,22 @@ export default defineConfig({
         viewport: { width: 360, height: 740 },
       },
     },
+    // ── CRM interno (docs/12-crm.md §9): stesse due misure, prove in `crm/`, indirizzo suo ──
+    {
+      name: 'crm-desktop',
+      testDir: './crm',
+      use: { ...devices['Desktop Chrome'], baseURL: indirizzoCrm(porteCrmE2e().servizio) },
+    },
+    {
+      name: 'crm-mobile',
+      testDir: './crm',
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 360, height: 740 },
+        baseURL: indirizzoCrm(porteCrmE2e().servizio),
+      },
+    },
+    // ── fine CRM interno ──
   ],
   webServer: {
     command: 'node --import tsx server.ts',

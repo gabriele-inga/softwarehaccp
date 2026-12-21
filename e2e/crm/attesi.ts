@@ -429,7 +429,10 @@ export const ATTESE_IN_SCADENZA = [
 ];
 
 /** Vista «Da richiamare» (tra le aziende di esempio). */
-export const ATTESE_DA_RICHIAMARE = ['Trattoria Sparita (esempio)', 'Locanda Mai Entrata (esempio)'];
+export const ATTESE_DA_RICHIAMARE = [
+  'Trattoria Sparita (esempio)',
+  'Locanda Mai Entrata (esempio)',
+];
 
 /**
  * Aziende con nomi difficili (formule, HTML, 200 caratteri, senza partita IVA): devono comparire
