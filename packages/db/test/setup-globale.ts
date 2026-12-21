@@ -72,6 +72,11 @@ async function setup(
       persistente: false,
     });
     ferma = pg.ferma;
+    // `embedded-postgres` chiama `process.exit(0)` su `beforeExit`: senza questa riga una suite
+    // con prove rosse uscirebbe con 0. Il cluster a quel punto è già fermo.
+    process.prependListener('beforeExit', () => {
+      if (process.exitCode) process.exit();
+    });
     url = `postgres://app_user:app_user_test@127.0.0.1:${String(porta)}/haccp_test`;
     urlAdmin = `postgres://postgres:postgres@127.0.0.1:${String(porta)}/postgres`;
   }
