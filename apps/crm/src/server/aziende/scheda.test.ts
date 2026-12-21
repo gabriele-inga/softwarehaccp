@@ -231,6 +231,41 @@ describe('GET /api/aziende/:id/utilizzo', () => {
     expect(vuota.settimane).toHaveLength(12);
   });
 
+  it('calcolo fermo da tre settimane: gli utenti attivi ci sono anche nella prima mostrata', async () => {
+    const azienda = randomUUID();
+    const persona = randomUUID();
+    await crea(azienda, `Scheda Ferma ${azienda.slice(0, 8)}`, 'attivo', 300);
+    const lunediDi = (g: string) =>
+      aggiungiGiorni(g, -((new Date(`${g}T00:00:00Z`).getUTCDay() + 6) % 7));
+    const ultima = lunediDi(fa(21));
+    const prima = aggiungiGiorni(ultima, -77);
+    await s.admin.begin(async (tx) => {
+      await tx.unsafe('SET LOCAL session_replication_role = replica');
+      await tx`insert into utente (id, email, stato) values (${persona}, ${`${persona}@example.test`}, 'attivo')`;
+      await tx`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, valido_dal)
+        values (${persona}, ${azienda}, 'admin', 'attivo', true, now() - interval '200 days')`;
+      // Il lunedì prima, il primo mostrato, l'ultimo mostrato e oggi: contano i due in mezzo.
+      for (const [i, g] of [aggiungiGiorni(prima, -7), prima, ultima, oggi].entries()) {
+        await tx`insert into audit_log (tenant_id, progressivo, il, utente_id, azione, entita_tipo, hash)
+          values (${azienda}, ${i + 1}, (${g}::date + time '12:00') at time zone 'Europe/Rome',
+            ${persona}, 'crea', 'documento', 'x')`;
+      }
+    });
+    const sposta = (giorni: number) => s.admin`
+      update crm.calcolo set iniziato_il = iniziato_il + ${giorni}::integer * interval '1 day',
+        finito_il = finito_il + ${giorni}::integer * interval '1 day'`;
+    await sposta(-21);
+    try {
+      const r = await leggi<Utilizzo>(`/api/aziende/${azienda}/utilizzo`);
+      expect(r.settimane.map((w) => w.dal)).toEqual(
+        Array.from({ length: 12 }, (_, i) => aggiungiGiorni(prima, i * 7)),
+      );
+      expect(r.settimane.map((w) => w.utentiAttivi)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    } finally {
+      await sposta(21);
+    }
+  });
+
   it.each([
     // Mercoledì, mezzanotte e mezza a Roma: in UTC è ancora il giorno prima.
     ['ora solare', '2027-11-02T23:30:00Z', '2027-10-31', '2027-10-25', '2027-11-01'],

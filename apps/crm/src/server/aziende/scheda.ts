@@ -17,8 +17,8 @@ import { calcolatoIl, statoCalcolo } from './elenco.js';
 
 export const PERIODI = ['7', '30', '90', '365'] as const;
 const SETTIMANE = 12;
-/** Limite della funzione del database. */
-const SETTIMANE_LETTE = 53;
+/** Limite della funzione del database, che conta a ritroso da oggi. */
+const SETTIMANE_MASSIME = 53;
 const GIORNI_ATTIVITA = { predefiniti: 7, massimi: 31 } as const;
 /** Quanti giorni si guardano per volta cercando l'ultimo giorno con operazioni. */
 const GIORNI_INDIETRO = 400;
@@ -208,17 +208,21 @@ export function rotteScheda(app: FastifyInstance, d: Dipendenze): void {
         where azienda_id = ${id} and giorno > ${fine}::date - ${Number(periodo)}::integer
           and giorno <= ${fine}::date
         group by modulo having sum(operazioni) > 0`;
-      const settimane = await tx<{ dal: string; n: number }[]>`
-        select w.dal::date::text as dal, coalesce(sum(u.operazioni), 0)::int as n
+      const settimane = await tx<{ dal: string; n: number; finoAOggi: number }[]>`
+        select w.dal::date::text as dal, coalesce(sum(u.operazioni), 0)::int as n,
+          (pg_catalog.date_trunc('week', now() at time zone 'Europe/Rome')::date
+            - w.dal::date) / 7 + 1 as "finoAOggi"
         from pg_catalog.generate_series(
           pg_catalog.date_trunc('week', ${fine}::date::timestamp)
             - ${SETTIMANE - 1}::integer * interval '7 days',
           pg_catalog.date_trunc('week', ${fine}::date::timestamp), interval '7 days') as w(dal)
         left join crm.utilizzo_giornaliero u
           on u.azienda_id = ${id} and u.giorno >= w.dal::date and u.giorno < w.dal::date + 7
-        group by 1 order by 1`;
+        group by w.dal order by w.dal`;
+      // Di norma 12; di più se l'ultimo calcolo è di una settimana passata.
+      const daLeggere = Math.min(Math.max(settimane[0]?.finoAOggi ?? 1, 1), SETTIMANE_MASSIME);
       const attivi = new Map(
-        (await crm.utentiAttiviSettimanaliCrm(tx, id, SETTIMANE_LETTE)).map((x) => [
+        (await crm.utentiAttiviSettimanaliCrm(tx, id, daLeggere)).map((x) => [
           x.settimana,
           x.utentiAttivi,
         ]),

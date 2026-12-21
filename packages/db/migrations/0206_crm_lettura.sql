@@ -247,10 +247,14 @@ CREATE FUNCTION crm_lettura.utenti_attivi_settimanali(p_azienda uuid, p_settiman
         WHERE c.tenant_id = p_azienda AND NOT c.disdetta
           AND l.attore = 'utente' AND l.il >= v_dal
       )
-      SELECT s.giorno::date,
-             (SELECT count(DISTINCT g.utente_id)::integer FROM segni g
-               WHERE date_trunc('week', g.il AT TIME ZONE 'Europe/Rome')::date = s.giorno::date)
+      -- Prima si raggruppa, poi si aggiungono le settimane a zero: contando dentro ogni settimana
+      -- `segni` verrebbe riletto da capo ogni volta.
+      SELECT s.giorno::date, coalesce(p.utenti, 0)
       FROM generate_series(v_lunedi - 7 * (p_settimane - 1), v_lunedi, interval '7 days') AS s(giorno)
+      LEFT JOIN (
+        SELECT date_trunc('week', g.il AT TIME ZONE 'Europe/Rome')::date AS lunedi,
+               count(DISTINCT g.utente_id)::integer AS utenti
+        FROM segni g GROUP BY 1) p ON p.lunedi = s.giorno::date
       ORDER BY 1;
   END
   $$;

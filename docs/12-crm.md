@@ -276,6 +276,10 @@ Nessuna funzione restituisce colonne chiamate o derivate da `utente_id`, email, 
 
 **Precisazioni nate con la migrazione `crm_lettura`.** Per scrivere l'attributo `SET app.sedi = '*'` in una funzione, `app_owner` ha bisogno del permesso `SET` su quel solo parametro: lo concede `assicuraRuoli()` (`GRANT SET ON PARAMETER app.sedi TO app_owner`). Le funzioni di `crm_azioni` lo vogliono anche su `app.tenant_id` e `app.user_id`. È un permesso del cluster, non del database: `assicuraRuoli()` va eseguita prima delle migrazioni e prima di un ripristino su un server nuovo, altrimenti la creazione delle funzioni fallisce. `utilizzo_aziende()` restituisce già `ultimo_accesso` combinato (il più recente tra ultima operazione e ultimo accesso attribuito), in giorni di Roma. `operazioni_giornaliere` ha `p_dal` e `p_al` compresi e rifiuta un intervallo rovesciato o più lungo di 400 giorni. `utenti_attivi_settimanali` accetta da 1 a 53 settimane compresa quella in corso, restituisce anche le settimane a zero, e `settimana` è il lunedì. In `aziende()` lo `stato` esce come testo e `iscritta_il` come giorno.
 
+Il servizio chiede a `utenti_attivi_settimanali` solo le settimane che la scheda mostra: 12, più quelle passate dall'ultimo calcolo, al massimo 53. La funzione legge operazioni e accessi una volta sola, qualunque sia il numero di settimane.
+
+Dopo l'installazione le funzioni di `crm_lettura` e `crm_azioni` sono di `crm_lettore` e `crm_scrittore`: una migrazione che ne cambia una non può usare `CREATE OR REPLACE`, deve fare `DROP FUNCTION`, `CREATE FUNCTION` e `REVOKE ALL … FROM PUBLIC`. Proprietario e permesso li ridà il passo dopo le migrazioni; fino ad allora il CRM va tenuto fermo.
+
 ### 3.4 Tabelle di `crm`
 
 Convenzioni: `id uuid` con `gen_random_uuid()` (è in `pg_catalog`), date `timestamptz`, colonna **`azienda_id`** e mai `tenant_id`. `azienda_id` ha la chiave esterna verso `public.tenant(id)` nelle tabelle di lavoro, **non** nel registro, che deve restare anche dopo un'eventuale cancellazione dell'azienda.

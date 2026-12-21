@@ -453,6 +453,132 @@ describe('crm_lettura: anagrafica, sedi, operazioni e settimane', () => {
   });
 });
 
+/** Il cambio dell'ora più recente (ultima domenica del mese), non dopo `oggi`. */
+function domenicaDelCambio(oggi: string, mese: '03' | '10'): string {
+  const anno = Number(oggi.slice(0, 4));
+  for (const a of [anno, anno - 1]) {
+    const fine = `${String(a)}-${mese}-31`;
+    const domenica = giorno(fine, new Date(`${fine}T00:00:00Z`).getUTCDay());
+    if (domenica <= oggi) return domenica;
+  }
+  throw new Error('nessun cambio trovato');
+}
+
+describe('crm_lettura.utenti_attivi_settimanali: casi difficili', () => {
+  it('due aziende, sospesi, scaduti, disdetta, cambio dell’ora, settimana a cavallo dell’anno', async () => {
+    await inProva(async (tx) => {
+      const [g] = await tx<{ oggi: string }[]>`
+        select (now() at time zone 'Europe/Rome')::date::text as oggi`;
+      const oggi = g?.oggi ?? '';
+      const [P, Q, R] = [randomUUID(), randomUUID(), randomUUID()];
+      const persone = {
+        sola: randomUUID(), // solo di P
+        due: randomUUID(), // di P e di Q: contano le operazioni, non gli accessi
+        conDisdetta: randomUUID(), // di P e della disdetta R: l'accesso conta per P
+        sospesa: randomUUID(),
+        scaduta: randomUUID(),
+        futura: randomUUID(),
+        spenta: randomUUID(), // utente disattivato
+      };
+      type Chi = keyof typeof persone;
+      await tx.unsafe('SET LOCAL session_replication_role = replica');
+      await tx`insert into tenant (id, ragione_sociale, stato) values
+        (${P}, 'P', 'attivo'), (${Q}, 'Q', 'attivo'), (${R}, 'R', 'disdetto')`;
+      for (const [nome, id] of Object.entries(persone)) {
+        await tx`insert into utente (id, email, stato) values
+          (${id}, ${`${id}@esempio.test`}, ${nome === 'spenta' ? 'disattivato' : 'attivo'})`;
+      }
+      const membro = (
+        chi: Chi,
+        t: string,
+        stato = 'attivo',
+        dal = -500,
+        al: number | null = null,
+      ) =>
+        tx`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, valido_dal, valido_al)
+          values (${persone[chi]}, ${t}, 'admin', ${stato}, true, now() + ${dal}::int * interval '1 day',
+            now() + ${al}::int * interval '1 day')`;
+      await membro('sola', P);
+      await membro('due', P);
+      await membro('due', Q);
+      await membro('conDisdetta', P);
+      await membro('conDisdetta', R);
+      await membro('sospesa', P, 'sospeso');
+      await membro('scaduta', P, 'attivo', -500, -1);
+      await membro('futura', P, 'attivo', 1);
+      await membro('spenta', P);
+
+      let n = 0;
+      const opera = (chi: Chi, il: string, t = P) => tx`
+        insert into audit_log (tenant_id, progressivo, il, utente_id, azione, entita_tipo, hash)
+        values (${t}, ${(n += 1)}, ${il}, ${persone[chi]}, 'crea', 'documento', 'x')`;
+      let p = 8_000_000_000 + Math.floor(Math.random() * 1_000_000) * 100;
+      const entra = (chi: Chi, il: string) => tx`
+        insert into audit_accessi (progressivo, il, utente_id, azione, hash)
+        values (${(p += 1)}, ${il}, ${persone[chi]}, 'login', 'x')`;
+
+      // Domenica 23:30 e lunedì 00:30 a Roma, scritti in UTC: un'ora d'inverno, due d'estate.
+      const ottobre = domenicaDelCambio(oggi, '10');
+      const marzo = domenicaDelCambio(oggi, '03');
+      const capodanno = `${oggi.slice(0, 4)}-01-01`;
+      const sanSilvestro = giorno(capodanno, 1);
+      const dopo = (g: string) => giorno(g, -1);
+
+      await opera('sola', `${ottobre}T22:30:00Z`);
+      await entra('conDisdetta', `${ottobre}T23:30:00Z`);
+      await opera('due', `${marzo}T21:30:00Z`);
+      await entra('sola', `${marzo}T22:30:00Z`);
+      await entra('due', `${marzo}T22:30:00Z`);
+      await opera('sola', `${sanSilvestro}T12:00:00Z`);
+      await entra('sola', `${capodanno}T12:00:00Z`);
+      await opera('conDisdetta', `${capodanno}T12:00:00Z`);
+      await opera('sola', `${oggi}T12:00:00Z`);
+      await opera('sola', `${oggi}T12:00:00Z`);
+      await entra('due', `${oggi}T12:00:00Z`);
+      await opera('due', `${oggi}T12:00:00Z`, Q);
+      await opera('conDisdetta', `${oggi}T12:00:00Z`, R);
+      for (const chi of ['sospesa', 'scaduta', 'futura', 'spenta'] as const) {
+        for (const il of [`${ottobre}T22:30:00Z`, `${capodanno}T12:00:00Z`, `${oggi}T12:00:00Z`]) {
+          await opera(chi, il);
+          await entra(chi, il);
+        }
+      }
+      await tx.unsafe('SET LOCAL session_replication_role = origin');
+
+      // Chi deve contare in P, scritto a mano: [lunedì della settimana, persona].
+      const attese: [string, Chi][] = [
+        [lunedi(ottobre), 'sola'],
+        [dopo(ottobre), 'conDisdetta'],
+        [lunedi(marzo), 'due'],
+        [dopo(marzo), 'sola'],
+        [lunedi(sanSilvestro), 'sola'],
+        [lunedi(capodanno), 'sola'],
+        [lunedi(capodanno), 'conDisdetta'],
+        [lunedi(oggi), 'sola'],
+      ];
+      const quante = (settimana: string) =>
+        new Set(attese.filter(([l]) => l === settimana).map(([, chi]) => chi)).size;
+
+      await come(tx, 'crm_app');
+      for (const settimane of [1, 12, 13, 53]) {
+        const lunediAttesi = Array.from({ length: settimane }, (_, i) =>
+          giorno(lunedi(oggi), 7 * (settimane - 1 - i)),
+        );
+        expect(await utentiAttiviSettimanaliCrm(tx, P, settimane)).toEqual(
+          lunediAttesi.map((l) => ({ settimana: l, utentiAttivi: quante(l) })),
+        );
+        expect(await utentiAttiviSettimanaliCrm(tx, Q, settimane)).toEqual(
+          lunediAttesi.map((l) => ({ settimana: l, utentiAttivi: l === lunedi(oggi) ? 1 : 0 })),
+        );
+        expect(await utentiAttiviSettimanaliCrm(tx, R, settimane)).toEqual(
+          lunediAttesi.map((l) => ({ settimana: l, utentiAttivi: 0 })),
+        );
+      }
+      await comeAdmin(tx);
+    });
+  });
+});
+
 describe('crm_lettura: contesto di sessione e permessi di colonna', () => {
   it('il contesto di sessione è identico prima e dopo ogni chiamata', async () => {
     const r = await inProva(async (tx) => {
