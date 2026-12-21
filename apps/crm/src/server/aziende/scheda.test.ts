@@ -11,6 +11,7 @@ import {
   type OperatoreProva,
   type ServizioProva,
 } from '../prova/aiuti.js';
+import { disattivaOperatore } from '../comandi/operazioni.js';
 import { calcolaRiepiloghi } from '../utilizzo/calcolo.js';
 
 let s: ServizioProva;
@@ -154,7 +155,7 @@ describe('GET /api/aziende/:id', () => {
       commerciale: {
         statoCommerciale: 'cliente',
         fineProva: '2027-03-28',
-        assegnatario: { id: op.id, nome: 'Carla Prova' },
+        assegnatario: { id: op.id, nome: 'Carla Prova', attivo: true },
       },
       referenti: ['Principale', 'Secondo'].map((nome) => ({
         id: expect.any(String) as string,
@@ -170,6 +171,16 @@ describe('GET /api/aziende/:id', () => {
       riepilogoVecchio: false,
     });
     expect(riga.operazioni7).toBe(5);
+  });
+
+  it('assegnatario disattivato: resta scritto, con `attivo: false`', async () => {
+    const spento = await creaOperatoreAttivato(s, { nome: 'Spento Prova' });
+    await disattivaOperatore(s.comando, spento.email);
+    await s.admin`insert into crm.azienda_scheda (azienda_id, assegnatario_id)
+      values (${nuda}, ${spento.id})`;
+    expect(await leggi(`/api/aziende/${nuda}`)).toMatchObject({
+      commerciale: { assegnatario: { id: spento.id, nome: 'Spento Prova', attivo: false } },
+    });
   });
 
   it('nata dopo l’ultimo calcolo: numeri null; senza sedi né scheda commerciale', async () => {

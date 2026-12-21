@@ -68,19 +68,24 @@ async function riepilogoDi(sql: Sql, id: string): Promise<Riepilogo | null> {
 interface Commerciale {
   statoCommerciale: string;
   fineProva: string | null;
-  assegnatario: { id: string; nome: string } | null;
+  /** Resta scritto anche se intanto è stato disattivato: la pagina lo dice. */
+  assegnatario: { id: string; nome: string; attivo: boolean } | null;
 }
 
 async function commercialeDi(sql: Sql, id: string): Promise<Commerciale> {
-  const [r] = await sql<{ stato: string; fine: string | null; a: string | null; n: string }[]>`
-    select s.stato_commerciale as stato, s.fine_prova::text as fine, o.id as a, o.nome as n
+  const [r] = await sql<
+    { stato: string; fine: string | null; a: string | null; n: string; attivo: boolean }[]
+  >`
+    select s.stato_commerciale as stato, s.fine_prova::text as fine, o.id as a, o.nome as n,
+      (o.disattivato_il is null and o.password_hash is not null
+        and o.totp_attivato_il is not null) as attivo
     from crm.azienda_scheda s left join crm.operatore o on o.id = s.assegnatario_id
     where s.azienda_id = ${id}`;
   return {
     // Senza scheda vale `nuovo`, come nell'elenco.
     statoCommerciale: r?.stato ?? 'nuovo',
     fineProva: r?.fine ?? null,
-    assegnatario: r?.a ? { id: r.a, nome: r.n } : null,
+    assegnatario: r?.a ? { id: r.a, nome: r.n, attivo: r.attivo } : null,
   };
 }
 
