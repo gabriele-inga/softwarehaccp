@@ -633,17 +633,6 @@ function profili(t: Tempo): Profilo[] {
 
 // ── Generatore per la prova di velocità ──────────────────────────────────────────────────────
 
-/** Generatore a seme fisso (mulberry32): le aziende generate sono sempre le stesse. */
-function casuale(seme: number): () => number {
-  let a = seme >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let x = Math.imul(a ^ (a >>> 15), a | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
 const SEME_VOLUME = 20_261_220;
 const INSEGNE = [
   'Trattoria Finta',
@@ -672,74 +661,179 @@ export function nomeVolume(n: number): string {
   return `${INSEGNE[n % INSEGNE.length] ?? 'Azienda Finta'} ${String(n).padStart(4, '0')} (esempio)`;
 }
 
+/** SQL di un numero tra 0 e 1 (escluso) che dipende solo dal seme e da `chiave`. */
+const casoSql = (nome: string, chiave: string): string =>
+  `(('x' || left(md5('${String(SEME_VOLUME)}:${nome}:' || ${chiave}), 8))::bit(32)::bigint / 4294967296.0)`;
+
+/** SQL di un intero tra `min` e `max` compresi. */
+const traSql = (nome: string, chiave: string, min: string | number, max: string | number): string =>
+  `(${String(min)} + floor(${casoSql(nome, chiave)} * (${String(max)} - ${String(min)} + 1))::int)`;
+
+const elencoSql = (voci: string[]): string => `(array[${voci.map((v) => `'${v}'`).join(', ')}])`;
+
+/** SQL: l'amministratore dell'azienda generata `n` ha finito il giro guidato. */
+const giroFinitoSql = (n: string): string =>
+  `(${n} % 20 <> 0 and ${casoSql('giro', `${n}::text`)} < 0.8)`;
+
 /**
- * `quante` aziende generate: 15% in prova, 70% attive, 5% sospese, 10% disdette; da 1 a 5 sedi,
- * da 1 a 15 utenti, 50 consulenti in comune, una su venti senza nessuna riga, le prime cinque
- * molto grandi (20.000 operazioni), le altre tra 20 e 280 operazioni negli ultimi 90 giorni.
+ * `quante` aziende generate dal database stesso, a blocchi (`insert … select`): 15% in prova, 70%
+ * attive, 5% sospese, 10% disdette; da 1 a 5 sedi, da 1 a 15 utenti, 50 consulenti in comune, una
+ * su venti senza nessuna riga, una su 400 (le prime) molto grande, con 20.000 operazioni, le altre
+ * tra 20 e 280 negli ultimi 90 giorni. Sempre le stesse a parità di giorno. Vincoli, chiavi
+ * esterne e catene del registro sono quelli di ogni altra riga: stesse tabelle, stessi controlli.
  */
-function profiliVolume(t: Tempo, quante: number): Profilo[] {
-  const r = casuale(SEME_VOLUME);
-  const tra = (min: number, max: number) => min + Math.floor(r() * (max - min + 1));
-  const elenco: Profilo[] = [];
-  for (let n = 1; n <= quante; n++) {
-    const s = r();
-    const stato = s < 0.15 ? 'prova' : s < 0.85 ? 'attivo' : s < 0.9 ? 'sospeso' : 'disdetto';
-    const p = r();
-    const piano = p < 0.7 ? 'base' : p < 0.95 ? 'pro' : 'enterprise';
-    const eta = stato === 'prova' ? tra(1, 40) : tra(30, 900);
-    const sedi: Sede[] = Array.from({ length: r() < 0.7 ? 1 : tra(2, 5) }, (_, i) => ({
-      nome: `Sede di prova ${String(i + 1)}`,
-      comune: COMUNI_FINTI[tra(0, COMUNI_FINTI.length - 1)] ?? 'Borgo Inventato',
-    }));
-    const vuota = n % 20 === 0;
-    const persone: Persona[] = Array.from({ length: tra(1, 15) }, (_, i) => ({
-      chiave: `v${String(n)}-${String(i)}`,
-      ruolo: i === 0 ? 'admin' : 'dipendente',
-      ...(i === 0 && !vuota && r() < 0.8 ? { giroGiorniFa: eta } : {}),
-    }));
-    if (r() < 0.15)
-      persone.push({ chiave: `v-consulente-${String(tra(1, 50))}`, ruolo: 'consulente' });
-    const operazioni: Operazione[] = [];
-    const accessi: Accesso[] = [];
-    if (!vuota) {
-      const admin = persone[0]?.chiave ?? '';
-      accessi.push({ persona: admin, il: t.nelGiorno(-eta), azione: 'registrazione' });
-      // Una su cinque è ferma da un po': le operazioni finiscono `ferma` giorni fa.
-      const ferma = stato === 'disdetto' ? tra(30, 200) : r() < 0.2 ? tra(1, 60) : 0;
-      const ampiezza = Math.max(1, Math.min(90, eta - ferma));
-      const numero = n <= 5 ? 20_000 : tra(20, 280);
-      if (eta > ferma) {
-        for (let i = 0; i < numero; i++) {
-          const delta = -(ferma + Math.floor(r() * ampiezza));
-          const inizio = t.mezzanotte(delta);
-          const fine = delta === 0 ? t.adesso.getTime() : inizio + GIORNO_MS - 3_600_000;
-          operazioni.push({
-            ...(TIPI_VOLUME[tra(0, TIPI_VOLUME.length - 1)] ?? REG),
-            persona: persone[tra(0, persone.length - 1)]?.chiave ?? admin,
-            il: new Date(inizio + Math.floor(r() * Math.max(1, fine - inizio))),
-          });
-        }
-      }
-      for (let i = tra(0, 10); i > 0; i--) {
-        const delta = -Math.min(eta, tra(0, 60));
-        accessi.push({ persona: admin, il: t.nelGiorno(delta, i, 12), azione: 'login' });
-      }
-    }
-    elenco.push({
-      ragioneSociale: nomeVolume(n),
-      piva: pivaFinta(1000 + n),
-      stato,
-      piano,
-      iscrittaGiorniFa: eta,
-      sedi,
-      persone,
-      invitiAccettati: persone.length > 1 && r() < 0.6 ? [Math.max(0, eta - 1)] : [],
-      operazioni,
-      accessi,
-      file: r() < 0.3 ? Array.from({ length: tra(1, 5) }, () => tra(1, 50 * MIB)) : [],
-    });
-  }
-  return elenco;
+async function seminaVolume(sql: Sql, t: Tempo, quante: number): Promise<void> {
+  const oggi = `'${t.giorno(0)}'::date`;
+  const adesso = `'${t.adesso.toISOString()}'::timestamptz`;
+  /** Come `Tempo.nelGiorno`: di giorno (8–20) per il passato, tra mezzanotte e adesso per oggi. */
+  const istante = (giorniFa: string, quota: string): string => `
+    (case when ${giorniFa} <= 0
+      then (${oggi}::timestamp at time zone 'Europe/Rome')
+        + (${adesso} - (${oggi}::timestamp at time zone 'Europe/Rome')) * ${quota}
+      else ((${oggi} - ${giorniFa}) + time '08:00') at time zone 'Europe/Rome'
+        + interval '12 hours' * ${quota} end)`;
+  const numeri = Array.from({ length: quante }, (_, i) => i + 1);
+
+  await sql`create temporary table crm_volume_nome on commit drop as
+    select n::int as n, nome, piva
+    from unnest(${sql.array(numeri.map(nomeVolume))}::text[],
+                ${sql.array(numeri.map((n) => pivaFinta(1000 + n)))}::text[])
+      with ordinality as v(nome, piva, n)`;
+  await sql.unsafe(`
+    create temporary table crm_volume on commit drop as
+    select a.*, ${istante('a.eta', '0.2')} as iscritta,
+      -- Mai prima dell'iscrizione.
+      least(a.ferma_da, a.eta - 1) as ferma,
+      least(90, a.eta - least(a.ferma_da, a.eta - 1)) as ampiezza,
+      case when a.vuota then 0
+        when a.n <= ${String(Math.floor(quante / 400))} then 20000
+        else ${traSql('operazioni', 'a.n::text', 20, 280)} end as operazioni
+    from (
+      select b.*, gen_random_uuid() as id, b.n % 20 = 0 as vuota,
+        case when b.stato = 'prova' then ${traSql('eta', 'b.n::text', 1, 40)}
+          else ${traSql('eta', 'b.n::text', 30, 900)} end as eta,
+        -- Una su cinque è ferma da un po': le operazioni finiscono allora giorni fa.
+        case when b.stato = 'disdetto' then ${traSql('ferma', 'b.n::text', 30, 200)}
+          when ${casoSql('si-ferma', 'b.n::text')} < 0.2
+            then ${traSql('ferma', 'b.n::text', 1, 60)}
+          else 0 end as ferma_da
+      from (
+        select v.n, v.nome, v.piva,
+          case when v.s < 0.15 then 'prova' when v.s < 0.85 then 'attivo'
+            when v.s < 0.9 then 'sospeso' else 'disdetto' end as stato,
+          case when v.p < 0.7 then 'base' when v.p < 0.95 then 'pro' else 'enterprise' end as piano
+        from (select c.*, ${casoSql('stato', 'c.n::text')} as s,
+                ${casoSql('piano', 'c.n::text')} as p
+              from crm_volume_nome c) v
+      ) b
+    ) a;
+
+    -- Persone: la 0 è l'amministratore; l'ultima, in un'azienda su sette circa, è un consulente.
+    create temporary table crm_volume_persona on commit drop as
+    select p.n, p.i, p.chiave, p.consulente, null::uuid as utente_id
+    from (
+      select a.n, g.i, 'v' || a.n || '-' || g.i as chiave, false as consulente
+      from crm_volume a
+        cross join lateral generate_series(0, ${traSql('persone', 'a.n::text', 0, 14)}) as g(i)
+      union all
+      select a.n, ${traSql('persone', 'a.n::text', 0, 14)} + 1,
+        'v-consulente-' || ${traSql('consulente', 'a.n::text', 1, 50)}, true
+      from crm_volume a where ${casoSql('ha-consulente', 'a.n::text')} < 0.15
+    ) p;
+
+    insert into utente (email, nome, cognome, email_verificata, stato, giro_iniziale_il, creato_il)
+    select '${SEGNAPOSTI_CRM.nome.toLowerCase()}-' || p.chiave || '@${DOMINIO_CRM}',
+      '${SEGNAPOSTI_CRM.nome}', '${SEGNAPOSTI_CRM.cognome} ' || p.chiave, true, 'attivo',
+      case when bool_or(p.i = 0 and ${giroFinitoSql('p.n')}) then min(a.iscritta) end,
+      min(a.iscritta)
+    from crm_volume_persona p join crm_volume a on a.n = p.n
+    group by p.chiave;
+    update crm_volume_persona p set utente_id = u.id from utente u
+    where u.email = ('${SEGNAPOSTI_CRM.nome.toLowerCase()}-' || p.chiave || '@${DOMINIO_CRM}')::citext;
+
+    insert into tenant (id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano,
+      stato, creato_il)
+    select id, nome, piva, '${SEGNAPOSTI_CRM.codiceFiscale}', 'Ristorazione', piano,
+      stato::stato_tenant, iscritta
+    from crm_volume;
+
+    insert into sede (tenant_id, nome, indirizzo, comune, provincia, telefono, creato_il)
+    select a.id, 'Sede di prova ' || g.i, '${SEGNAPOSTI_CRM.indirizzo}',
+      ${elencoSql(COMUNI_FINTI)}[${traSql('comune', "a.n || '-' || g.i", 1, COMUNI_FINTI.length)}],
+      'XX', '${SEGNAPOSTI_CRM.telefonoSede}', a.iscritta
+    from crm_volume a cross join lateral generate_series(1,
+      case when ${casoSql('una-sede', 'a.n::text')} < 0.7 then 1
+        else ${traSql('sedi', 'a.n::text', 2, 5)} end) as g(i);
+
+    insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, valido_dal, creato_il)
+    select p.utente_id, a.id,
+      (case when p.consulente then 'consulente' when p.i = 0 then 'admin'
+        else 'dipendente' end)::ruolo_membership,
+      'attivo', true, a.iscritta, a.iscritta
+    from crm_volume_persona p join crm_volume a on a.n = p.n;
+
+    insert into invito (tenant_id, email, ruolo, tutte_le_sedi, token_hash, scade_il, invitato_da,
+      accettato_il, accettato_da, creato_il)
+    select a.id, '${SEGNAPOSTI_CRM.nome.toLowerCase()}-invito-v' || a.n || '@${DOMINIO_CRM}',
+      'dipendente', true, encode(sha256(gen_random_uuid()::text::bytea), 'hex'),
+      ${istante('a.eta - 1', '0.4')} + interval '7 days', p.utente_id,
+      ${istante('a.eta - 1', '0.6')}, p.utente_id, ${istante('a.eta - 1', '0.4')}
+    from crm_volume a join crm_volume_persona p on p.n = a.n and p.i = 0
+    where ${casoSql('invito', 'a.n::text')} < 0.6
+      and exists (select 1 from crm_volume_persona altra where altra.n = a.n and altra.i > 0);
+
+    insert into file (tenant_id, funzionalita, chiave_storage, nome_originale, mime, dimensione,
+      sha256, stato, caricato_da, caricato_il, creato_il)
+    select a.id, 'documenti', 'demo-crm/' || gen_random_uuid(),
+      '${SEGNAPOSTI_CRM.file}-' || g.i || '.pdf', 'application/pdf',
+      ${traSql('dimensione', "a.n || '-' || g.i", 1, 50 * MIB)},
+      encode(sha256((a.n || '-' || g.i)::bytea), 'hex'), 'caricato', p.utente_id, a.iscritta,
+      a.iscritta
+    from crm_volume a join crm_volume_persona p on p.n = a.n and p.i = 0
+      cross join lateral generate_series(1, ${traSql('file', 'a.n::text', 1, 5)}) as g(i)
+    where ${casoSql('ha-file', 'a.n::text')} < 0.3;`);
+
+  const aziende = await sql<{ id: string }[]>`select id from crm_volume`;
+  await scriviRegistro(
+    sql,
+    aziende.map((a) => a.id),
+    () =>
+      sql.unsafe(`
+        analyze crm_volume;
+        analyze crm_volume_persona;
+        insert into crm_demo_audit (tenant_id, il, utente_id, azione, entita_tipo)
+        select o.id,
+          -- Oggi: tra mezzanotte e adesso. Prima: nelle prime 23 ore del giorno a Roma.
+          case when o.giorni_fa = 0
+            then (${oggi}::timestamp at time zone 'Europe/Rome')
+              + (${adesso} - (${oggi}::timestamp at time zone 'Europe/Rome')) * o.quota
+            else ((${oggi} - o.giorni_fa)::timestamp at time zone 'Europe/Rome')
+              + interval '23 hours' * o.quota end,
+          p.utente_id,
+          ${elencoSql(TIPI_VOLUME.map((x) => x.azione))}[o.tipo],
+          ${elencoSql(TIPI_VOLUME.map((x) => x.entitaTipo))}[o.tipo]
+        from (
+          select a.id, a.n,
+            a.ferma + floor(${casoSql('giorno', "a.n || '-' || g.i")} * a.ampiezza)::int as giorni_fa,
+            ${casoSql('ora', "a.n || '-' || g.i")} as quota,
+            ${traSql('tipo', "a.n || '-' || g.i", 1, TIPI_VOLUME.length)} as tipo,
+            floor(${casoSql('persona', "a.n || '-' || g.i")} * c.persone)::int as persona
+          from crm_volume a
+            join (select n, count(*) as persone from crm_volume_persona group by n) c on c.n = a.n
+            cross join lateral generate_series(1, a.operazioni) as g(i)
+        ) o join crm_volume_persona p on p.n = o.n and p.i = o.persona;
+
+        insert into crm_demo_accessi (il, utente_id, azione)
+        select ${istante('a.eta', '0.5')}, p.utente_id, 'registrazione'
+        from crm_volume a join crm_volume_persona p on p.n = a.n and p.i = 0
+        where not a.vuota
+        union all
+        select ${istante(`least(a.eta, ${traSql('accesso', "a.n || '-' || g.i", 0, 60)})`, '(g.i + 1) / 13.0')},
+          p.utente_id, 'login'
+        from crm_volume a join crm_volume_persona p on p.n = a.n and p.i = 0
+          cross join lateral generate_series(1, ${traSql('accessi', 'a.n::text', 0, 10)}) as g(i)
+        where not a.vuota;`),
+  );
 }
 
 // ── Scrittura nel database ───────────────────────────────────────────────────────────────────
@@ -909,7 +1003,10 @@ async function scrivi(sql: Sql, t: Tempo, elenco: Profilo[]): Promise<Scritti> {
   await inserisci(sql, 'membership', righeMembership);
   await inserisci(sql, 'invito', righeInvito);
   await inserisci(sql, 'file', righeFile);
-  await scriviRegistro(sql, [...aziende.values()], righeAudit, righeAccessi);
+  await scriviRegistro(sql, [...aziende.values()], async () => {
+    await inserisci(sql, 'crm_demo_audit', righeAudit);
+    await inserisci(sql, 'crm_demo_accessi', righeAccessi);
+  });
   return { aziende, operazioni: righeAudit.length, accessi: righeAccessi.length };
 }
 
@@ -918,12 +1015,12 @@ async function scrivi(sql: Sql, t: Tempo, elenco: Profilo[]): Promise<Scritti> {
  * sono sospesi solo dentro la transazione in corso; progressivo, `hash_prec` e `hash` si calcolano
  * in ordine con `audit_hash()` e `audit_accessi_hash()`, le stesse funzioni dei trigger, e le
  * teste delle catene si aggiornano. Poi i trigger tornano attivi e le catene vengono riverificate.
+ * `riempi` scrive le righe nelle tabelle di appoggio `crm_demo_audit` e `crm_demo_accessi`.
  */
 async function scriviRegistro(
   sql: Sql,
   tenantIds: string[],
-  righeAudit: Record<string, string | Date>[],
-  righeAccessi: Record<string, string | Date>[],
+  riempi: () => PromiseLike<unknown>,
 ): Promise<void> {
   // Tabelle di appoggio della transazione: profili e aziende generate le usano una dopo l'altra.
   await sql`create temporary table if not exists crm_demo_audit (
@@ -933,8 +1030,7 @@ async function scriviRegistro(
     n bigserial primary key, il timestamptz not null, utente_id uuid not null,
     azione text not null) on commit drop`;
   await sql`truncate crm_demo_audit, crm_demo_accessi`;
-  await inserisci(sql, 'crm_demo_audit', righeAudit);
-  await inserisci(sql, 'crm_demo_accessi', righeAccessi);
+  await riempi();
 
   await sql`set local session_replication_role = replica`;
   await sql.unsafe(`
@@ -1098,7 +1194,7 @@ export async function seminaCrm(ctx: ContestoDemo): Promise<void> {
     const [gia] = await tx`select 1 from tenant where ragione_sociale = ${AZIENDE_CRM.tuttobene}`;
     if (gia) return;
     await scrivi(tx, t, profili(t));
-    if (volume > 0) await scrivi(tx, t, profiliVolume(t, volume));
+    if (volume > 0) await seminaVolume(tx, t, volume);
   });
 }
 
@@ -1111,9 +1207,8 @@ export async function seminaCrm(ctx: ContestoDemo): Promise<void> {
  */
 export async function ripristinaGiroCrm(sql: Sql): Promise<void> {
   const t = new Tempo(new Date());
-  const volume = volumeRichiesto();
   const finito = new Map<string, boolean>();
-  for (const p of [...profili(t), ...(volume > 0 ? profiliVolume(t, volume) : [])]) {
+  for (const p of profili(t)) {
     for (const persona of p.persone) {
       const email = emailDi(persona.chiave);
       finito.set(email, (finito.get(email) ?? false) || persona.giroGiorniFa !== undefined);
@@ -1124,6 +1219,12 @@ export async function ripristinaGiroCrm(sql: Sql): Promise<void> {
     from unnest(${sql.array([...finito.keys()])}::text[],
                 ${sql.array([...finito.values()])}::boolean[]) as v(email, finito)
     where u.email = v.email`;
+  // Aziende generate: l'amministratore è `v<numero>-0`, tutti gli altri non hanno fatto il giro.
+  const email = `^${SEGNAPOSTI_CRM.nome.toLowerCase()}-v([0-9]+)-0@`;
+  await sql.unsafe(`
+    update utente set giro_iniziale_il = case
+      when ${giroFinitoSql(`substring(email::text from '${email}')::int`)} then creato_il end
+    where email::text ~ '^${SEGNAPOSTI_CRM.nome.toLowerCase()}-v(-consulente)?-?[0-9]+(-[0-9]+)?@'`);
 }
 
 // ── Dati commerciali dello schema `crm` ──────────────────────────────────────────────────────
@@ -1302,12 +1403,12 @@ export async function seminaCrmCommerciale(
     },
   ]);
 
-  // I colori sono nomi provvisori: quelli veri li decide l'interfaccia.
+  // I colori sono nomi del tema (`Tono` di packages/ui).
   const etichette = await sql<{ id: string; nome: string }[]>`
     insert into crm.etichetta ${sql([
-      { nome: ETICHETTA_COLLAUDO, colore: 'grigio' },
-      { nome: 'Catena (esempio)', colore: 'blu' },
-      { nome: "Da formare — «l'avvio»", colore: 'ambra' },
+      { nome: ETICHETTA_COLLAUDO, colore: 'neutro' },
+      { nome: 'Catena (esempio)', colore: 'info' },
+      { nome: "Da formare — «l'avvio»", colore: 'attenzione' },
     ])} returning id, nome`;
   const etichetta = new Map(etichette.map((e) => [e.nome, e.id]));
   await inserisci(sql, 'crm.azienda_etichetta', [

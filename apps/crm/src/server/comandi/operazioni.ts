@@ -11,6 +11,7 @@ import type postgres from 'postgres';
 import { normalizzaEmail } from '../accesso/blocco.js';
 import { sha256, tokenCasuale } from '../cripto.js';
 import { ORA_MS, piu } from '../orologio.js';
+import { confrontaAncora, type EsitoConfronto } from '../registro/ancore.js';
 
 export const DURATA_COLLEGAMENTO_MS = 24 * ORA_MS;
 export const MASSIMO_OPERATORI_PREDEFINITO = 2;
@@ -150,7 +151,10 @@ export async function creaOperatore(
 ): Promise<EsitoCollegamento> {
   const email = controllaEmail(dati.email);
   const nome = dati.nome.trim();
-  if (nome.length < 1 || nome.length > 120) throw new ErroreComando('Nome non valido');
+  // Il nome finisce nel testo delle email: un a capo aggiungerebbe righe finte (L-16).
+  if (nome.length < 1 || nome.length > 120 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(nome)) {
+    throw new ErroreComando('Nome non valido');
+  }
   const massimo = dati.massimoOperatori ?? MASSIMO_OPERATORI_PREDEFINITO;
   const adesso = ora(c);
   return c.sql.begin(async (tx) => {
@@ -304,14 +308,27 @@ export async function ultimiAccessi(c: ContestoComando, limite = 100): Promise<R
   });
 }
 
-/** Ricalcola la catena del registro. Anche la verifica lascia la sua riga (dopo il controllo). */
-export async function verificaRegistro(c: ContestoComando): Promise<crm.EsitoVerificaRegistroCrm> {
+export interface EsitoVerificaRegistro extends crm.EsitoVerificaRegistroCrm {
+  /** Confronto con l'ultima ancora salvata dal servizio; `null` se la cartella non è indicata. */
+  confronto: EsitoConfronto | null;
+}
+
+/**
+ * Ricalcola la catena del registro e la confronta con l'ultima ancora, che i comandi leggono e non
+ * scrivono. Anche la verifica lascia la sua riga (dopo il controllo).
+ */
+export async function verificaRegistro(
+  c: ContestoComando,
+  cartellaAncore: string | null = null,
+): Promise<EsitoVerificaRegistro> {
   return c.sql.begin(async (tx) => {
     const esito = await crm.verificaRegistroCrm(tx);
+    const confronto = cartellaAncore === null ? null : await confrontaAncora(tx, cartellaAncore);
     await scrivi(tx, c, 'comando.registro_verificato', null, {
       integra: esito.integra,
       righe: esito.righe,
+      ancora: confronto?.stato ?? 'non_configurata',
     });
-    return esito;
+    return { ...esito, confronto };
   });
 }

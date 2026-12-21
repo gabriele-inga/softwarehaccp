@@ -82,6 +82,8 @@ export interface Crm {
    * all'ora per indirizzo resta quello vero anche quando la demo ne attiva più d'uno.
    */
   attiva(collegamento: string, indirizzo?: string): Promise<CredenzialiCrm>;
+  /** Rifà subito i riepiloghi con il comando di produzione (`crm:riepiloghi-ricalcola`). */
+  ricalcola(): Promise<void>;
   terminato: Promise<void>;
   ferma(): Promise<void>;
 }
@@ -222,6 +224,8 @@ export async function avviaCrm(o: OpzioniCrm): Promise<Crm> {
     costruisciPagina();
   }
   mkdirSync(o.cartella, { recursive: true });
+  const cartellaAncore = join(o.cartella, 'crm-ancore');
+  mkdirSync(cartellaAncore, { recursive: true, mode: 0o750 });
   const segreti = segretiDemo(o.cartella);
   const ruoli = await credenzialiRuoli(o.urlAdminDb);
   const smtp = await avviaRicevitoreSmtp({
@@ -255,7 +259,7 @@ export async function avviaCrm(o: OpzioniCrm): Promise<Crm> {
     CRM_DATABASE_URL: urlRuolo('crm_app', ruoli.app),
     CRM_SEGRETO: segreti.segreto,
     CRM_CHIAVE_SEGRETI: segreti.chiave,
-    CRM_ANCORE_DIR: join(o.cartella, 'crm-ancore'),
+    CRM_ANCORE_DIR: cartellaAncore,
     ...(o.limiteAccessiIndirizzo
       ? { CRM_LIMITE_ACCESSI_INDIRIZZO: String(o.limiteAccessiIndirizzo) }
       : {}),
@@ -264,6 +268,7 @@ export async function avviaCrm(o: OpzioniCrm): Promise<Crm> {
     ...comune,
     CRM_OPS_DATABASE_URL: urlRuolo('crm_ops', ruoli.ops),
     CRM_MAX_OPERATORI: String(o.massimoOperatori ?? 2),
+    CRM_ANCORE_DIR: cartellaAncore,
   };
 
   const figli: ChildProcess[] = [];
@@ -323,6 +328,9 @@ export async function avviaCrm(o: OpzioniCrm): Promise<Crm> {
       smtp,
       terminato,
       ferma,
+      ricalcola: async () => {
+        await comando('riepiloghi-ricalcola', [], envServizio);
+      },
       creaOperatore: async (nome, email) => {
         const uscita = await comando(
           'operatore-crea',

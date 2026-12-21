@@ -37,6 +37,7 @@ export const TIPI_AVVISO = {
   secondo_fattore: 'Secondo fattore del CRM cambiato',
   codici: 'Codici di recupero del CRM rigenerati',
   attivazione: 'Account del CRM attivato',
+  registro: 'Il registro del CRM non torna',
   comando: 'Comando di gestione del CRM eseguito sul server',
 } as const;
 export type TipoAvviso = keyof typeof TIPI_AVVISO;
@@ -49,7 +50,7 @@ export interface DatiAvviso {
    * da un'intestazione. Finisce nel messaggio solo se non è locale.
    */
   indirizzo?: string | undefined;
-  /** Per i comandi: quale comando. */
+  /** Per i comandi: quale comando. Per il registro: che cosa non torna. */
   cosa?: string | undefined;
   /** Sessione nata con l'accesso: serve alla pagina per dire che l'avviso non è partito. */
   sessioneId?: string | undefined;

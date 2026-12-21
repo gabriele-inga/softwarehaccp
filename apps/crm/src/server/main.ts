@@ -43,6 +43,11 @@ try {
   process.exit(1);
 }
 
+if (config.cartellaAncore === null) {
+  app.log.warn('CRM_ANCORE_DIR manca: la testa del registro non viene salvata fuori dal database');
+}
+app.pianificatore.avvia();
+
 let inChiusura = false;
 for (const segnale of ['SIGINT', 'SIGTERM'] as const) {
   process.once(segnale, () => {

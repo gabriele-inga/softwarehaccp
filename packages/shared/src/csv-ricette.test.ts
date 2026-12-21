@@ -20,6 +20,13 @@ describe('CSV: lettura, scrittura e difesa dalle formule (F-312)', () => {
     // Testo che inizia già con l'apostrofo: se ne aggiunge un altro, la rilettura lo toglie.
     expect(cellaSicura("'=x")).toBe("''=x");
     expect(leggiCsv(scriviCsv(['a'], [["'=x"], ["'\tx"]])).slice(1)).toEqual([["'=x"], ["'\tx"]]);
+    // F-346: anche l'a capo iniziale; in lettura gli spazi ai lati si tolgono come sempre.
+    expect(cellaSicura('\n=1+1')).toBe('"\'\n=1+1"');
+    expect(cellaSicura("'\nx")).toBe('"\'\'\nx"');
+    expect(leggiCsv(scriviCsv(['a'], [['\n=1+1'], ["'\nx"]])).slice(1)).toEqual([
+      ['=1+1'],
+      ["'\nx"],
+    ]);
     expect(cellaSicura('a;b "c"')).toBe('"a;b ""c"""');
     expect(cellaSicura(12.5)).toBe('12.5');
     const t = scriviCsv(['a', 'b'], [['=1+1', 'x;y']]);

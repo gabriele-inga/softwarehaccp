@@ -302,7 +302,7 @@ Come `audit_accessi` (migrazione `0009`): un trigger `BEFORE INSERT` prende un l
 
 Gli accessi degli operatori vanno **solo qui**, mai in `audit_accessi`.
 
-Ogni giorno, e a ogni verifica, il servizio del CRM (non il worker) ricalcola la catena e aggiunge la testa a un file fuori dal database, `CRM_ANCORE_DIR/registro.jsonl`, scrivibile solo dal suo utente, leggibile dal gruppo dei comandi e incluso nel backup (S-59). Se l'ancora manca o non si legge, la verifica lo dice e non dichiara riuscito il confronto.
+All'avvio e una volta al giorno il servizio del CRM (non il worker) ricalcola la catena, la confronta con l'ultima ancora e aggiunge la testa a un file fuori dal database, `CRM_ANCORE_DIR/registro.jsonl`, scrivibile solo dal suo utente, leggibile dal gruppo dei comandi e incluso nel backup (S-59). Se l'ancora manca o non si legge, la verifica lo dice e non dichiara riuscito il confronto. La verifica chiesta dalla pagina o dal comando confronta soltanto e non scrive l'ancora.
 
 Regole su `dettagli` (S-60): mai password, codici, collegamenti, token, segreti; mai il testo di una nota o di un referente (solo id e nomi dei campi cambiati); per un accesso fallito mai il testo digitato come email, solo l'HMAC e se l'account esiste.
 
@@ -327,13 +327,13 @@ Valori proposti per `stato_commerciale` (nostri, da confermare): `nuovo`, `conta
 | `crm.utilizzo_giornaliero` | `azienda_id`, `giorno`, `modulo`, `operazioni` (chiave: i primi tre). 400 giorni |
 | `crm.calcolo` | `id`, `iniziato_il`, `finito_il`, `esito`, `aziende`, `durata_ms`, `errore` (testo breve, senza dati) |
 
-Indici di `crm.riepilogo_azienda`: `(stato)`, `(indicatore)`, `(ultimo_accesso)`, `(iscritta_il)`, `(piano)`. La ricerca per nome, partita IVA o città usa `ILIKE` con i caratteri jolly neutralizzati (S-34) su 2.000 righe strette: pochi millisecondi, senza estensioni. Altri: `crm.promemoria (stato, scadenza)` e `(azienda_id)`, `crm.nota (azienda_id, creato_il desc)`, `crm.registro (il desc)`, `(azienda_id, il desc)`, `(operatore_id, il desc)`, `crm.sessione (operatore_id) WHERE chiusa_il IS NULL`, `crm.utilizzo_giornaliero (giorno)`.
+Indici di `crm.riepilogo_azienda`: `(stato)`, `(indicatore)`, `(ultimo_accesso)`, `(iscritta_il)`, `(piano)`. La ricerca per nome, partita IVA o città confronta i due testi normalizzati (senza maiuscole né accenti, apostrofi uguali) con `strpos()`, quindi senza caratteri jolly (S-34) e senza estensioni, su 2.000 righe strette. Altri: `crm.promemoria (stato, scadenza)` e `(azienda_id)`, `crm.nota (azienda_id, creato_il desc)`, `crm.registro (il desc)`, `(azienda_id, il desc)`, `(operatore_id, il desc)`, `crm.sessione (operatore_id) WHERE chiusa_il IS NULL`, `crm.utilizzo_giornaliero (giorno)`.
 
 **Come si calcolano i riepiloghi**. Nel processo del CRM, all'avvio e poi ogni ora; `apps/worker` non si tocca:
 
 1. `pg_try_advisory_lock`: se un calcolo è in corso, salta;
 2. `crm_lettura.aziende()` e `crm_lettura.utilizzo_aziende()`;
-3. `crm_lettura.operazioni_giornaliere()` per gli ultimi 3 giorni, riscritti in `crm.utilizzo_giornaliero` (al primo avvio 400 giorni);
+3. `crm_lettura.operazioni_giornaliere()` per gli ultimi 3 giorni, riscritti in `crm.utilizzo_giornaliero` (al primo avvio e con `crm:riepiloghi-ricalcola` 400 giorni);
 4. indicatore calcolato in TypeScript (funzione pura con i suoi test, anche per i giorni di cambio dell'ora) e `crm.riepilogo_azienda` riscritta in una transazione, con `calcolato_il` = l'`adesso` restituito dalla funzione;
 5. una riga in `crm.calcolo` e una nel registro (`attore = 'sistema'`).
 
@@ -412,7 +412,7 @@ Nota sul primo passo: risponde allo stesso modo qualunque cosa riceva, quindi **
 | POST | `/api/profilo/secondo-fattore/prepara` | sessione + conferma | `passwordAttuale`, `codice` o `codiceRecupero` | `otpauth://`, chiave, matrice | `profilo.secondo_fattore_preparato` |
 | POST | `/api/profilo/secondo-fattore/conferma` | sessione | `codice` del nuovo dispositivo | Nuovi codici di recupero; chiude le altre sessioni; avviso | `profilo.secondo_fattore_cambiato` |
 | POST | `/api/profilo/codici-recupero` | sessione + conferma | `passwordAttuale`, `codice` | Dieci codici nuovi; i vecchi non valgono; avviso | `profilo.codici_rigenerati` |
-| GET | `/api/operatori` | sessione | — | `id`, `nome` degli operatori attivi | `operatori.consultati` |
+| GET | `/api/operatori` | sessione | — | `id`, `nome`, `attivo` di tutti gli operatori, anche disattivati; mai l'email | `operatori.consultati` |
 | GET | `/api/opzioni` | sessione | — | Elenchi fissi: stati, piani, stati commerciali, causali, moduli, soglie | — (eccezione motivata: nessun dato) |
 
 ### Aziende
@@ -423,9 +423,9 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 |---|---|---|---|---|---|
 | POST | `/api/aziende/cerca` | sessione, sola lettura | `cerca` (massimo 100 caratteri), `stato`, `piano`, `indicatore`, `statoCommerciale`, `etichetta`, `vista` (`in_scadenza`, `da_richiamare`), `ordina` (`nome`, `iscrizione`, `ultimo_accesso`, `indicatore`, `fine_prova`) e `direzione`, `pagina`, `perPagina` (massimo 100) | `aziende` (riepilogo, dati commerciali, etichette), `totale`, `conteggi` delle tre viste, `oggi` (giorno di Roma), `calcolatoIl`, `riepilogoVecchio` | `elenco.consultato` (filtri, numero di righe, se c'era una ricerca: mai il testo) |
 | POST | `/api/aziende/esporta` | sessione + conferma | Gli stessi filtri, `codice` | CSV con `Content-Disposition: attachment` e nome fisso; celle protette dalle formule; solo le colonne dell'elenco approvato | `elenco.esportato` (filtri, righe, colonne, SHA-256 del file) |
-| GET | `/api/aziende/:id` | sessione | — | Anagrafica, sedi, riepilogo, passi di avvio, dati commerciali, referenti, etichette | `azienda.aperta` |
+| GET | `/api/aziende/:id` | sessione | — | Anagrafica, stato, piano ed eccezioni e sedi letti al momento; numeri, indicatore e passi di avvio dell'ultimo calcolo, uguali all'elenco (`calcolatoIl`); dati commerciali, referenti, etichette | `azienda.aperta` |
 | GET | `/api/aziende/:id/utilizzo` | sessione | `periodo` (7, 30, 90, 365) | Operazioni per modulo; per settimana nelle ultime 12; utenti attivi per settimana | `azienda.utilizzo_consultato` |
-| GET | `/api/aziende/:id/attivita` | sessione | `dal`, `al`, `modulo`, `pagina` | Cronologia per giorno: modulo, tipo, azione, quante. Nessun contenuto, autore, ora, identificativo | `azienda.attivita_consultata` |
+| GET | `/api/aziende/:id/attivita` | sessione | `dal`, `al` (al massimo 31 giorni), `modulo` | Cronologia per giorno, dal più recente: modulo e quante operazioni; `precedente`, l'ultimo giorno con operazioni prima di `dal`. Nessun tipo, azione, contenuto, autore, ora, identificativo | `azienda.attivita_consultata` |
 | PUT | `/api/aziende/:id/commerciale` | sessione | `statoCommerciale`, `fineProva`, `assegnatarioId` | Scheda aggiornata | `azienda.commerciale_modificata` (campi, prima e dopo) |
 | PUT | `/api/aziende/:id/etichette` | sessione | Elenco di id | Etichette dell'azienda | `azienda.etichette_modificate` |
 | POST | `/api/aziende/:id/referenti` | sessione | `nome`, `ruolo`, `telefono`, `email`, `principale` | Referente creato | `referente.creato` (solo id) |
@@ -445,7 +445,7 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 | PUT | `/api/promemoria/:id` | sessione | `titolo`, `scadenza`, `assegnatarioId`, `stato` | Promemoria aggiornato | `promemoria.modificato` |
 | POST | `/api/promemoria/:id/completa` | sessione | `nota` | Promemoria completato e nota creata | `promemoria.completato` |
 | GET | `/api/etichette` | sessione | — | Elenco | `etichette.consultate` |
-| POST | `/api/etichette` | sessione | `nome`, `colore` | Etichetta creata; doppione rifiutato | `etichetta.creata` |
+| POST | `/api/etichette` | sessione | `nome`, `colore` (`successo`, `attenzione`, `critico`, `info`, `neutro`) | Etichetta creata; doppione rifiutato | `etichetta.creata` |
 | PUT | `/api/etichette/:id` | sessione | `nome`, `colore` | Etichetta aggiornata | `etichetta.modificata` |
 | DELETE | `/api/etichette/:id` | sessione | — | 204 | `etichetta.eliminata` |
 
@@ -463,8 +463,8 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/registro` | sessione | `dal`, `al`, `operatoreId`, `azione`, `aziendaId`, `pagina` | Righe del registro | `registro.consultato` |
-| GET | `/api/registro/verifica` | sessione | — | Catena integra sì/no, righe, primo anello rotto | `registro.verificato` |
+| GET | `/api/registro` | sessione | `dal`, `al`, `operatoreId`, `gruppo` (`accessi`, `sicurezza`, `consultazioni`, `modifiche`, `esportazioni`, `comandi`, `sistema`), `aziendaId`, `primaDi` | 50 righe dalla più recente e se ce ne sono altre; si scorre con il progressivo dell'ultima riga vista. `dettagli` solo da un elenco chiuso per azione, mai sessione né impronte | `registro.consultato` |
+| GET | `/api/registro/verifica` | sessione | — | Catena integra sì/no, righe, primo anello rotto, esito del confronto con l'ancora; non la scrive. Una al minuto in tutto | `registro.verificato` |
 | POST | `/api/riepiloghi/ricalcola` | sessione | — | 202; al massimo una volta ogni 5 minuti | `riepiloghi.ricalcolo_chiesto` |
 
 Regole comuni:
@@ -689,7 +689,7 @@ Con il tunnel **tutte** le richieste arrivano da `127.0.0.1`: i due titolari e l
 
 ### 6.8 Email di avviso (S-22, S-69)
 
-A **tutti** gli indirizzi di `CRM_AVVISI_EMAIL`, a ogni: accesso riuscito, blocco (uno per account e per finestra), uso di un codice di recupero, cambio di password, secondo fattore o codici, comando sul server. Solo testo: chi (il nome), quando (ora di Roma), che cosa. Nessun collegamento, nessun segreto, nessun dato dei clienti, nessun indirizzo del CRM. L'indirizzo di provenienza si scrive solo se non è locale, ed è quello della connessione: le intestazioni inoltrate non contano finché non si configura un proxy fidato. Con il CRM dietro un sito pubblico sulla stessa macchina va quindi configurato, altrimenti ogni accesso risulta locale.
+A **tutti** gli indirizzi di `CRM_AVVISI_EMAIL`, a ogni: accesso riuscito, blocco (uno per account e per finestra), uso di un codice di recupero, cambio di password, secondo fattore o codici, comando sul server, e quando la verifica del registro trova un problema o non riesce a finire («Il registro del CRM non torna»). Solo testo: chi (il nome), quando (ora di Roma), che cosa. Nessun collegamento, nessun segreto, nessun dato dei clienti, nessun indirizzo del CRM. L'indirizzo di provenienza si scrive solo se non è locale, ed è quello della connessione: le intestazioni inoltrate non contano finché non si configura un proxy fidato. Con il CRM dietro un sito pubblico sulla stessa macchina va quindi configurato, altrimenti ogni accesso risulta locale.
 
 Invio diretto dal CRM con `nodemailer` e la sua configurazione SMTP: la coda del programma è nello schema `pgboss`, dove `crm_app` non ha permessi. L'invio parte dopo la risposta, con 3 tentativi; l'esito va nel registro (`avviso.inviato`, `avviso.fallito`). Se l'email non parte l'accesso riesce comunque, e la pagina lo mostra (D-4 di la revisione di sicurezza: d'accordo, altrimenti un guasto dell'email chiude fuori entrambi).
 
@@ -724,7 +724,7 @@ In `apps/crm/scripts/`. Due gruppi, con utenti e ruoli diversi.
 | `crm:sessioni-chiudi [--email … \| --tutte]` | come sopra | Chiude le sessioni aperte | Quante |
 | `crm:sblocca` | come sopra | Toglie tutti i blocchi per troppi errori | Conferma |
 | `crm:accessi [--limite 100]` | come sopra | Ultimi accessi riusciti e falliti, dal registro | Data, esito, operatore |
-| `crm:registro-verifica` | come sopra | Ricalcola la catena e la confronta con l'ultima ancora | Esito |
+| `crm:registro-verifica` | come sopra | Ricalcola la catena e la confronta con l'ultima ancora | Esito, con codice d'uscita: 0 tutto torna (o installazione nuova, senza ancore), 3 catena o ancora che non tornano, 4 confronto non fatto |
 | `crm:riepiloghi-ricalcola` | `haccp-crm`, `crm_app`, `crm.env` | Rifà subito il calcolo dei riepiloghi | `calcolato_il` |
 
 Regole per tutti:
@@ -749,7 +749,7 @@ Regole per tutti:
 | Servizio | `haccp-crm.service`: `After=haccp-migra.service postgresql.service`, `Wants=haccp-migra.service`. Il programma non dipende dal CRM: se il CRM è fermo, api e worker funzionano |
 | Protezioni systemd | Le stesse degli altri servizi (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`), più `ReadWritePaths=/var/lib/haccp-crm`, `CapabilityBoundingSet=` vuoto, `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX`, `SystemCallFilter=@system-service`, `MemoryMax=512M` |
 | Indirizzo | `127.0.0.1:3200`. La configurazione rifiuta l'avvio con un indirizzo non locale (S-64) |
-| File | Codice in `/opt/haccp/corrente/crm`, pagine costruite in `/opt/haccp/corrente/crm/web`, dati in `/var/lib/haccp-crm/ancore` (`haccp-crm:haccp-crm-ops`, cartella `750`, file `640`: i comandi leggono e non scrivono) |
+| File | Codice in `/opt/haccp/corrente/crm`, pagine costruite in `/opt/haccp/corrente/crm/web`, dati in `/var/lib/haccp-crm/ancore` (`haccp-crm:haccp-crm-ops`, cartella `2750` perché i file prendano il gruppo, file `640`: i comandi leggono e non scrivono) |
 | **Caddy** | **Invariato.** Il `Caddyfile` non nomina il CRM né la sua porta (S-65). La pagina la serve il servizio stesso |
 | **Firewall** | **Invariato**: SSH, 80, 443 |
 | Ora del server | Il TOTP vuole l'orologio giusto: `prova.sh` e `infra/README.md` controllano che la sincronizzazione dell'ora sia attiva |
@@ -875,7 +875,7 @@ Le pagine stanno in `apps/crm/src/web/` (React, Vite, TanStack Router come `apps
 
 - **Grafica:** `@haccp/ui` e `tema.css` usati così come sono, mai modificati; `lucide-react` e Inter come in `apps/web/src/stili.css`; tema chiaro e scuro; usabile da 360 px.
 - **Testi:** solo in `apps/crm/src/web/i18n/it.ts`. Le regole che oggi valgono solo per `apps/web` (prova contro i testi scritti nei `.tsx`, regole react-hooks in `eslint.config.js`) si estendono ad `apps/crm`.
-- **Pagine:** Accesso (due passi) e Attivazione (password, QR, codici di recupero) · Clienti (elenco con viste, filtri, ricerca, ordinamento, «calcolato alle…», esportazione CSV) · Scheda del cliente (dati, sedi, referente, utilizzo, passi di avvio, attività per giorno e per modulo, note, promemoria, etichette, stato e piano) · Promemoria · Impostazioni (registro, sessioni, password, secondo fattore).
+- **Pagine:** Accesso (due passi) e Attivazione (password, QR, codici di recupero) · Clienti (elenco con viste, filtri, ricerca, ordinamento, «calcolato alle…», esportazione CSV) · Scheda del cliente (dati, sedi, referente, utilizzo, passi di avvio, attività per giorno e per modulo, note, promemoria, etichette, stato e piano) · Promemoria · Registro · Impostazioni (sessioni, password, secondo fattore).
 - **Componenti propri del CRM**, perché quelli equivalenti stanno in `apps/web/src/componenti/` e non si importano da un'altra app: guscio con barra laterale e barra inferiore, campo con etichetta, barra degli strumenti, tabella-elenco, misura della password, campo del codice, QR e codici di recupero, grafico SVG dell'utilizzo, passi di avvio, etichette.
 - **Regole di sicurezza visibili in pagina:** un solo messaggio d'errore all'accesso, che non dice se l'email esiste; si mostra l'ora di sblocco ma non quanti tentativi restano; i codici di recupero hanno «Copia» e «Stampa»; la chiave manuale del TOTP compare solo in attivazione e dietro un clic; tra due azioni che chiedono il codice bisogna aspettare il codice successivo, e la pagina lo dice; la conferma del cambio di stato chiede il nome dell'azienda scritto per intero.
 

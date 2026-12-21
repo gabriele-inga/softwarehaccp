@@ -1,6 +1,7 @@
 /** F-343: password, secondo fattore e codici di recupero dalla pagina (S-11, C-15). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  connessioneCome,
   creaOperatoreAttivato,
   creaServizioProva,
   entra,
@@ -177,6 +178,59 @@ describe('profilo', () => {
     const [o] = await s.admin<{ totp_segreto: string | null }[]>`
       select totp_segreto from crm.operatore where id = ${op.id}`;
     expect(o?.totp_segreto).toBeNull();
+  });
+
+  it('nuovo secondo fattore: 12 codici sbagliati insieme, se ne provano 5 (L-19)', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const cookie = await entra(s, op);
+    const p = await s.chiedi('POST', '/api/profilo/secondo-fattore/prepara', {
+      cookie,
+      corpo: { passwordAttuale: op.password, codice: op.codice() },
+    });
+    const giusto = codiceIn(p.json<{ chiave: string }>().chiave, s.orologio());
+    const prova = (codice: string) =>
+      s.chiedi('POST', '/api/profilo/secondo-fattore/conferma', { cookie, corpo: { codice } });
+    const da = await ultimoProgressivo(s);
+    const sbagliato = giusto === '000000' ? '111111' : '000000';
+    const esiti = await Promise.all([...Array<string>(12).fill(sbagliato), giusto].map(prova));
+    const errate = (await registroDopo(s, da)).filter(
+      (r) => r.azione === 'profilo.conferma_errata',
+    );
+    expect(errate).toHaveLength(5);
+    expect(esiti.at(-1)?.statusCode).toBe(401);
+  });
+
+  it('una conferma mentre un’altra richiesta chiude la sessione: nessun blocco a vicenda (L-19)', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const cookie = await entra(s, op);
+    const altra = await connessioneCome('crm_app');
+    let conferma: Promise<{ statusCode: number }> | undefined;
+    try {
+      // Come l'uscita: prima la sessione, poi la riga di registro (chiave esterna sull'operatore).
+      await altra.begin(async (tx) => {
+        await tx`update crm.sessione set chiusa_il = now(), motivo_chiusura = 'uscita'
+          where operatore_id = ${op.id} and chiusa_il is null`;
+        conferma = s.chiedi('POST', '/api/aziende/esporta', {
+          cookie,
+          corpo: { codice: op.codice() },
+        });
+        // La conferma ha già preso l'operatore e aspetta la sessione.
+        await expect
+          .poll(
+            async () =>
+              (
+                await s.admin`select 1 from pg_stat_activity
+                  where wait_event_type = 'Lock' and query like '%crm.sessione%'`
+              ).length,
+          )
+          .toBe(1);
+        await tx`insert into crm.registro (attore, operatore_id, azione)
+          values ('operatore', ${op.id}, 'sessione.chiusa')`;
+      });
+      expect((await conferma)?.statusCode).toBe(401);
+    } finally {
+      await altra.end();
+    }
   });
 
   it('password nuova troppo corta o uguale: 400', async () => {

@@ -17,7 +17,8 @@
     "crm:sessioni-chiudi": "tsx scripts/sessioni-chiudi.ts",
     "crm:sblocca": "tsx scripts/sblocca.ts",
     "crm:accessi": "tsx scripts/accessi.ts",
-    "crm:registro-verifica": "tsx scripts/registro-verifica.ts"
+    "crm:registro-verifica": "tsx scripts/registro-verifica.ts",
+    "crm:riepiloghi-ricalcola": "tsx scripts/riepiloghi-ricalcola.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.6",

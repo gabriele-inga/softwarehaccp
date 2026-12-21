@@ -9,6 +9,7 @@
  * S-60 il registro non contiene segreti; un'email inesistente vi entra solo come impronta
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { POST_DI_SOLA_LETTURA } from './aziende/rotte.js';
 import { sblocca } from './comandi/operazioni.js';
 import { opzioniLog } from './log.js';
 import {
@@ -34,7 +35,8 @@ import { codiceIn } from './totp.js';
 let s: ServizioProva;
 const righeLog: string[] = [];
 /** Tutto ciò che è segreto e passa dal servizio durante le prove di questo file. */
-const segreti = new Set<string>();
+const TESTO_CERCATO = 'Sentinella Cercata Per Nome';
+const segreti = new Set<string>([TESTO_CERCATO]);
 
 beforeAll(async () => {
   s = await creaServizioProva({
@@ -79,6 +81,8 @@ const RICETTE: Record<string, Ricetta> = {
   'HEAD /api/sessioni': () => Promise.resolve({ metodo: 'HEAD', url: '/api/sessioni' }),
   'GET /api/operatori': () => Promise.resolve({ metodo: 'GET', url: '/api/operatori' }),
   'HEAD /api/operatori': () => Promise.resolve({ metodo: 'HEAD', url: '/api/operatori' }),
+  'GET /api/etichette': () => Promise.resolve({ metodo: 'GET', url: '/api/etichette' }),
+  'HEAD /api/etichette': () => Promise.resolve({ metodo: 'HEAD', url: '/api/etichette' }),
   'POST /api/sessione/rinnova': () => {
     s.orologio.avanza(2 * 60_000);
     return Promise.resolve({ metodo: 'POST', url: '/api/sessione/rinnova' });
@@ -127,7 +131,29 @@ const RICETTE: Record<string, Ricetta> = {
       url: '/api/profilo/codici-recupero',
       corpo: { passwordAttuale: op.password, codice: op.codice() },
     }),
+  // Il testo cercato può contenere dati di persone: come i segreti, mai nei log né nel registro.
+  'POST /api/aziende/cerca': () =>
+    Promise.resolve({
+      metodo: 'POST',
+      url: '/api/aziende/cerca',
+      corpo: { cerca: TESTO_CERCATO, stato: 'prova' },
+    }),
+  'POST /api/aziende/esporta': (op) =>
+    Promise.resolve({
+      metodo: 'POST',
+      url: '/api/aziende/esporta',
+      corpo: { cerca: TESTO_CERCATO, stato: 'prova', codice: op.codice() },
+    }),
+  // Uno ogni 5 minuti in tutto.
+  'POST /api/riepiloghi/ricalcola': () => {
+    s.orologio.avanza(5 * 60_000);
+    return Promise.resolve({ metodo: 'POST', url: '/api/riepiloghi/ricalcola' });
+  },
 };
+
+/** Righe scritte dal servizio per conto suo, in sottofondo: non sono la riga dell'azione. */
+const inSottofondo = (azione: string): boolean =>
+  azione.startsWith('avviso.') || ['riepiloghi.calcolati', 'pulizia.eseguita'].includes(azione);
 
 describe('S-56: ogni azione nel registro', () => {
   it('ogni rotta protetta, elencata in automatico, alla prima chiamata riuscita lascia la sua riga', async () => {
@@ -152,7 +178,7 @@ describe('S-56: ogni azione nel registro', () => {
       expect(r.statusCode, k).toBeLessThan(300);
       s.orologio.prossimoCodice();
       await s.app.avvisi.finiti();
-      const righe = (await registroDopo(s, da)).filter((x) => !x.azione.startsWith('avviso.'));
+      const righe = (await registroDopo(s, da)).filter((x) => !inSottofondo(x.azione));
       if (k in SENZA_RIGA) {
         expect(righe, k).toEqual([]);
       } else {
@@ -189,6 +215,21 @@ describe('S-56: ogni azione nel registro', () => {
       s.orologio.avanza(61_000);
       expect(await conta(() => s.chiedi('POST', '/api/sessione/rinnova', { cookie: a }))).toBe(1);
     }
+  });
+
+  it('POST di sola lettura: elenco fisso; un altro testo è un’altra riga, senza il testo', async () => {
+    // Una voce in più va motivata qui e in threat-crm.md: l'esportazione non ci può stare.
+    expect(Object.keys(POST_DI_SOLA_LETTURA)).toEqual(['POST /api/aziende/cerca']);
+    const cookie = await sessione(await nuovoOperatore());
+    await s.app.avvisi.finiti();
+    const da = await ultimoProgressivo(s);
+    for (const cerca of [TESTO_CERCATO, TESTO_CERCATO, `${TESTO_CERCATO} bis`]) {
+      const r = await s.chiedi('POST', '/api/aziende/cerca', { cookie, corpo: { cerca } });
+      expect(r.statusCode).toBe(200);
+    }
+    const righe = await registroDopo(s, da);
+    expect(righe.map((x) => x.azione)).toEqual(['elenco.consultato', 'elenco.consultato']);
+    for (const x of righe) expect(x.dettagli.filtri).toEqual({ ricerca: true });
   });
 
   it('accesso: password sbagliata senza codice, codice sbagliato, blocco, riuscito, uscita, attivazione', async () => {
@@ -358,6 +399,36 @@ describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
     const ok = await s.chiedi('POST', '/api/accesso/codice', { cookie: sfida, corpo: { codice } });
     expect(ok.statusCode).toBe(204);
     s.orologio.prossimoCodice();
+  });
+
+  it('ogni lettura: errore senza dati, e riprovando subito la riga si scrive (L-17)', async () => {
+    const op = await nuovoOperatore();
+    const cookie = await sessione(op);
+    await s.app.avvisi.finiti();
+    const letture = [
+      ...s.app.elencoRotte
+        .filter((r) => r.metodo === 'GET')
+        .map((r) => `${r.metodo} ${r.percorso}`)
+        .filter((k) => !ROTTE_PUBBLICHE.includes(k) && !(k in SENZA_RIGA)),
+      ...Object.keys(POST_DI_SOLA_LETTURA),
+    ];
+    expect(letture.length).toBeGreaterThanOrEqual(3);
+    for (const k of letture) {
+      const chiamata = await RICETTE[k]?.(op, cookie);
+      if (!chiamata) throw new Error(`manca la ricetta di ${k}`);
+      const { metodo, url, corpo } = chiamata;
+      const da = await ultimoProgressivo(s);
+      for (let i = 0; i < 2; i++) {
+        const r = await s.chiedi(metodo, url, { cookie, corpo, ip: IP_GUASTO });
+        expect(r.statusCode, k).toBe(500);
+        expect(Object.keys(r.json<object>()), k).toEqual(['errore']);
+      }
+      expect(await registroDopo(s, da), k).toEqual([]);
+      for (let i = 0; i < 2; i++) {
+        expect((await s.chiedi(metodo, url, { cookie, corpo })).statusCode, k).toBe(200);
+      }
+      expect(await registroDopo(s, da), k).toHaveLength(1);
+    }
   });
 
   it('cambio password, uscita, attivazione: errore e nulla cambia', async () => {

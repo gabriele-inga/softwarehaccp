@@ -14,8 +14,10 @@ import type postgres from 'postgres';
 import { rotteAccesso } from './accesso/rotte.js';
 import { rotteAttivazione } from './attivazione/rotte.js';
 import { Avvisi, postinoSmtp, type Postino } from './avvisi.js';
+import { rotteAziende } from './aziende/rotte.js';
 import type { ConfigCrm } from './config.js';
 import type { Dipendenze } from './contesto.js';
+import { rotteEtichette } from './etichette/rotte.js';
 import { gestoreErrori, gestoreNonTrovato, inviaErrore } from './errori.js';
 import { intestazioniSicurezza } from './intestazioni.js';
 import { Limitatore } from './limiti.js';
@@ -26,6 +28,8 @@ import { ePubblica, eSottoApi, ROTTE_AUTOMATICHE } from './rotte-pubbliche.js';
 import { rotteSessione } from './sessione/rotte.js';
 import { caricaSessione } from './sessioni.js';
 import { CARTELLA_WEB, rotteStatiche } from './statici.js';
+import { Pianificatore } from './utilizzo/pianificatore.js';
+import { rotteRiepiloghi } from './utilizzo/rotte.js';
 
 /** Richiesta su ogni modifica: un modulo di un altro sito non può impostarla. */
 export const INTESTAZIONE_ANTI_CSRF = { nome: 'x-requested-with', valore: 'crm' } as const;
@@ -60,6 +64,8 @@ declare module 'fastify' {
     elencoRotte: RottaRegistrata[];
     /** Invii di avvisi ancora in corso (prove e chiusura). */
     avvisi: Avvisi;
+    /** Lavoro periodico: costruito qui, avviato solo da `main.ts`. */
+    pianificatore: Pianificatore;
   }
 }
 
@@ -99,9 +105,25 @@ export function creaApp(o: OpzioniApp): FastifyInstance {
     limitatore,
   };
 
+  const pianificatore = new Pianificatore({
+    sql: o.sql,
+    orologio,
+    cartellaAncore: config.cartellaAncore,
+    suErrore: (e, frase) => {
+      app.log.error({ err: e }, frase);
+    },
+    suAllarme: (cosa) => {
+      app.log.error(`registro del CRM: ${cosa}`);
+      avvisi.invia('registro', { cosa });
+    },
+  });
+  // Prima che si chiuda la connessione: un giro a metà la sta usando.
+  app.addHook('onClose', () => pianificatore.ferma());
+
   const elencoRotte: RottaRegistrata[] = [];
   app.decorate('elencoRotte', elencoRotte);
   app.decorate('avvisi', avvisi);
+  app.decorate('pianificatore', pianificatore);
   app.decorateRequest('sessione', null);
   app.addHook('onRoute', (rotta) => {
     for (const metodo of [rotta.method].flat()) {
@@ -157,6 +179,9 @@ export function creaApp(o: OpzioniApp): FastifyInstance {
     rotteAttivazione(a, d);
     rotteSessione(a, d);
     rotteProfilo(a, d);
+    rotteAziende(a, d);
+    rotteEtichette(a, d);
+    rotteRiepiloghi(a, d, pianificatore);
     rotteStatiche(a, o.cartellaWeb ?? CARTELLA_WEB);
     fatto();
   };

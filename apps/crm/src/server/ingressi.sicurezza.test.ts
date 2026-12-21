@@ -1,0 +1,185 @@
+/**
+ * crm-sicurezza, fase 3: dati in ingresso (docs/security/threat-crm.md, parte E).
+ *
+ * S-33 ogni modifica, elencata in automatico, rifiuta chiavi in più, tipi sbagliati, testi enormi
+ * S-34 frammenti di SQL in ricerca, filtri, ordine e pagine: vuoto o 400, nessuna riga toccata
+ * S-35 nella pagina nessun testo è interpretato come HTML (prova statica)
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  creaOperatoreAttivato,
+  creaServizioProva,
+  entra,
+  indirizzoProva,
+  ultimoProgressivo,
+  type ServizioProva,
+} from './prova/aiuti.js';
+
+const MODIFICHE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const ID_FINTO = '00000000-0000-4000-8000-000000000000';
+const CERCA = '/api/aziende/cerca';
+
+let s: ServizioProva;
+let cookie: string;
+
+beforeAll(async () => {
+  s = await creaServizioProva({ env: { CRM_LIMITE_ACCESSI_INDIRIZZO: '300' } });
+  cookie = await entra(s, await creaOperatoreAttivato(s));
+  await s.app.avvisi.finiti();
+});
+afterAll(async () => {
+  await s.chiudi();
+});
+
+/** Un corpo con la forma giusta per ogni modifica che ha dati; le altre vogliono `{}`. */
+const CORPI: Record<string, Record<string, unknown>> = {
+  'POST /api/accesso/password': { email: 'nessuno@example.test', password: 'password qualunque' },
+  'POST /api/accesso/codice': { codice: '123456' },
+  'POST /api/attivazione/verifica': { token: 'a'.repeat(43) },
+  'POST /api/attivazione/prepara': { token: 'a'.repeat(43), password: 'una frase lunga di prova' },
+  'POST /api/attivazione/completa': { token: 'a'.repeat(43), codice: '123456' },
+  'POST /api/profilo/password': {
+    passwordAttuale: 'password qualunque',
+    passwordNuova: 'una frase lunga di prova',
+    codice: '123456',
+  },
+  'POST /api/profilo/secondo-fattore/prepara': {
+    passwordAttuale: 'password qualunque',
+    codice: '123456',
+  },
+  'POST /api/profilo/secondo-fattore/conferma': { codice: '123456' },
+  'POST /api/profilo/codici-recupero': { passwordAttuale: 'password qualunque', codice: '123456' },
+  'POST /api/aziende/cerca': { cerca: 'x', stato: 'prova', ordina: 'nome', pagina: 1 },
+  'POST /api/aziende/esporta': { cerca: 'x', stato: 'prova', ordina: 'nome', codice: '123456' },
+};
+const SENZA_DATI = new Set([
+  'POST /api/sessione/rinnova',
+  'POST /api/uscita',
+  'POST /api/uscita-ovunque',
+  'DELETE /api/sessioni/:id',
+  'POST /api/riepiloghi/ricalcola',
+]);
+
+/** Tutto lo schema `crm`, tranne registro (a parte) e ora dell'ultima attività delle sessioni. */
+async function impronta(): Promise<Record<string, string>> {
+  const tabelle = await s.admin<{ t: string }[]>`
+    select table_name as t from information_schema.tables
+    where table_schema = 'crm' and table_type = 'BASE TABLE'
+      and table_name not in ('registro', 'registro_testa') order by 1`;
+  expect(tabelle.length).toBeGreaterThan(10);
+  const r: Record<string, string> = {};
+  for (const { t } of tabelle) {
+    const [x] = await s.admin<{ h: string }[]>`
+      select md5(coalesce(string_agg(riga, '|' order by riga), '')) as h from (
+        select (to_jsonb(y) - 'ultima_attivita_il')::text as riga from ${s.admin(`crm.${t}`)} y
+      ) z`;
+    r[t] = x?.h ?? '';
+  }
+  return r;
+}
+
+describe('S-33: corpo delle modifiche', () => {
+  it('chiavi in più, tipi sbagliati, testi enormi: 400 o 413, mai 500, nulla cambia', async () => {
+    const prima = await impronta();
+    const da = await ultimoProgressivo(s);
+    const modifiche = s.app.elencoRotte.filter((r) => MODIFICHE.has(r.metodo));
+    expect(modifiche.length).toBeGreaterThan(10);
+    for (const { metodo, percorso } of modifiche) {
+      const nome = `${metodo} ${percorso}`;
+      const buono = CORPI[nome] ?? {};
+      expect(nome in CORPI || SENZA_DATI.has(nome), `rotta nuova: aggiungere ${nome}`).toBe(true);
+      const cattivi: unknown[] = [
+        { ...buono, operatoreId: ID_FINTO },
+        { ...buono, aziendaId: ID_FINTO },
+        { ...buono, chiaveSconosciuta: 1 },
+        [],
+        [buono],
+        'null',
+        '"testo"',
+        '5',
+        '{"json": rotto',
+        '{"__proto__": {"operatoreId": 1}}',
+        '{"constructor": {"prototype": {}}}',
+        ...Object.keys(buono).flatMap((campo) =>
+          [7.5, null, true, [], { a: 1 }, 'x'.repeat(5_000)].map((v) => ({ ...buono, [campo]: v })),
+        ),
+      ];
+      const manda = (corpo: unknown) =>
+        s.chiedi(metodo, percorso.replace(/:[A-Za-z]+/g, ID_FINTO), {
+          corpo,
+          cookie,
+          ip: indirizzoProva(),
+        });
+      for (const corpo of cattivi) {
+        const r = await manda(corpo);
+        expect(r.statusCode, `${nome} ${JSON.stringify(corpo).slice(0, 90)}`).toBe(400);
+      }
+      expect((await manda({ ...buono, testo: 'x'.repeat(70 * 1024) })).statusCode, nome).toBe(413);
+    }
+    expect(await impronta()).toEqual(prima);
+    expect(await ultimoProgressivo(s)).toBe(da);
+  });
+});
+
+describe('S-34: ricerca, filtri, ordine e pagine', () => {
+  const SQL = [
+    "' or '1'='1",
+    "'; delete from crm.sessione; --",
+    "x') union select token_hash from crm.sessione --",
+    '1; select pg_sleep(5)',
+    'r.ragione_sociale desc, (select password_hash from crm.operatore limit 1)',
+    '$1',
+    '\\',
+    "%' escape '",
+  ];
+  it('SQL nel testo: nessun risultato; altrove 400; nessuna riga cambia', async () => {
+    const prima = await impronta();
+    for (const frammento of SQL) {
+      const r = await s.chiedi('POST', CERCA, { cookie, corpo: { cerca: frammento } });
+      expect(r.statusCode, frammento).toBe(200);
+      expect(r.json<{ totale: number; aziende: unknown[] }>(), frammento).toMatchObject({
+        totale: 0,
+        aziende: [],
+      });
+      for (const campo of [
+        'stato',
+        'piano',
+        'indicatore',
+        'statoCommerciale',
+        'etichetta',
+        'vista',
+        'ordina',
+        'direzione',
+        'pagina',
+        'perPagina',
+      ]) {
+        const x = await s.chiedi('POST', CERCA, { cookie, corpo: { [campo]: frammento } });
+        expect(x.statusCode, `${campo}: ${frammento}`).toBe(400);
+        expect(x.body).not.toContain(frammento);
+      }
+    }
+    expect(await impronta()).toEqual(prima);
+  });
+
+  it('una pagina non supera mai 100 righe', async () => {
+    for (const perPagina of [101, 100_000, -1, 0]) {
+      const r = await s.chiedi('POST', CERCA, { cookie, corpo: { perPagina } });
+      expect(r.statusCode, String(perPagina)).toBe(400);
+    }
+  });
+});
+
+describe('S-35: nessun testo diventa HTML', () => {
+  it('nei sorgenti della pagina non c’è nessun modo di interpretarlo', () => {
+    const radice = join(import.meta.dirname, '../web');
+    const file = readdirSync(radice, { recursive: true, encoding: 'utf8' }).filter(
+      (f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f),
+    );
+    expect(file.length).toBeGreaterThan(30);
+    const vietati =
+      /dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|srcDoc|createContextualFragment|DOMParser|\beval\(|new Function/;
+    expect(file.filter((f) => vietati.test(readFileSync(join(radice, f), 'utf8')))).toEqual([]);
+  });
+});

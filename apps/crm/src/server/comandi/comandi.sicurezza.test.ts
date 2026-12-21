@@ -116,7 +116,13 @@ async function lancia(
 /** Argomenti di ogni comando. Un comando nuovo senza voce qui non compila. */
 const ARGOMENTI: Record<
   NomeComando,
-  { argv: (op: OperatoreProva) => string[]; azione: string; chiudeSessioni: boolean }
+  {
+    argv: (op: OperatoreProva) => string[];
+    azione: string;
+    chiudeSessioni: boolean;
+    /** Codice d'uscita atteso, se non è 0. */
+    codice?: number;
+  }
 > = {
   'operatore-crea': {
     argv: () => ['--nome', 'Nuovo di prova', '--email', emailProva('nuovo')],
@@ -149,6 +155,8 @@ const ARGOMENTI: Record<
     argv: () => [],
     azione: 'comando.registro_verificato',
     chiudeSessioni: false,
+    // Senza `CRM_ANCORE_DIR` il confronto non si fa: mai 0, uno script lo leggerebbe «a posto».
+    codice: 4,
   },
 };
 const NOMI = Object.keys(COMANDI) as NomeComando[];
@@ -220,7 +228,7 @@ describe('S-17, S-61: ogni comando lascia la sua riga e i suoi effetti', () => {
     const atteso = ARGOMENTI[nome];
     const da = await fineAvvisi();
     const r = await lancia(nome, atteso.argv(op));
-    expect(r.codice, r.uscita).toBe(0);
+    expect(r.codice, r.uscita).toBe(atteso.codice ?? 0);
 
     const righe = await registroDopo(s, da);
     expect(righe.filter((x) => x.azione === atteso.azione)).toEqual([

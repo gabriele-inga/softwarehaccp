@@ -157,6 +157,10 @@ describe('sessione', () => {
     });
     const opzioni = await s.chiedi('GET', '/api/opzioni', { cookie });
     expect(opzioni.statusCode).toBe(200);
+    expect(opzioni.json()).toMatchObject({
+      moduli: expect.arrayContaining(['registri', 'altro']) as unknown,
+      soglie: { daSeguire: 7, aRischio: 14, mese: 30, inScadenza: 7 },
+    });
     expect(opzioni.json<{ stati: string[] }>().stati).toEqual([
       'prova',
       'attivo',

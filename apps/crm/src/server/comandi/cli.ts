@@ -24,6 +24,7 @@ import {
   verificaRegistro,
   type ContestoComando,
   type EsitoCollegamento,
+  type EsitoVerificaRegistro,
 } from './operazioni.js';
 
 export const PAROLA_DI_CONFERMA = 'CONFERMA';
@@ -34,6 +35,7 @@ export const VARIABILI_COMANDI = [
   'CRM_URL_PUBBLICO',
   'CRM_AVVISI_EMAIL',
   'CRM_MAX_OPERATORI',
+  'CRM_ANCORE_DIR',
 ] as const;
 
 export interface IoComando {
@@ -106,7 +108,7 @@ export const COMANDI = {
   'registro-verifica': {
     valori: [],
     conferma: false,
-    descrizione: 'Ricalcola la catena del registro',
+    descrizione: 'Ricalcola la catena del registro e la confronta con l’ultima ancora',
   },
 } as const satisfies Record<string, DefinizioneComando>;
 export type NomeComando = keyof typeof COMANDI;
@@ -152,6 +154,34 @@ function stampaCollegamento(io: IoComando, e: EsitoCollegamento): void {
   io.scrivi(`Operatore: ${e.nome}`);
   io.scrivi('Collegamento (vale 24 ore e una volta sola; non resta scritto da nessuna parte):');
   io.scrivi(e.collegamento);
+}
+
+/** Una frase per ogni caso: solo «torna» è un confronto riuscito. */
+function descriviConfronto(confronto: EsitoVerificaRegistro['confronto']): string {
+  switch (confronto?.stato) {
+    case 'torna':
+      return `Confronto con l’ancora: corrisponde alla riga ${String(confronto.ancora.progressivo)}, salvata il ${ora(new Date(confronto.ancora.il))}.`;
+    case 'non_torna':
+      return `NON CORRISPONDE ALL’ANCORA: la riga ${String(confronto.ancora.progressivo)}, salvata il ${ora(new Date(confronto.ancora.il))}, manca o è diversa.`;
+    case 'assente':
+      return 'Confronto con l’ancora NON FATTO: nessuna ancora salvata finora, la prima la scrive il servizio.';
+    case 'scomparsa':
+      return 'Confronto con l’ancora NON FATTO: il file delle ancore è scomparso.';
+    case 'illeggibile':
+      return 'Confronto con l’ancora NON FATTO: il file delle ancore non si legge o è rovinato.';
+    case undefined:
+      return 'Confronto con l’ancora NON FATTO: manca CRM_ANCORE_DIR.';
+  }
+}
+
+/**
+ * 0: catena e ancora tornano, o installazione nuova senza ancore. 3: una delle due non torna.
+ * 4: confronto non fatto. Uno script non deve leggere «non controllato» come «a posto».
+ */
+function codiceVerifica(e: EsitoVerificaRegistro): 0 | 3 | 4 {
+  const stato = e.confronto?.stato;
+  if (!e.integra || stato === 'non_torna') return 3;
+  return stato === 'torna' || stato === 'assente' ? 0 : 4;
 }
 
 const ora = (d: Date): string =>
@@ -281,17 +311,15 @@ export async function eseguiComando(
         break;
       }
       case 'registro-verifica': {
-        const e = await verificaRegistro(c);
+        const e = await verificaRegistro(c, env.CRM_ANCORE_DIR?.trim() || null);
         io.scrivi(
           e.integra
             ? `Catena integra: ${String(e.righe)} righe.`
             : `CATENA ROTTA alla riga ${String(e.primoAnelloRotto)} (${String(e.motivo)}).`,
         );
-        if (!e.integra) {
-          await avvisi.finiti();
-          return 3;
-        }
-        break;
+        io.scrivi(descriviConfronto(e.confronto));
+        await avvisi.finiti();
+        return codiceVerifica(e);
       }
     }
     await avvisi.finiti();

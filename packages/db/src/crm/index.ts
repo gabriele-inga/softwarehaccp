@@ -38,4 +38,5 @@ export {
   type SedeCrm,
   type UtilizzoAziendaCrm,
 } from './lettura.js';
+export { MODULI_CRM, moduloCrm, type ModuloCrm } from './moduli.js';
 export { creaConnessioneCrm, verificaRuoloCrm, type OpzioniConnessioneCrm } from './connessione.js';

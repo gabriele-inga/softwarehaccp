@@ -3,6 +3,7 @@
  * pagina fa da sola: non rinnova l'inattività e non va nel registro. Per restare dentro c'è
  * `POST /api/sessione/rinnova`, una richiesta voluta dall'operatore.
  */
+import { crm } from '@haccp/db';
 import { PIANI, STATI_TENANT } from '@haccp/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -20,6 +21,7 @@ import {
   togliCookieSessione,
   type SessioneAttiva,
 } from '../sessioni.js';
+import { SOGLIE } from '../utilizzo/soglie.js';
 
 /** Un calcolo dei riepiloghi più vecchio di così è «vecchio» (docs/12-crm.md §3.4). */
 const RIEPILOGO_VECCHIO_MS = 2 * ORA_MS;
@@ -32,6 +34,8 @@ export const OPZIONI = {
   statiCommerciali: ['nuovo', 'contattato', 'in_trattativa', 'cliente', 'da_richiamare', 'perso'],
   tipiNota: ['telefonata', 'email', 'demo', 'accordo', 'altro'],
   statiPromemoria: ['aperto', 'completato', 'annullato'],
+  moduli: crm.MODULI_CRM,
+  soglie: SOGLIE,
 } as const;
 
 const schemaId = z.strictObject({ id: z.uuid() });

@@ -3,7 +3,7 @@
  * Formato dei fogli di calcolo italiani: separatore `;` (in lettura anche `,` o tabulazione),
  * virgolette doppie, BOM UTF-8, decimali con la virgola o il punto. Nessun valore normativo:
  * le colonne sono quelle delle schede (F-301) e della composizione (F-300).
- * Le celle esportate che iniziano con `=`, `+`, `-`, `@`, tabulazione o ritorno a capo hanno un
+ * Le celle esportate che iniziano con `=`, `+`, `-`, `@`, tabulazione, ritorno a capo o a capo hanno un
  * apostrofo davanti (difesa dalla «formula injection» nei fogli di calcolo); in lettura
  * l'apostrofo iniziale si toglie.
  */
@@ -36,7 +36,7 @@ const BOM = '﻿';
 export function cellaSicura(v: string | number | null | undefined): string {
   const t = v === null || v === undefined ? '' : String(v);
   // Anche «'=…» riceve l'apostrofo: in lettura se ne toglie sempre uno solo.
-  const sicura = /^'*[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  const sicura = /^'*[=+\-@\t\r\n]/.test(t) ? `'${t}` : t;
   return /[;"\n\r]/.test(sicura) ? `"${sicura.replaceAll('"', '""')}"` : sicura;
 }
 
@@ -82,7 +82,7 @@ export function leggiCsv(testo: string): string[][] {
   }
   // Apostrofo di difesa tolto; righe del tutto vuote ignorate.
   return righe
-    .map((r) => r.map((x) => (/^'+[=+\-@\t\r]/.test(x) ? x.slice(1) : x).trim()))
+    .map((r) => r.map((x) => (/^'+[=+\-@\t\r\n]/.test(x) ? x.slice(1) : x).trim()))
     .filter((r) => r.some((x) => x !== ''));
 }
 
