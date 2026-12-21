@@ -158,6 +158,33 @@ describe('operazioni come crm_ops', () => {
     await expect(entra(s, op)).rejects.toThrow();
   });
 
+  it('un comando mentre l’operatore esce: aspetta la sua uscita, nessun blocco a vicenda', async () => {
+    const op = await creaOperatoreAttivato(s);
+    await entra(s, op);
+    let comando: Promise<{ sessioniChiuse: number }> | undefined;
+    // Come `POST /api/uscita`: prima la sessione, poi la riga di registro, che per la chiave
+    // esterna prende un blocco condiviso sull'operatore.
+    await s.sql.begin(async (tx) => {
+      await tx`update crm.sessione set chiusa_il = now(), motivo_chiusura = 'uscita'
+        where operatore_id = ${op.id} and chiusa_il is null`;
+      comando = disattivaOperatore(s.comando, op.email);
+      comando.catch(() => undefined);
+      // Il comando ha già preso l'operatore e aspetta la sessione.
+      await expect
+        .poll(
+          async () =>
+            (
+              await s.admin`select 1 from pg_stat_activity
+                where wait_event_type = 'Lock' and query like '%crm.sessione%'`
+            ).length,
+        )
+        .toBe(1);
+      await tx`insert into crm.registro (attore, operatore_id, azione)
+        values ('operatore', ${op.id}, 'accesso.uscita')`;
+    });
+    await expect(comando).resolves.toMatchObject({ sessioniChiuse: 0 });
+  });
+
   it('azzera password: nuovo collegamento confermato con il codice attuale', async () => {
     const op = await creaOperatoreAttivato(s);
     const e = await azzeraPassword(s.comando, op.email);

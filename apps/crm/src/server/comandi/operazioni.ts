@@ -59,10 +59,16 @@ function controllaEmail(email: string): string {
   return e;
 }
 
+/**
+ * Riserva l'operatore, sempre prima delle sue sessioni. `no key`: chi esce tiene la sessione e poi,
+ * con la riga di registro, prende un blocco condiviso sull'operatore; con un `for update` pieno i
+ * due si aspetterebbero a vicenda.
+ */
 async function trova(tx: Tx, email: string): Promise<RigaOperatore> {
   const [o] = await tx<RigaOperatore[]>`
     select id, nome, email, password_hash, totp_attivato_il, disattivato_il
-    from crm.operatore where email = ${controllaEmail(email)} for update`;
+    from crm.operatore where email = ${controllaEmail(email)}
+    for no key update`;
   if (!o) throw new ErroreComando('Nessun operatore con questa email');
   return o;
 }
