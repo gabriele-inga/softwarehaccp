@@ -26,6 +26,17 @@ export async function bloccatoFino(sql: Sql, chiave: string, adesso: Date): Prom
   return r?.bloccato_fino ?? null;
 }
 
+/**
+ * Prima istruzione della transazione di ogni passo dell'accesso (L-19): mette in fila i tentativi
+ * sullo stesso account e rilegge il blocco. Il controllo all'arrivo della richiesta non basta: con
+ * più richieste insieme la vedono tutte libera. È un blocco sulla chiave e non sulla riga, che al
+ * primo errore non c'è ancora.
+ */
+export async function riservaAccount(tx: Sql, chiave: string, adesso: Date): Promise<Date | null> {
+  await tx`select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(${chiave}, 0))`;
+  return bloccatoFino(tx, chiave, adesso);
+}
+
 export interface EsitoErrore {
   /** Questo errore ha fatto scattare il blocco. */
   bloccatoOra: boolean;

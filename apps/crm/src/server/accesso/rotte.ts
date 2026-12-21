@@ -9,7 +9,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { impronta, sha256, tokenCasuale } from '../cripto.js';
-import type { Dipendenze } from '../contesto.js';
+import type { Dipendenze, Sql } from '../contesto.js';
 import { ErroreCrm, troppiTentativi } from '../errori.js';
 import { limiteAccesso } from '../limiti.js';
 import { MINUTO_MS, piu, secondiA } from '../orologio.js';
@@ -22,6 +22,7 @@ import {
   chiaveBlocco,
   contaErrore,
   normalizzaEmail,
+  riservaAccount,
   type EsitoErrore,
 } from './blocco.js';
 import {
@@ -65,13 +66,15 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
     const chiave = chiaveBlocco(d.config.segreto, email);
     const improntaEmail = impronta(d.config.segreto, 'improntaRegistro', email);
 
-    const fino = await bloccatoFino(d.sql, chiave, adesso);
-    if (fino) {
-      await registra(d.sql, req, {
+    const registraBloccato = (sql: Sql) =>
+      registra(sql, req, {
         azione: 'accesso.fallito',
         esito: 'negato',
         dettagli: { passo: 'password', motivo: 'bloccato', impronta: improntaEmail },
       });
+    const fino = await bloccatoFino(d.sql, chiave, adesso);
+    if (fino) {
+      await registraBloccato(d.sql);
       throw troppiTentativi(secondiA(fino, adesso));
     }
 
@@ -86,7 +89,12 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
 
     const valore = `${tokenCasuale()}.${chiave}`;
     const precedente = req.cookies[COOKIE_SFIDA];
-    const errore = await d.sql.begin(async (tx): Promise<EsitoErrore | null> => {
+    const errore = await d.sql.begin(async (tx): Promise<EsitoErrore | Date | null> => {
+      const bloccato = await riservaAccount(tx, chiave, adesso);
+      if (bloccato) {
+        await registraBloccato(tx);
+        return bloccato;
+      }
       if (typeof precedente === 'string' && FORMA_SFIDA.test(precedente)) {
         await tx`delete from crm.sfida where token_hash = ${sha256(precedente)}`;
       }
@@ -112,6 +120,7 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
       }
       return esito;
     });
+    if (errore instanceof Date) throw troppiTentativi(secondiA(errore, adesso));
     if (errore?.daAvvisare) d.avvisi.invia('blocco', { nome: operatore?.nome, indirizzo: req.ip });
 
     void reply.setCookie(COOKIE_SFIDA, valore, OPZIONI_COOKIE);
@@ -127,22 +136,30 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
     if (typeof valore !== 'string' || !chiave) throw credenzialiNonValide();
     const adesso = d.orologio();
 
-    const fino = await bloccatoFino(d.sql, chiave, adesso);
-    if (fino) {
-      await registra(d.sql, req, {
+    const registraBloccato = (sql: Sql) =>
+      registra(sql, req, {
         azione: 'accesso.fallito',
         esito: 'negato',
         dettagli: { passo: 'codice', motivo: 'bloccato' },
       });
+    const fino = await bloccatoFino(d.sql, chiave, adesso);
+    if (fino) {
+      await registraBloccato(d.sql);
       throw troppiTentativi(secondiA(fino, adesso));
     }
 
     type Esito =
       | { tipo: 'senza_sfida' }
+      | { tipo: 'bloccato'; fino: Date }
       | { tipo: 'sbagliato'; errore: EsitoErrore | null; nome?: string }
       | { tipo: 'dentro'; token: string; sessioneId: string; nome: string; conRecupero: boolean };
 
     const esito = await d.sql.begin(async (tx): Promise<Esito> => {
+      const bloccato = await riservaAccount(tx, chiave, adesso);
+      if (bloccato) {
+        await registraBloccato(tx);
+        return { tipo: 'bloccato', fino: bloccato };
+      }
       const [sfida] = await tx<{ id: string; operatore_id: string | null; tentativi: number }[]>`
         select id, operatore_id, tentativi from crm.sfida
         where token_hash = ${sha256(valore)} and scade_il > ${adesso}
@@ -213,6 +230,7 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
       return { tipo: 'sbagliato', errore, ...(operatore ? { nome: operatore.nome } : {}) };
     });
 
+    if (esito.tipo === 'bloccato') throw troppiTentativi(secondiA(esito.fino, adesso));
     if (esito.tipo === 'senza_sfida') {
       void reply.clearCookie(COOKIE_SFIDA, OPZIONI_COOKIE);
       throw credenzialiNonValide();

@@ -10,6 +10,7 @@ import {
   creaServizioProva,
   emailProva,
   entra,
+  indirizzoProva,
   passwordProva,
   primoPasso,
   registroDopo,
@@ -298,5 +299,47 @@ describe('limite per indirizzo (S-20)', () => {
     } finally {
       await piccolo.chiudi();
     }
+  });
+});
+
+describe('blocco dell’account con richieste mandate insieme (L-19)', () => {
+  it('una sfida per ogni codice, tutte insieme: se ne provano 5, poi nemmeno quello giusto vale', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const sfide: string[] = [];
+    for (let i = 0; i < 13; i++) {
+      sfide.push((await primoPasso(s, op.email, op.password, { ip: indirizzoProva() })).cookie);
+    }
+    const giusto = op.codice();
+    const sbagliato = giusto === '000000' ? '111111' : '000000';
+    const da = await ultimoProgressivo(s);
+    const esiti = await Promise.all(
+      sfide.map((cookie, i) =>
+        s.chiedi('POST', '/api/accesso/codice', {
+          cookie,
+          ip: indirizzoProva(),
+          corpo: { codice: i === sfide.length - 1 ? giusto : sbagliato },
+        }),
+      ),
+    );
+    await s.app.avvisi.finiti();
+    const fallite = (await registroDopo(s, da)).filter((r) => r.azione === 'accesso.fallito');
+    expect(fallite.filter((r) => r.dettagli.motivo !== 'bloccato')).toHaveLength(5);
+    expect(esiti.at(-1)?.statusCode).toBe(429);
+  });
+
+  it('password sbagliate tutte insieme: se ne provano 5, le altre trovano l’account bloccato', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const esiti = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        s.chiedi('POST', '/api/accesso/password', {
+          ip: indirizzoProva(),
+          corpo: { email: op.email, password: passwordProva() },
+        }),
+      ),
+    );
+    // 503: troppe verifiche della password insieme, non è un tentativo.
+    const stati = esiti.map((r) => r.statusCode).filter((x) => x !== 503);
+    expect(stati.filter((x) => x === 200)).toHaveLength(5);
+    expect(stati.filter((x) => x !== 200 && x !== 429)).toEqual([]);
   });
 });
