@@ -463,8 +463,8 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/registro` | sessione | `dal`, `al`, `operatoreId`, `gruppo` (`accessi`, `sicurezza`, `consultazioni`, `modifiche`, `esportazioni`, `comandi`, `sistema`), `aziendaId`, `primaDi` | 50 righe dalla più recente e se ce ne sono altre; si scorre con il progressivo dell'ultima riga vista. `dettagli` solo da un elenco chiuso per azione, mai sessione né impronte | `registro.consultato` |
-| GET | `/api/registro/verifica` | sessione | — | Catena integra sì/no, righe, primo anello rotto, esito del confronto con l'ancora; non la scrive. Una al minuto in tutto | `registro.verificato` |
+| GET | `/api/registro` | sessione | `dal`, `al`, `operatoreId`, `gruppo` (`accessi`, `sicurezza`, `consultazioni`, `modifiche`, `esportazioni`, `comandi`, `sistema`), `aziendaId`, `primaDi` | 50 righe dalla più recente e se ce ne sono altre; si scorre con il progressivo dell'ultima riga vista. `dettagli` solo da un elenco chiuso per azione, mai sessione né impronte. Il nome dell'azienda manca se non esiste più; un accesso con email sconosciuta sta in `accessi`, le azioni non previste in `sistema` | `registro.consultato` |
+| GET | `/api/registro/verifica` | sessione | — | Catena integra sì/no, righe, primo anello rotto, esito del confronto con l'ancora (`torna`, `non_torna`, `assente`, `scomparsa`, `illeggibile`, `non_configurata`); non la scrive. Una al minuto in tutto | `registro.verificato` |
 | POST | `/api/riepiloghi/ricalcola` | sessione | — | 202; al massimo una volta ogni 5 minuti | `riepiloghi.ricalcolo_chiesto` |
 
 Regole comuni:
