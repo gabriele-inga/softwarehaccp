@@ -5,9 +5,10 @@
 import postgres from 'postgres';
 import { entra } from '../aiuti.js';
 import { urlAdminDb } from '../ambiente.js';
-import { aspettaIlCalcolo } from '../elenco.js';
+import { aspettaIlCalcolo, misureIndipendenti } from '../elenco.js';
 import { expect, test } from '../fixture.js';
 import { PaginaScheda } from '../pagina-scheda.js';
+import { utilizzo } from '../scheda.js';
 
 const SOGLIA_MS = 2000;
 const GIRI = 5;
@@ -20,9 +21,12 @@ test('T3: la scheda più grande si apre in meno di 2 secondi', async ({
   await entra(page, operatori, operatoreDiProcesso);
   await aspettaIlCalcolo(page, 150_000);
   const sql = postgres(urlAdminDb(), { max: 1, onnotice: () => undefined });
+  // A parità di operazioni quella che ha lavorato di più di recente: è la più lenta da leggere.
   const [grande] = await sql<{ id: string; quante: number }[]>`
     select tenant_id as id, count(*)::int as quante from audit_log
-    where attore = 'utente' group by tenant_id order by quante desc limit 1`;
+    where attore = 'utente' group by tenant_id
+    order by quante desc, count(*) filter (where il > now() - interval '84 days') desc, tenant_id
+    limit 1`;
   await sql.end({ timeout: 5 });
   if (!grande) throw new Error('nessuna azienda con operazioni');
   expect(grande.quante).toBeGreaterThanOrEqual(15_000);
@@ -50,4 +54,30 @@ test('T3: la scheda più grande si apre in meno di 2 secondi', async ({
   }
   const lenti = Object.entries(tempi).filter(([, t]) => t.slice(1).some((ms) => ms >= SOGLIA_MS));
   expect(Object.fromEntries(lenti)).toEqual({});
+});
+
+test('Con 2.000 aziende gli utenti attivi per settimana restano quelli dei dati grezzi', async ({
+  page,
+  operatori,
+  operatoreDiProcesso,
+}, info) => {
+  test.skip(!info.project.name.endsWith('desktop'), 'I numeri non dipendono dalla larghezza');
+  await entra(page, operatori, operatoreDiProcesso);
+  await aspettaIlCalcolo(page, 150_000);
+  const misure = [...(await misureIndipendenti(new Date())).values()];
+  const attivi = (m: (typeof misure)[number]) =>
+    m.utentiAttiviSettimane.reduce((somma, s) => somma + s.utentiAttivi, 0);
+  // Le 20 con più utenti attivi e una ogni 100 delle altre.
+  const ordinate = misure.sort((a, b) => attivi(b) - attivi(a));
+  const scelte = ordinate.filter((_, i) => i < 20 || i % 100 === 0);
+  expect(scelte.filter((m) => attivi(m) > 0).length).toBeGreaterThanOrEqual(20);
+  for (const m of scelte) {
+    const { settimane } = await utilizzo(page, m.aziendaId, 30);
+    expect
+      .soft(
+        settimane.map(({ dal, utentiAttivi }) => ({ dal, utentiAttivi })),
+        m.ragioneSociale,
+      )
+      .toEqual(m.utentiAttiviSettimane);
+  }
 });

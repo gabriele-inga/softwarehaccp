@@ -15,6 +15,7 @@ import {
 import { aspettaIlCalcolo, cercaAziende } from './elenco.js';
 import { expect, test } from './fixture.js';
 import { PaginaElenco } from './pagina-elenco.js';
+import { pannello } from './pagina-lavoro.js';
 import { PaginaScheda } from './pagina-scheda.js';
 import { nuovaPassword } from './operatori.js';
 
@@ -49,7 +50,7 @@ async function giroAccesso(
 }
 
 async function giroImpostazioni(page: Page, controlla: Parameters<Giro>[0]): Promise<void> {
-  for (const parte of ['account', 'sicurezza', 'sessioni']) {
+  for (const parte of ['account', 'sicurezza', 'sessioni', 'etichette']) {
     await page.goto(`/impostazioni?parte=${parte}`);
     await expect(titolo(page, 'Impostazioni')).toBeVisible();
     if (parte === 'sessioni') {
@@ -61,6 +62,36 @@ async function giroImpostazioni(page: Page, controlla: Parameters<Giro>[0]): Pro
       await controlla('impostazioni, conferma del secondo fattore');
     }
   }
+}
+
+/** Promemoria e moduli del lavoro commerciale (F-351), aperti e non salvati. */
+async function giroLavoro(page: Page, controlla: Parameters<Giro>[0]): Promise<void> {
+  const azienda = (await cercaAziende(page, { cerca: 'gruppo tre sedi' })).aziende[0];
+  await new PaginaScheda(page).apri(azienda?.id ?? '');
+  for (const [pulsante, titoloModulo] of [
+    ['Nuovo promemoria', 'Nuovo promemoria'],
+    ['Modifica il rapporto', 'Rapporto con l’azienda'],
+    ['Aggiungi un referente', 'Nuovo referente'],
+    ['Scegli le etichette', 'Scegli le etichette'],
+  ] as const) {
+    await page.getByRole('button', { name: pulsante, exact: true }).click();
+    const modulo = pannello(page, titoloModulo);
+    await expect(modulo).toBeVisible();
+    await controlla(`scheda, ${titoloModulo}`);
+    await modulo.getByRole('button', { name: 'Annulla' }).click();
+    await expect(modulo).toHaveCount(0);
+  }
+  await page.goto('/promemoria');
+  await page
+    .getByRole('button', { name: /^Segna come fatto: / })
+    .first()
+    .click();
+  const fatto = pannello(page, 'Promemoria fatto');
+  await expect(fatto).toBeVisible();
+  await controlla('promemoria, segna come fatto');
+  await fatto.getByRole('button', { name: 'Annulla' }).click();
+  await expect(fatto).toHaveCount(0);
+  await controlla('promemoria');
 }
 
 async function giroSchedaERegistro(page: Page, controlla: Parameters<Giro>[0]): Promise<void> {
@@ -87,7 +118,7 @@ for (const [schema, tema] of [
   test.describe(`tema ${tema}`, () => {
     test.use({ colorScheme: schema });
 
-    test('Q1: axe su accesso, attivazione, elenco, scheda, registro e impostazioni', async ({
+    test('Q1: axe su accesso, attivazione, elenco, scheda, promemoria, registro e impostazioni', async ({
       page,
       operatori,
       operatoreDiProcesso,
@@ -112,6 +143,7 @@ for (const [schema, tema] of [
       await controlla('elenco, filtri');
       await clienti.chiudiFiltri();
       await giroSchedaERegistro(page, controlla);
+      await giroLavoro(page, controlla);
       await giroImpostazioni(page, controlla);
       expect(problemi).toEqual({});
     });
@@ -135,6 +167,7 @@ test('Telefono: controlli da 48 px e nessuno scorrimento orizzontale', async ({
   await entra(page, operatori, operatoreDiProcesso);
   await aspettaIlCalcolo(page);
   await giroSchedaERegistro(page, controlla);
+  await giroLavoro(page, controlla);
   await giroImpostazioni(page, controlla);
   expect(problemi).toEqual({});
 });
@@ -156,4 +189,27 @@ test('Q2: si entra con la sola tastiera', async ({ page, operatori, operatore: o
   await page.keyboard.type(await operatori.codice(o));
   await page.keyboard.press('Enter');
   await expect(titolo(page, 'Clienti')).toBeVisible();
+});
+
+test('A 768 px nessuna pagina scorre di lato', async ({
+  page,
+  operatori,
+  operatoreDiProcesso,
+}, info) => {
+  test.skip(info.project.name.endsWith('mobile'), 'Una larghezza sola: basta su un progetto');
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await entra(page, operatori, operatoreDiProcesso);
+  await aspettaIlCalcolo(page);
+  const [azienda] = (await cercaAziende(page, { cerca: 'gruppo tre sedi' })).aziende;
+  for (const [indirizzo, pronta] of [
+    ['/', page.getByRole('link', { name: 'Osteria Tuttobene (esempio) S.r.l.' })],
+    [`/aziende/${azienda?.id ?? ''}`, page.getByRole('button', { name: 'Scegli le etichette' })],
+    ['/promemoria', page.getByRole('button', { name: /^Segna come fatto: / }).first()],
+    ['/registro', page.getByText(/^(Le )?\d+ righe( più recenti)?$/).first()],
+    ['/impostazioni?parte=etichette', page.getByRole('list', { name: 'Tutte le etichette' })],
+  ] as const) {
+    await page.goto(indirizzo);
+    await expect(pronta, indirizzo).toBeVisible();
+    await test.step(indirizzo, () => senzaScorrimentoOrizzontale(page));
+  }
 });

@@ -45,11 +45,11 @@ export const statoRegistro = async (
 /** Righe scritte davvero, dalla più recente. */
 export async function righeNelDatabase(
   operatoreId: string,
-): Promise<{ progressivo: number; azione: string }[]> {
+): Promise<{ progressivo: number; azione: string; dettagli: Record<string, unknown> }[]> {
   const sql = postgres(urlAdminDb(), { max: 1, onnotice: () => undefined });
   try {
-    return await sql<{ progressivo: number; azione: string }[]>`
-      select progressivo::int, azione from crm.registro
+    return await sql<{ progressivo: number; azione: string; dettagli: Record<string, unknown> }[]>`
+      select progressivo::int, azione, dettagli from crm.registro
       where operatore_id = ${operatoreId} order by progressivo desc`;
   } finally {
     await sql.end({ timeout: 5 });

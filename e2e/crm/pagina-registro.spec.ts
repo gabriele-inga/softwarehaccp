@@ -4,6 +4,7 @@ import { dataOraRoma, entra, titolo } from './aiuti.js';
 import { aspettaIlCalcolo, cercaAziende } from './elenco.js';
 import { expect, test } from './fixture.js';
 import { piano } from './pagina-elenco.js';
+import { finoInFondo } from './pagina-lavoro.js';
 import { piuGiorni, scheda } from './scheda.js';
 import type { PaginaRegistro } from './registro.js';
 import { giornoRoma } from './verifica/calcolo.js';
@@ -13,13 +14,16 @@ const righe = (page: Page, telefono: boolean): Locator =>
     ? page.getByRole('list', { name: 'Righe del registro' }).locator('> li')
     : page.getByRole('table', { name: 'Righe del registro' }).locator('tbody tr');
 
-/** Fa un gesto e aspetta le righe che ne nascono. */
+/**
+ * Fa un gesto e aspetta le righe che ne nascono: conta solo una richiesta partita dopo il gesto, mai
+ * la risposta di una partita prima e ancora in arrivo.
+ */
 async function dopo(page: Page, gesto: () => Promise<unknown>): Promise<PaginaRegistro> {
-  const attesa = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/registro');
+  const partita = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/registro');
   await gesto();
-  const risposta = await attesa;
-  expect(risposta.status()).toBe(200);
-  return (await risposta.json()) as PaginaRegistro;
+  const risposta = await (await partita).response();
+  expect(risposta?.status()).toBe(200);
+  return (await risposta?.json()) as PaginaRegistro;
 }
 
 test('R1, R2: le mie azioni, con filtri per persona, tipo e date; niente da modificare', async ({
@@ -38,6 +42,7 @@ test('R1, R2: le mie azioni, con filtri per persona, tipo e date; niente da modi
   await page.getByRole('navigation').getByRole('link', { name: 'Registro' }).click();
   await expect(titolo(page, 'Registro')).toBeVisible();
   const elenco = righe(page, telefono);
+  await expect(elenco.first()).toBeVisible();
   const mie = await dopo(page, () =>
     page.getByRole('combobox', { name: 'Chi', exact: true }).selectOption(operatore.id),
   );
@@ -114,6 +119,10 @@ test('R1: «Mostra le righe più vecchie» fino in fondo', async ({
     `${String(viste.length)} righe`,
   );
   expect(new Set(viste.map((r) => r.progressivo)).size).toBe(viste.length);
+
+  // Lo stesso con la sola tastiera: in fondo il focus non si perde.
+  await page.reload();
+  await finoInFondo(page, 'Mostra le righe più vecchie');
 });
 
 test('R8: i comandi sul server si leggono in italiano', async ({

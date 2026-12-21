@@ -156,11 +156,42 @@ interface Violazione {
   id: string;
   impact: string | null;
   help: string;
-  nodes: { target: string[] }[];
+  nodes: { target: string[]; any?: { data?: unknown }[] }[];
+}
+
+/**
+ * Aspetta la fine delle comparse: a metà dissolvenza (200 ms, anche con «meno movimento») i colori
+ * sono mescolati allo sfondo e il contrasto misurato non è quello che si legge. Esclude solo le
+ * animazioni senza fine (le sagome di caricamento).
+ */
+async function animazioniFinite(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (x) =>
+                x.playState === 'running' && x.effect?.getComputedTiming().endTime !== Infinity,
+            ).length,
+      ),
+    )
+    .toBe(0);
+}
+
+/** Per il contrasto: colori e rapporto misurati, così una violazione si capisce dal registro. */
+function misura(n: Violazione['nodes'][number]): string {
+  const d = n.any?.[0]?.data as
+    { fgColor?: string; bgColor?: string; contrastRatio?: number } | null | undefined;
+  return d?.contrastRatio === undefined
+    ? ''
+    : ` [${String(d.fgColor)} su ${String(d.bgColor)}, ${String(d.contrastRatio)}]`;
 }
 
 /** Violazioni gravi o critiche (WCAG 2.1 A/AA). La CSP vieta gli script aggiunti: si valuta. */
 export async function violazioniAxe(page: Page): Promise<string[]> {
+  await animazioniFinite(page);
   await page.evaluate(`${AXE};undefined`);
   const violazioni = await page.evaluate(async () => {
     const { axe } = window as unknown as {
@@ -173,7 +204,10 @@ export async function violazioniAxe(page: Page): Promise<string[]> {
   });
   return violazioni
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .map((v) => `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    .map(
+      (v) =>
+        `${v.id} (${v.help}): ${v.nodes.map((n) => n.target.join(' ') + misura(n)).join(', ')}`,
+    );
 }
 
 /** Controlli più piccoli di 48 px sul telefono (come `e2e/test/accessibilita.spec.ts`). */

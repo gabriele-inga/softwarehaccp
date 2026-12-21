@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { entra } from './aiuti.js';
 import { ATTESI } from './attesi.js';
-import { aspettaIlCalcolo, tutteLeAziende, type RigaElenco } from './elenco.js';
+import { aspettaIlCalcolo, misureIndipendenti, tutteLeAziende, type RigaElenco } from './elenco.js';
 import { expect, test as base } from './fixture.js';
 import {
   attivita,
@@ -154,6 +154,24 @@ test('S3: utilizzo per modulo e per settimana, uguale al registro grezzo', async
   // Tuttobene lavora ogni giorno da 30 giorni con 6 persone: le ultime 4 settimane sono piene.
   const { settimane } = await utilizzo(page, esempio(TUTTOBENE).id, 30);
   expect(settimane.slice(-4).map((x) => x.utentiAttivi)).toEqual([6, 6, 6, 6]);
+});
+
+test('S3: utenti attivi per settimana di ogni azienda di esempio, come nei dati grezzi', async ({
+  page,
+  esempio,
+}) => {
+  // Questi si leggono al momento, non al calcolo: si confronta con adesso.
+  const misure = await misureIndipendenti(new Date());
+  for (const { ragioneSociale } of ATTESI) {
+    const { id } = esempio(ragioneSociale);
+    const { settimane } = await utilizzo(page, id, 30);
+    expect
+      .soft(
+        settimane.map(({ dal, utentiAttivi }) => ({ dal, utentiAttivi })),
+        ragioneSociale,
+      )
+      .toEqual(misure.get(id)?.utentiAttiviSettimane);
+  }
 });
 
 /** Va indietro di finestra in finestra, come fa «Mostra i giorni precedenti». */

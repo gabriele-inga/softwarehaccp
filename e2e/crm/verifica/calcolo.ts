@@ -15,6 +15,7 @@ const SOGLIA_SEGUIRE = 7;
 const SOGLIA_RISCHIO = 14;
 const SOGLIA_MESE = 30;
 const GIORNI_SCADENZA = 7;
+const SETTIMANE = 12;
 
 // ── Giorni di calendario a Roma ──────────────────────────────────────────────────────────────
 
@@ -106,6 +107,8 @@ export interface Misure {
   ultimaOperazione: string | null;
   utentiAttivi7: number;
   utentiAttivi30: number;
+  /** Utenti attivi nelle ultime 12 settimane, dal lunedì; l'ultima è quella in corso. */
+  utentiAttiviSettimane: { dal: string; utentiAttivi: number }[];
   operazioni7: number;
   operazioni30: number;
   perTipo7: Record<string, number>;
@@ -205,6 +208,26 @@ export function calcola(g: Grezzi, adesso: Date): Map<string, Misure> {
     const attivi = (n: number): number =>
       disdetta ? 0 : [...segni.values()].filter((d) => d.some((il) => nellaFinestra(il, n))).length;
 
+    // Per ogni utente le settimane in cui ha dato almeno un segno, contate a ritroso da oggi.
+    const oggiN = numeroGiorno(oggi);
+    // Il giorno 0 (1/1/1970) era un giovedì.
+    const lunedi = oggiN - ((oggiN + 3) % 7);
+    const perSettimana = new Array<number>(SETTIMANE).fill(0);
+    for (const date of disdetta ? [] : segni.values()) {
+      const sue = new Set<number>();
+      for (const il of date) {
+        const giorno = numeroGiorno(giornoRoma(il));
+        if (il <= adesso) sue.add(Math.max(0, Math.ceil((lunedi - giorno) / 7)));
+      }
+      for (const n of sue) if (n < SETTIMANE) perSettimana[n] = (perSettimana[n] ?? 0) + 1;
+    }
+    const utentiAttiviSettimane = perSettimana
+      .map((utentiAttivi, n) => ({
+        dal: new Date((lunedi - 7 * n) * 86_400_000).toISOString().slice(0, 10),
+        utentiAttivi,
+      }))
+      .reverse();
+
     const ultimaOperazione = massimo(operazioni.map((o) => o.il));
     const ultimoAccesso = massimo([ultimaOperazione, ...(disdetta ? [] : accessiAttribuiti)]);
 
@@ -275,6 +298,7 @@ export function calcola(g: Grezzi, adesso: Date): Map<string, Misure> {
       ultimaOperazione: ultimaOperazione ? giornoRoma(ultimaOperazione) : null,
       utentiAttivi7: attivi(SOGLIA_SEGUIRE),
       utentiAttivi30: attivi(SOGLIA_MESE),
+      utentiAttiviSettimane,
       operazioni7,
       operazioni30,
       perTipo7,

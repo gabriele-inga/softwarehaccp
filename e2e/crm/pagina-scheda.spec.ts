@@ -20,6 +20,7 @@ import {
   STATI,
   ultimoAccesso,
 } from './pagina-elenco.js';
+import { finoInFondo } from './pagina-lavoro.js';
 import { conNomi, PaginaScheda } from './pagina-scheda.js';
 import { giorniAttesi, operazioniGrezze } from './scheda.js';
 
@@ -152,6 +153,7 @@ test('S2: chi chiamare, con telefono ed email pronti da usare', async ({
 });
 
 test('S5: l’attività si legge solo se la si chiede, poi fino alla prima operazione', async ({
+  page,
   cliente,
   esempio,
   rete,
@@ -173,6 +175,12 @@ test('S5: l’attività si legge solo se la si chiede, poi fino alla prima opera
   expect(await cliente.giorniMostrati()).toEqual(
     attesi.map((g) => ({ ...g, voci: conNomi(g.voci) })),
   );
+
+  // Lo stesso con la sola tastiera: in fondo il focus non si perde.
+  await cliente.apri(id);
+  await cliente.finestra(cliente.mostraAttivita);
+  await finoInFondo(page, 'Mostra i giorni precedenti');
+  await expect(cliente.giorni).toHaveCount(attesi.length);
 });
 
 test('S8: azienda inesistente o indirizzo scritto male: stessa pagina, nessun errore tecnico', async ({
