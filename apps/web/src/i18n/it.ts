@@ -58,6 +58,7 @@ import { testiSchermataAvvio } from './it/schermata-avvio.js';
 import { testiGuida } from './it/guida.js';
 import { testiGiro } from './it/giro.js';
 import { testiCsv } from './it/csv.js';
+import { testiNumeri } from './it/numeri.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -133,7 +134,7 @@ export const it = {
   ...testiGuida,
   ...testiGiro,
   ...testiCsv,
-
+  ...testiNumeri,
   // ── fine corsia A ──
   // ── corsia B ──
   ...testiAllergeni,

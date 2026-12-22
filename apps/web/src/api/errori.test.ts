@@ -74,6 +74,37 @@ describe('mappaErrore', () => {
     expect(mappaErrore(errore(400, 'VALIDAZIONE', { x: 1 }))).not.toHaveProperty('campi');
   });
 
+  it('F-400: il motivo vero del server al posto del testo generico', () => {
+    // 422 senza messaggio dedicato: il motivo scritto dal server (es. file non valido).
+    expect(
+      mappaErrore(new ErroreApi(422, 'FILE_NON_VALIDO', 'Il file non è un’immagine valida')),
+    ).toMatchObject({ chiave: 'regola', dettaglio: 'Il file non è un’immagine valida' });
+    // 400 di validazione: i motivi dei campi, senza ripetizioni.
+    expect(
+      mappaErrore(
+        errore(400, 'VALIDAZIONE', {
+          valori: ['La fine deve essere dopo l’inizio (al massimo 31 giorni)'],
+          altro: ['La fine deve essere dopo l’inizio (al massimo 31 giorni)'],
+        }),
+      ),
+    ).toMatchObject({
+      chiave: 'validazione',
+      dettaglio: 'La fine deve essere dopo l’inizio (al massimo 31 giorni)',
+    });
+    // Messaggi tecnici in inglese o generici: niente dettaglio.
+    expect(
+      mappaErrore(
+        errore(400, 'VALIDAZIONE', { quantita: ['Too small: expected number to be >0'] }),
+      ),
+    ).not.toHaveProperty('dettaglio');
+    expect(
+      mappaErrore(new ErroreApi(422, 'SCONOSCIUTO', 'Unprocessable Entity')),
+    ).not.toHaveProperty('dettaglio');
+    expect(
+      mappaErrore(new ErroreApi(400, 'RICHIESTA_NON_VALIDA', 'Richiesta non valida')),
+    ).not.toHaveProperty('dettaglio');
+  });
+
   it('ogni chiave ha un testo in italiano', () => {
     for (const testo of Object.values(testi.errori)) {
       expect(testo.length).toBeGreaterThan(10);

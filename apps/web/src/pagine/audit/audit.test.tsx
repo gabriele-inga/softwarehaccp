@@ -120,6 +120,11 @@ describe('registro delle attività', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apri la voce n. 3: modifica · sede' }));
     const dettaglio = screen.getByRole('dialog', { name: 'Voce n. 3' });
     expect(within(dettaglio).getByText(/"telefono": "0123"/)).toBeDefined();
+    // F-403 (B-36): prima e dopo riga per riga, con il nome del dato leggibile.
+    const riga = within(dettaglio).getByRole('row', { name: /Telefono/ });
+    expect(within(riga).getByText('—')).toBeDefined();
+    expect(within(riga).getByText('0123')).toBeDefined();
+    expect(within(dettaglio).getByText('Modifica')).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });

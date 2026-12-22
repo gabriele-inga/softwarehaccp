@@ -11,6 +11,7 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { DettaglioProdotto } from '../prodotti-pulizia/DettaglioProdotto.js';
+import { SoloSeConsentita } from '../../componenti/SoloSeConsentita.js';
 
 const rotta = getRouteApi('/t/$tenantId/pulizie');
 
@@ -147,7 +148,7 @@ function Gruppo({
  * pulizie e sanificazioni in due gruppi distinti. F-270: è una scheda di «Controlli da fare»,
  * quindi senza freccia di ritorno.
  */
-export function PaginaPulizie() {
+function Pulizie() {
   const { t } = useTranslation('pulizie');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
@@ -201,5 +202,15 @@ export function PaginaPulizie() {
         </div>
       ) : null}
     </ContenitorePagina>
+  );
+}
+
+/** F-403 (B-23): chi non ha i permessi per la pagina legge perché, invece di un errore 403. */
+export function PaginaPulizie() {
+  const { tenantId } = rotta.useParams();
+  return (
+    <SoloSeConsentita tenantId={tenantId} pagina="/t/$tenantId/pulizie">
+      <Pulizie />
+    </SoloSeConsentita>
   );
 }

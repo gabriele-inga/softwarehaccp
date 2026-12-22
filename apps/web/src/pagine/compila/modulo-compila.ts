@@ -2,7 +2,14 @@
  * F-033: logica pura del form di compilazione (docs/07 W-02): tastierino numerico con la virgola
  * italiana, valori da inviare generati dai campi del modello, campi obbligatori mancanti.
  */
-import { ORIGINI_LOTTO, type CampoModello, type Limite, type OrigineLotto } from '@haccp/shared';
+import {
+  leggiNumero,
+  ORIGINI_LOTTO,
+  type CampoModello,
+  type Limite,
+  type LetturaNumero,
+  type OrigineLotto,
+} from '@haccp/shared';
 
 export type Tasto = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | '±' | '⌫';
 export const TASTI_CIFRE: readonly Tasto[] = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'];
@@ -23,18 +30,34 @@ export function digita(testo: string, tasto: Tasto, decimali = 3): string {
   return testo + tasto;
 }
 
-/** Testo digitato (anche da tastiera fisica, con punto o virgola) ⇒ testo normalizzato. */
-export function normalizzaTesto(testo: string, decimali = 3): string | null {
-  const t = testo.replace('.', ',').replace(/\s/g, '');
-  const re =
-    decimali === 0 ? /^-?\d{0,6}$/ : new RegExp(`^-?\\d{0,6}(,\\d{0,${String(decimali)}})?$`);
-  return re.test(t) ? t : null;
+/** Lunghezza massima del testo di un campo numerico (si scrive anche da tastiera fisica). */
+export const MAX_TESTO_NUMERO = 20;
+
+/**
+ * Numero dal testo scritto all'italiana (F-400: lettore unico `leggiNumero`); `null` se vuoto o
+ * non valido. «4,» vale 4; «1e3» o «-» non sono numeri.
+ */
+export function numeroDaTesto(testo: string, decimali?: number): number | null {
+  const l = leggiNumero(testo, decimali === undefined ? {} : { decimali });
+  return l.ok ? l.valore : null;
 }
 
-/** Numero dal testo con la virgola; `null` se incompleto. */
-export function numeroDaTesto(testo: string): number | null {
-  if (!/^-?\d+(,\d+)?$/.test(testo)) return null;
-  return Number(testo.replace(',', '.'));
+/**
+ * F-400 (collaudo «Cuoca di fretta»): campi numerici con un testo scritto ma non valido, con il
+ * motivo. Al posto di scartare in silenzio i caratteri, si mostra perché il numero non va.
+ */
+export function erroriNumeri(
+  campi: readonly CampoModello[],
+  stato: StatoCompilazione,
+): Record<string, Extract<LetturaNumero, { ok: false }>> {
+  const errori: Record<string, Extract<LetturaNumero, { ok: false }>> = {};
+  for (const c of campi) {
+    const v = stato[c.chiave];
+    if (c.tipo !== 'numero' || typeof v !== 'string') continue;
+    const l = leggiNumero(v, { decimali: c.decimali ?? 3 });
+    if (!l.ok) errori[c.chiave] = l;
+  }
+  return errori;
 }
 
 /** Formattazione italiana di un numero (virgola decimale). */
@@ -83,7 +106,7 @@ export function valoriDaStato(
     // La durata la calcola il server dagli orari (F-045).
     if (v === undefined || c.tipo === 'durata') continue;
     if (c.tipo === 'numero') {
-      const n = typeof v === 'string' ? numeroDaTesto(v) : null;
+      const n = typeof v === 'string' ? numeroDaTesto(v, c.decimali ?? 3) : null;
       if (n !== null) valori[c.chiave] = n;
     } else if (c.tipo === 'si_no') {
       if (typeof v === 'boolean') valori[c.chiave] = v;
