@@ -125,7 +125,7 @@ export function RigheConsumo({
                 errori={errori.quantita ? [errori.quantita] : undefined}
                 value={r.quantita}
                 onChange={(e) => {
-                  cambiaRiga(i, { quantita: e.target.value.replace(/[^\d,.]/g, '') });
+                  cambiaRiga(i, { quantita: e.target.value });
                 }}
               />
               {righe.length > 1 ? (

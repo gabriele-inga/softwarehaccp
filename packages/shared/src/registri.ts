@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { schemaValoreFornitore } from './fornitori.js';
+import { valoreImpossibile } from './plausibilita.js';
 
 export const TIPI_MODELLO = [
   'temperatura',
@@ -198,12 +199,29 @@ export function schemaValori(campi: readonly CampoModello[]) {
     let s: z.ZodType;
     switch (c.tipo) {
       case 'numero': {
-        const passo = 10 ** -(c.decimali ?? 3);
+        const decimali = c.decimali ?? 3;
+        const passo = 10 ** -decimali;
+        const campo = c;
         s = z
           .number({ error: 'Numero non valido' })
-          .finite()
+          .finite({ error: 'Numero non valido' })
+          // F-400: limite tecnico (il tastierino arriva a 6 cifre intere), prima dei decimali:
+          // con un numero enorme il messaggio giusto è «troppo grande».
+          .refine((v) => Math.abs(v) < 1_000_000, { error: 'Numero troppo grande', abort: true })
           .refine((v) => Math.abs(Math.round(v / passo) * passo - v) < passo / 1000, {
-            error: `Al massimo ${String(c.decimali ?? 3)} decimali`,
+            error:
+              decimali === 0
+                ? 'Solo numeri interi'
+                : `Al massimo ${String(decimali)} ${decimali === 1 ? 'decimale' : 'decimali'}`,
+            abort: true,
+          })
+          // F-400 (collaudo B-01): valori fisicamente impossibili (sotto lo zero assoluto,
+          // percentuali fuori da 0–100). Non sono limiti HACCP.
+          .refine((v) => valoreImpossibile(campo, v) !== 'zeroAssoluto', {
+            error: 'Valore impossibile: sotto lo zero assoluto (−273,15 °C)',
+          })
+          .refine((v) => valoreImpossibile(campo, v) !== 'percentuale', {
+            error: 'Valore impossibile: una percentuale va da 0 a 100',
           });
         break;
       }

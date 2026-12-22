@@ -1,4 +1,5 @@
-import { dataLocale, type Ddt } from '@haccp/shared';
+import { dataLocale, dataLontana, type Ddt } from '@haccp/shared';
+import { Avviso } from '@haccp/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSalvaDdt } from '../../api/lotti.js';
@@ -18,9 +19,11 @@ export function DdtRicevimento({
   registrazioneId: string;
 }) {
   const { t } = useTranslation('lotti');
+  const { t: tn } = useTranslation('numeri');
+  const oggi = dataLocale(new Date());
   const salva = useSalvaDdt(tenantId, sedeId);
   const [numero, setNumero] = useState('');
-  const [data, setData] = useState(dataLocale(new Date()));
+  const [data, setData] = useState(oggi);
   const [pagine, setPagine] = useState<string[]>([]);
   const [salvato, setSalvato] = useState<Ddt | null>(null);
   function invia(e: FormEvent) {
@@ -75,6 +78,12 @@ export function DdtRicevimento({
           }}
         />
       </div>
+      {/* F-400 (collaudo B-02): un DDT del 2099 non si archivia senza un avviso. */}
+      {data > oggi || (data !== '' && dataLontana(data, oggi)) ? (
+        <Avviso tono="attenzione" role="status">
+          <p>{tn(data > oggi ? 'plausibilita.dataFutura' : 'plausibilita.dataLontana')}</p>
+        </Avviso>
+      ) : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <InviaModulo
         inCorso={salva.isPending}

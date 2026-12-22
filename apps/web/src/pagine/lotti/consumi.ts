@@ -1,7 +1,11 @@
 /** Righe dei lotti consumati nei moduli di produzione (F-204, F-273): valori e conversioni. */
-import type { ConsumoLotto, DettaglioRicetta } from '@haccp/shared';
+import { numeroOppureNull, type ConsumoLotto, type DettaglioRicetta } from '@haccp/shared';
 
-export const numero = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
+/**
+ * Quantità scritta all'italiana (F-400): `null` se vuota, `NaN` se non valida o negativa, così una
+ * riga con «-3» o «1e3» risulta incompleta invece di diventare 3 o 13.
+ */
+export const numero = (v: string) => numeroOppureNull(v, { negativi: false });
 
 /** Riga di consumo: `l:<id>` lotto ricevuto, `p:<id>` lotto di produzione. */
 export interface RigaConsumo {
