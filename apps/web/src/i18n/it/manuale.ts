@@ -59,5 +59,8 @@ export const testiManuale = {
     apriEditor: 'Apri l’editor',
     inBozzaNoNuove:
       'C’è già una versione in attesa di approvazione: approvala o rifiutala prima di caricarne un’altra.',
+    // F-403 (B-23): per chi non può approvare (es. il consulente).
+    inBozzaNoNuoveAltri:
+      'C’è già una versione in attesa di approvazione. Prima di caricarne un’altra deve essere approvata o rifiutata da chi in azienda approva il manuale (di solito il responsabile HACCP o il titolare).',
   },
 } as const;

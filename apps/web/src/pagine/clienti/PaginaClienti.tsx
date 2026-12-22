@@ -16,6 +16,7 @@ import {
   TabellaElenco,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { contiene } from '../lotti/ricerca.js';
+import { ordinaClienti } from './ordina.js';
 
 const queryClienti = {
   queryKey: ['consulente', 'clienti'] as const,
@@ -23,27 +24,30 @@ const queryClienti = {
     api.get('/consulente/clienti', schemaClienti, signal),
 };
 
+/**
+ * F-403 (B-08): tutti i problemi con i conteggi, dal più grave (NC aperte) al meno grave; «da
+ * configurare» si aggiunge e non li nasconde.
+ */
 function Semaforo({ c }: { c: Cliente }) {
   const { t } = useTranslation('clienti');
-  if (c.stato === 'da_configurare')
-    return <IndicatoreStato stato="attenzione">{t('daConfigurare')}</IndicatoreStato>;
-  if (c.stato === 'attenzione')
-    return (
-      <span className="flex flex-wrap gap-2">
-        {c.ncAperte > 0 ? (
-          <IndicatoreStato stato="critico">{t('ncAperte', { count: c.ncAperte })}</IndicatoreStato>
-        ) : null}
-        {c.mancati > 0 ? (
-          <IndicatoreStato stato="attenzione">{t('mancati', { count: c.mancati })}</IndicatoreStato>
-        ) : null}
-        {c.scadenze > 0 ? (
-          <IndicatoreStato stato="attenzione">
-            {t('scadenze', { count: c.scadenze })}
-          </IndicatoreStato>
-        ) : null}
-      </span>
-    );
-  return <IndicatoreStato stato="ok">{t('inOrdine')}</IndicatoreStato>;
+  const daConfigurare = c.punti === 0 || c.puntiDaConfigurare > 0;
+  if (c.stato === 'in_ordine') return <IndicatoreStato stato="ok">{t('inOrdine')}</IndicatoreStato>;
+  return (
+    <span className="flex flex-wrap gap-2">
+      {c.ncAperte > 0 ? (
+        <IndicatoreStato stato="critico">{t('ncAperte', { count: c.ncAperte })}</IndicatoreStato>
+      ) : null}
+      {c.mancati > 0 ? (
+        <IndicatoreStato stato="attenzione">{t('mancati', { count: c.mancati })}</IndicatoreStato>
+      ) : null}
+      {c.scadenze > 0 ? (
+        <IndicatoreStato stato="attenzione">{t('scadenze', { count: c.scadenze })}</IndicatoreStato>
+      ) : null}
+      {daConfigurare ? (
+        <IndicatoreStato stato="attenzione">{t('daConfigurare')}</IndicatoreStato>
+      ) : null}
+    </span>
+  );
 }
 
 /**
@@ -57,7 +61,7 @@ export function PaginaClienti() {
   const clienti = useQuery(queryClienti);
   const [q, setQ] = useState('');
   const tutti = clienti.data?.clienti;
-  const elenco = tutti?.filter((c) => contiene(q, [c.ragioneSociale])) ?? [];
+  const elenco = ordinaClienti(tutti?.filter((c) => contiene(q, [c.ragioneSociale])) ?? []);
   const azienda = (c: Cliente) => ({
     to: '/t/$tenantId' as const,
     params: { tenantId: c.tenantId },

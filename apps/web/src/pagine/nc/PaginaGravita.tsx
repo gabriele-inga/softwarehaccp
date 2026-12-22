@@ -229,6 +229,7 @@ export function PaginaGravita() {
       <IntestazionePagina titolo={t('titolo')} />
       <Avviso tono="attenzione">
         <p>{t('avviso')}</p>
+        {contesto.data && !modificabile ? <p className="mt-2">{t('solaLettura')}</p> : null}
       </Avviso>
       {gravita.error ? <AvvisoErrore errore={gravita.error} /> : null}
       {gravita.data && contesto.data ? (

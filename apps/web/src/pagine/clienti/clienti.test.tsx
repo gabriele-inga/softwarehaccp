@@ -67,7 +67,7 @@ function rispondi() {
               ragioneSociale: 'Trattoria',
               sedi: 1,
               punti: 4,
-              puntiDaConfigurare: 0,
+              puntiDaConfigurare: 2,
               ncAperte: 2,
               mancati: 3,
               scadenze: 1,
@@ -103,6 +103,8 @@ describe('i miei clienti', () => {
     expect(within(trattoria).getByText('2 non conformità aperte')).toBeDefined();
     expect(within(trattoria).getByText('3 controlli mancati in 7 giorni')).toBeDefined();
     expect(within(trattoria).getByText('1 scadenza')).toBeDefined();
+    // F-403 (B-08): «da configurare» si aggiunge ai problemi, non li nasconde.
+    expect(within(trattoria).getByText('da configurare')).toBeDefined();
     expect(trattoria.getAttribute('aria-describedby')).toMatch(/^sintesi-/);
     expect(
       within(screen.getByRole('link', { name: 'Apri Bar Centrale' })).getByText('da configurare'),

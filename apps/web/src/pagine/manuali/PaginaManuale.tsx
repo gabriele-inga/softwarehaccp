@@ -244,7 +244,7 @@ export function PaginaManuale() {
       ) : null}
       {m?.puoScrivere && inBozza ? (
         <Avviso tono="attenzione">
-          <p>{t('inBozzaNoNuove')}</p>
+          <p>{m.dettaglio?.approvabile ? t('inBozzaNoNuove') : t('inBozzaNoNuoveAltri')}</p>
         </Avviso>
       ) : null}
 
