@@ -96,10 +96,14 @@ export function analizzaCsvTabella<S extends z.ZodType>(
   const righe = corpo.map((r, k): RigaAnalizzata<z.output<S>> => {
     const celle: Record<string, string> = {};
     for (const c of posizioni) celle[c.campo] = r[c.i] ?? '';
+    // F-405 (GASTRO-07): un a capo dentro la cella del nome (virgolette in Excel) diventa uno
+    // spazio, come in anteprima: il modulo a mano non permette nomi su più righe.
+    const nomeCella = celle[d.campoNome];
+    if (nomeCella !== undefined) celle[d.campoNome] = nomeCella.replace(/\s+/g, ' ').trim();
     const errori: string[] = [];
     const valori = d.prepara ? d.prepara(celle, errori) : celle;
     const esito = d.schema.safeParse(valori);
-    const nome = (celle[d.campoNome] ?? '').replace(/\s+/g, ' ');
+    const nome = celle[d.campoNome] ?? '';
     if (!esito.success) {
       for (const issue of esito.error.issues) {
         // Il campo può stare dentro un oggetto (es. contatti.email): vale il nome più interno.

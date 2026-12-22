@@ -400,6 +400,42 @@ describe('compilazione rapida', () => {
     expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
   });
 
+  it('F-400: numero scritto male, valore impossibile e valore insolito da confermare', async () => {
+    // Come nel collaudo: il punto ha solo il massimo. ESEMPIO – valore dimostrativo
+    rispondi({ ...compilazione, template: 'temperatura', limiti: { temperatura: { max: 4 } } });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const campo = (await screen.findByLabelText('Temperatura')) as HTMLInputElement;
+    // Dalla tastiera fisica il testo resta com'è: «1e3» non diventa 13, si spiega perché.
+    fireEvent.change(campo, { target: { value: '1e3' } });
+    expect(campo.value).toBe('1e3');
+    expect(screen.getByText(/senza «e»/)).toBeDefined();
+    fireEvent.change(campo, { target: { value: '4,25' } });
+    expect(screen.getByText('Al massimo 1 decimale.')).toBeDefined();
+    // «4,» vale 4, non è «Campo obbligatorio».
+    fireEvent.change(campo, { target: { value: '4,' } });
+    expect(screen.getByText('Nei limiti')).toBeDefined();
+    // Sotto lo zero assoluto: impossibile, non si salva.
+    fireEvent.change(campo, { target: { value: '-273,2' } });
+    tasto('Conferma');
+    expect(await screen.findByText(/sotto lo zero assoluto/)).toBeDefined();
+    expect(screen.queryByText('Campo obbligatorio')).toBeNull();
+    expect(inviate).toEqual([]);
+    // −40 °C in un frigo: nei limiti del punto (solo massimo) ma poco plausibile.
+    fireEvent.change(campo, { target: { value: '-40' } });
+    expect(screen.getByText(/Valore poco plausibile per questa misura/)).toBeDefined();
+    expect(screen.queryByText('Nei limiti')).toBeNull();
+    tasto('Conferma');
+    expect(
+      await screen.findByText('Ricontrolla i valori evidenziati e conferma, oppure correggili.'),
+    ).toBeDefined();
+    expect(inviate).toEqual([]);
+    fireEvent.click(screen.getByLabelText('Ho ricontrollato: i valori sono giusti'));
+    tasto('Conferma');
+    await waitFor(() => {
+      expect(inviate).toEqual([expect.objectContaining({ valori: { temperatura: -40 } })]);
+    });
+  });
+
   it('foto (F-034): avviso, caricamento, anteprima, rimozione e invio con la registrazione', async () => {
     rispondi();
     await apriPagina(`/t/${T}/compila/${P1}`);

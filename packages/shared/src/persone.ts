@@ -123,6 +123,8 @@ export const schemaSalvaPermessi = z.object({
  * F-023/F-075: semaforo di sintesi di un'azienda cliente: da configurare, attenzione (NC aperte,
  * controlli mancati negli ultimi 7 giorni, scadenze) o in ordine. Misura il completamento dei
  * controlli configurati, non la conformità.
+ * F-403 (B-08): NC aperte, controlli mancati e scadenze prevalgono su «da configurare»: un'azienda
+ * con problemi da seguire non deve sembrare uguale a una appena creata.
  */
 export const STATI_CLIENTE = ['da_configurare', 'attenzione', 'in_ordine'] as const;
 export type StatoCliente = (typeof STATI_CLIENTE)[number];
@@ -134,10 +136,8 @@ export function statoCliente(s: {
   mancati?: number;
   scadenze?: number;
 }): StatoCliente {
-  if (s.punti === 0 || s.puntiDaConfigurare > 0) return 'da_configurare';
-  return s.ncAperte > 0 || (s.mancati ?? 0) > 0 || (s.scadenze ?? 0) > 0
-    ? 'attenzione'
-    : 'in_ordine';
+  if (s.ncAperte > 0 || (s.mancati ?? 0) > 0 || (s.scadenze ?? 0) > 0) return 'attenzione';
+  return s.punti === 0 || s.puntiDaConfigurare > 0 ? 'da_configurare' : 'in_ordine';
 }
 
 export const schemaCliente = z.object({

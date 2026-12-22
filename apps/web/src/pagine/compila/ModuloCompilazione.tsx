@@ -4,17 +4,21 @@
  */
 import {
   conDurate,
+  controllaPlausibilita,
   dataLocale,
   lottoScaduto,
+  minutiTra,
+  REGEX_DATA_ORA,
   valutaLimiti,
   type CampoModello,
   type Compilazione,
 } from '@haccp/shared';
 import { Avviso, classi, classiControllo, IndicatoreStato, Scheda } from '@haccp/ui';
 import { Delete } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { CampoAllegato } from './CampoAllegato.js';
 import { CampoFoto } from './CampoFoto.js';
 import { SceltaStrumento } from '../strumenti/comune.js';
@@ -25,9 +29,10 @@ import {
   chiaveMotivoFornitore,
   motiviFornitoreMancanti,
   digita,
+  erroriNumeri,
   formattaDurata,
   mancanti,
-  normalizzaTesto,
+  MAX_TESTO_NUMERO,
   partiLimite,
   statoLotto,
   TASTI_CIFRE,
@@ -135,6 +140,7 @@ function CampoNumero({
   testo,
   attivo,
   fuori,
+  insolito,
   limiteTesto,
   onAttiva,
   onTesto,
@@ -143,6 +149,8 @@ function CampoNumero({
   testo: string;
   attivo: boolean;
   fuori: boolean | null;
+  /** F-400: valore poco plausibile (niente «nei limiti» verde finché non lo si controlla). */
+  insolito: boolean;
   limiteTesto: string;
   onAttiva: () => void;
   onTesto: (testo: string) => void;
@@ -160,11 +168,13 @@ function CampoNumero({
           'flex items-center justify-center gap-2 rounded-lg border-2 bg-superficie px-3 py-2',
           fuori === true
             ? 'border-tono-critico-forte bg-tono-critico-sfondo/40'
-            : fuori === false
-              ? 'border-tono-successo bg-tono-successo-sfondo/40'
-              : attivo
-                ? 'border-accento'
-                : 'border-bordo-controllo',
+            : insolito
+              ? 'border-tono-attenzione'
+              : fuori === false
+                ? 'border-tono-successo bg-tono-successo-sfondo/40'
+                : attivo
+                  ? 'border-accento'
+                  : 'border-bordo-controllo',
         )}
       >
         <input
@@ -175,9 +185,10 @@ function CampoNumero({
           autoComplete="off"
           value={testo}
           onFocus={onAttiva}
+          // F-400: il testo resta com'è scritto (niente caratteri scartati in silenzio): se non
+          // è un numero valido il motivo compare sotto il campo.
           onChange={(e) => {
-            const n = normalizzaTesto(e.target.value, campo.decimali ?? 3);
-            if (n !== null) onTesto(n);
+            onTesto(e.target.value.slice(0, MAX_TESTO_NUMERO));
           }}
           className="min-h-tocco w-32 bg-transparent text-center text-4xl font-bold tabular-nums outline-none"
         />
@@ -188,7 +199,7 @@ function CampoNumero({
           <IndicatoreStato stato="critico">
             {limiteTesto ? t('fuoriLimiteDettaglio', { limite: limiteTesto }) : t('fuoriLimite')}
           </IndicatoreStato>
-        ) : fuori === false ? (
+        ) : fuori === false && !insolito ? (
           <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>
         ) : null}
       </div>
@@ -534,6 +545,13 @@ export function ModuloCompilazione({
   const [motivo, setMotivo] = useState('');
   const [strumentoId, setStrumentoId] = useState(iniziali?.strumentoId ?? '');
   const [tentato, setTentato] = useState(false);
+  const numeri = useNumeri();
+  const { t: tn } = useTranslation('numeri');
+  const modulo = useRef<HTMLFormElement>(null);
+  /** F-400 (collaudo B-15): a ogni conferma non riuscita si porta in vista il primo errore. */
+  const [scorri, setScorri] = useState(0);
+  /** Valori insoliti confermati: vale solo per quelli (cambiandone uno si richiede la conferma). */
+  const [confermati, setConfermati] = useState('');
   const strumenti = dati.strumenti ?? [];
   const strumentoObbligatorio = dati.strumentoObbligatorio === true;
 
@@ -545,7 +563,30 @@ export function ModuloCompilazione({
     if (!(c.chiave in calcolati) || !dati.limiti[c.chiave]) return null;
     return fuoriLimite.includes(c.chiave);
   };
-  const daCompilare = mancanti(dati.campi, valori);
+  const nonNumeri = erroriNumeri(campi, stato);
+  // Un numero scritto male non è un campo vuoto: il suo errore è il motivo, non «obbligatorio».
+  const daCompilare = mancanti(dati.campi, valori).filter((k) => !(k in nonNumeri));
+  // F-400 (collaudo B-01, B-02): valori impossibili (bloccano) o insoliti (da confermare).
+  const plausibilita = controllaPlausibilita(campi, calcolati, {
+    oggi: dataLocale(new Date()),
+    template: dati.template,
+  });
+  const impossibili = plausibilita.filter((a) => a.gravita === 'impossibile');
+  const insoliti = plausibilita.filter((a) => a.gravita === 'insolito');
+  const firmaInsoliti = insoliti.map((a) => `${a.campo}:${a.motivo}`).join('|');
+  const confermaInsoliti = confermati === firmaInsoliti;
+  // Con data e ora la fine prima dell'inizio non si salva (il server la rifiuta, F-147).
+  const fineInvalida = campi.flatMap((c) => {
+    if (c.tipo !== 'durata') return [];
+    const [da, a] = [valori[c.da], valori[c.a]];
+    return typeof da === 'string' &&
+      typeof a === 'string' &&
+      REGEX_DATA_ORA.test(da) &&
+      REGEX_DATA_ORA.test(a) &&
+      minutiTra(da, a) === null
+      ? [c.a]
+      : [];
+  });
   const azioneScelta = azione === ALTRO ? altraAzione.trim() : azione;
   const nonConforme = esito === 'non_conforme';
   const campoAttivo = numerici.find((c) => c.chiave === attivo);
@@ -554,13 +595,30 @@ export function ModuloCompilazione({
     setStato((s) => ({ ...s, [chiave]: v }));
   };
 
+  useEffect(() => {
+    if (scorri === 0) return;
+    const primo = modulo.current?.querySelector('[data-errore]');
+    // Al centro dello schermo, non sotto la barra in alto; in jsdom `scrollIntoView` non c'è.
+    if (primo && 'scrollIntoView' in primo) primo.scrollIntoView({ block: 'center' });
+  }, [scorri]);
+
   function invia(e: FormEvent) {
     e.preventDefault();
     setTentato(true);
-    if (daCompilare.length > 0 || (nonConforme && !azioneScelta)) return;
-    if (motiviFornitoreMancanti(campi, stato, dati.fornitori).length > 0) return;
-    if (conMotivo && !motivo.trim()) return;
-    if (strumentoObbligatorio && !strumentoId) return;
+    const bloccato =
+      daCompilare.length > 0 ||
+      Object.keys(nonNumeri).length > 0 ||
+      impossibili.length > 0 ||
+      fineInvalida.length > 0 ||
+      (insoliti.length > 0 && !confermaInsoliti) ||
+      (nonConforme && !azioneScelta) ||
+      motiviFornitoreMancanti(campi, stato, dati.fornitori).length > 0 ||
+      (conMotivo && !motivo.trim()) ||
+      (strumentoObbligatorio && !strumentoId);
+    if (bloccato) {
+      setScorri((n) => n + 1);
+      return;
+    }
     onConferma({
       valori,
       azioneCorrettiva: nonConforme ? azioneScelta : null,
@@ -570,9 +628,11 @@ export function ModuloCompilazione({
   }
 
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-5">
+    <form ref={modulo} noValidate onSubmit={invia} className="flex flex-col gap-5">
       {campi.map((c) => {
         const errore = tentato && daCompilare.includes(c.chiave);
+        const nonNumero = nonNumeri[c.chiave];
+        const avvisiCampo = plausibilita.filter((a) => a.campo === c.chiave);
         const contenuto =
           c.tipo === 'numero' ? (
             <CampoNumero
@@ -580,6 +640,7 @@ export function ModuloCompilazione({
               testo={typeof stato[c.chiave] === 'string' ? (stato[c.chiave] as string) : ''}
               attivo={attivo === c.chiave}
               fuori={fuori(c)}
+              insolito={avvisiCampo.length > 0}
               limiteTesto={partiLimite(c, dati.limiti[c.chiave])
                 .map((p) => t(p.tipo, { valore: p.valore }))
                 .join(' · ')}
@@ -652,8 +713,36 @@ export function ModuloCompilazione({
               />
             ) : null}
             {errore ? (
-              <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
+              <p data-errore className="text-sm font-medium text-tono-critico">
+                {t('obbligatorio')}
+              </p>
             ) : null}
+            {nonNumero && (tentato || c.tipo === 'numero') ? (
+              <p
+                data-errore={tentato ? '' : undefined}
+                role="status"
+                className="text-sm font-medium text-tono-critico"
+              >
+                {numeri.messaggio(nonNumero)}
+              </p>
+            ) : null}
+            {fineInvalida.includes(c.chiave) ? (
+              <p data-errore role="status" className="text-sm font-medium text-tono-critico">
+                {tn('plausibilita.fineDopoInizio')}
+              </p>
+            ) : null}
+            {avvisiCampo.map((a) => (
+              <div
+                key={a.motivo}
+                data-errore={
+                  tentato && (a.gravita === 'impossibile' || !confermaInsoliti) ? '' : undefined
+                }
+              >
+                <Avviso tono={a.gravita === 'impossibile' ? 'critico' : 'attenzione'} role="status">
+                  <p>{numeri.plausibilita(a)}</p>
+                </Avviso>
+              </div>
+            ))}
             {/* Collaudo M-04: scadenza del prodotto già passata ⇒ avviso prima della conferma
                 (l'esito resta quello dei limiti del punto: nessuna regola nuova). */}
             {c.chiave === CHIAVE_SCADENZA_PRODOTTO &&
@@ -715,7 +804,9 @@ export function ModuloCompilazione({
             />
           ) : null}
           {tentato && !azioneScelta ? (
-            <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
+            <p data-errore className="text-sm font-medium text-tono-critico">
+              {t('obbligatorio')}
+            </p>
           ) : null}
           {dati.apreNcAuto ? (
             <Avviso tono="attenzione" className="mt-2">
@@ -741,11 +832,37 @@ export function ModuloCompilazione({
             }}
           />
           {tentato && !motivo.trim() ? (
-            <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
+            <p data-errore className="text-sm font-medium text-tono-critico">
+              {t('obbligatorio')}
+            </p>
           ) : null}
         </Scheda>
       ) : null}
 
+      {insoliti.length > 0 ? (
+        <div data-errore={tentato && !confermaInsoliti ? '' : undefined}>
+          <Avviso tono="attenzione">
+            <p className="font-semibold">{tn('plausibilita.titolo')}</p>
+            <p className="font-normal">{tn('plausibilita.spiegazione')}</p>
+            <label className="mt-2 flex min-h-tocco items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={confermaInsoliti}
+                onChange={(e) => {
+                  setConfermati(e.target.checked ? firmaInsoliti : '');
+                }}
+              />
+              <span>{tn('plausibilita.conferma')}</span>
+            </label>
+            {tentato && !confermaInsoliti ? (
+              <p className="text-sm font-medium text-tono-critico">
+                {tn('plausibilita.confermaObbligatoria')}
+              </p>
+            ) : null}
+          </Avviso>
+        </div>
+      ) : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
       <InviaModulo
         inCorso={inCorso}

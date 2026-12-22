@@ -166,7 +166,7 @@ function blocco(nome: string | null, d: DatiManualePdf): string {
         [
           'SCIA',
           i.scia?.numeroProtocollo
-            ? `Protocollo ${escapa(i.scia.numeroProtocollo)} del ${dataIt(i.scia.dataPresentazione)}${i.scia.comuneSuap ? ` · SUAP di ${escapa(i.scia.comuneSuap)}` : ''}`
+            ? `Protocollo ${escapa(i.scia.numeroProtocollo)} del ${dataIt(i.scia.dataPresentazione)}${i.scia.comuneSuap ? ` · ${suap(i.scia.comuneSuap)}` : ''}`
             : DA_COMPLETARE,
         ],
         ['Attività dichiarate', t(i.scia?.attivitaDichiarate)],
@@ -316,6 +316,15 @@ function blocco(nome: string | null, d: DatiManualePdf): string {
     default:
       return '';
   }
+}
+
+/**
+ * F-403 (B-37): il campo è «Comune o SUAP»: «Milano» → «SUAP di Milano», ma «SUAP del Comune di
+ * Roma» resta com'è (non «SUAP di SUAP del Comune di Roma»).
+ */
+export function suap(comuneOSuap: string): string {
+  const v = comuneOSuap.trim();
+  return /^suap\b/i.test(v) ? escapa(v) : `SUAP di ${escapa(v)}`;
 }
 
 export function pdfManualeAutocontrollo(
