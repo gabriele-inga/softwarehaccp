@@ -10,10 +10,18 @@ import { ErroreCrm } from '../errori.js';
 
 export type Tx = postgres.TransactionSql;
 
-/** Caratteri di controllo e caratteri invisibili che cambiano la direzione del testo. */
-const NON_AMMESSI_IN_RIGA = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+/**
+ * Caratteri di controllo, caratteri invisibili che cambiano la direzione del testo e mezzi
+ * caratteri (`Cs`), che il database cambierebbe in silenzio (L-46).
+ */
+const NON_AMMESSI_IN_RIGA = /[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
 /** In una nota si va a capo; gli altri caratteri di controllo no. */
-const NON_AMMESSI_IN_NOTA = /[^\P{Cc}\n\t]/u;
+const NON_AMMESSI_IN_NOTA = /[^\P{Cc}\n\t]|\p{Cs}/u;
+/**
+ * Almeno un carattere che si vede (L-45): non spazi, segni invisibili o il braille vuoto. Dentro un
+ * testo gli invisibili restano ammessi, perché servono alle emoji composte.
+ */
+const SI_VEDE = /[^\s\p{Z}\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/u;
 
 /** Testo su una riga sola, senza spazi ai bordi. */
 export const riga = (massimo: number) =>
@@ -22,7 +30,7 @@ export const riga = (massimo: number) =>
     .max(massimo * 2)
     .refine((t) => !NON_AMMESSI_IN_RIGA.test(t))
     .transform((t) => t.trim())
-    .pipe(z.string().min(1).max(massimo));
+    .pipe(z.string().min(1).max(massimo).regex(SI_VEDE));
 
 export const testoNota = z
   .string()
@@ -33,6 +41,7 @@ export const testoNota = z
       .string()
       .min(1)
       .max(5000)
+      .regex(SI_VEDE)
       .refine((t) => !NON_AMMESSI_IN_NOTA.test(t)),
   );
 

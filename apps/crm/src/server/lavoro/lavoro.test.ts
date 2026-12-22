@@ -257,6 +257,8 @@ describe('referenti', () => {
       { nome: 'a\nb' },
       { nome: 'a\u202eb' },
       { nome: 'a\u2066b' },
+      { nome: '\u200b' },
+      { nome: 'a\ud800' },
       { nome: 'A', telefono: 'chiamare sera' },
       { nome: 'A', telefono: '--' },
       { nome: 'A', email: 'non-email' },

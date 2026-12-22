@@ -49,6 +49,11 @@ export const INTESTAZIONE_ANTI_CSRF = { nome: 'x-requested-with', valore: 'crm' 
 const MODIFICHE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 /** I corpi del CRM sono piccoli: note e moduli, mai file. */
 const CORPO_MASSIMO = 64 * 1024;
+/**
+ * Quanto può durare l'arrivo di una richiesta, corpo compreso, e ogni quanto si controlla (L-44).
+ * Una lasciata a metà si chiude quindi entro 35 secondi. Il tempo della risposta non conta.
+ */
+export const ARRIVO_RICHIESTA = { massimoMs: 30_000, controlloMs: 5_000 };
 
 export interface OpzioniApp {
   config: ConfigCrm;
@@ -64,6 +69,8 @@ export interface OpzioniApp {
   /** Solo per le prove: cartella delle pagine costruite. */
   cartellaWeb?: string;
   password?: Password;
+  /** Solo per le prove: tempi corti per l'arrivo di una richiesta. */
+  arrivoRichiesta?: typeof ARRIVO_RICHIESTA;
 }
 
 export interface RottaRegistrata {
@@ -84,8 +91,17 @@ declare module 'fastify' {
 
 export function creaApp(o: OpzioniApp): FastifyInstance {
   const { config } = o;
+  const arrivo = o.arrivoRichiesta ?? ARRIVO_RICHIESTA;
   const app = Fastify({
     ...o.fastify,
+    requestTimeout: arrivo.massimoMs,
+    // Tutti e due i limiti: se quello delle intestazioni resta più lungo (60 secondi predefiniti),
+    // Node li scambia e il corpo a metà aspetta lui.
+    http: {
+      requestTimeout: arrivo.massimoMs,
+      headersTimeout: arrivo.massimoMs,
+      connectionsCheckingInterval: arrivo.controlloMs,
+    },
     bodyLimit: CORPO_MASSIMO,
     // L'indirizzo è quello della connessione: nessuna intestazione inoltrata è creduta (S-20).
     trustProxy: false,
