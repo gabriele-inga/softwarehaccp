@@ -16,7 +16,7 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight, FileText, Printer, Timer } from 'lucide-react';
+import { ChevronRight, FileText, Plus, Printer, Timer } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
@@ -77,6 +77,8 @@ export function PaginaRegistroRichiami() {
     void navigate({ search: puliti, replace: true });
   };
   const { sede } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
+  const approva = contesto.data?.permessi.richiami.approvazione ?? false;
   const elenco = useQuery({
     ...queryRichiami(tenantId, sede?.id ?? ''),
     enabled: Boolean(sede),
@@ -109,6 +111,24 @@ export function PaginaRegistroRichiami() {
               conteggio={voci ? t('conteggio', { count: voci.length }) : null}
             />
           ) : undefined
+        }
+        azioni={
+          // F-405 (GASTRO-U4): un richiamo nasce dal lotto, quindi «Nuovo» porta alla sua ricerca.
+          approva ? (
+            <AzioniPagina
+              azioni={[
+                {
+                  id: 'nuovo',
+                  Icona: Plus,
+                  etichetta: t('nuovo'),
+                  spiegazione: t('spiegazioneNuovo'),
+                  collegamento: (
+                    <Link to="/t/$tenantId/tracciabilita/clienti" params={{ tenantId }} />
+                  ),
+                },
+              ]}
+            />
+          ) : null
         }
       />
       <BarraStrumenti

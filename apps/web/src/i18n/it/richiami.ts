@@ -8,6 +8,9 @@ export const testiRichiami = {
     comeAprire:
       'Si apre dalla tracciabilità fino ai clienti: cerca il lotto e usa «Apri nel registro».',
     vaiTracciabilita: 'Cerca il lotto',
+    // F-405: pulsante nella testata del registro.
+    nuovo: 'Nuovo richiamo',
+    spiegazioneNuovo: 'Cerca il lotto coinvolto, poi scegli simulazione, ritiro o richiamo.',
     tipi: {
       simulazione: 'Simulazione di richiamo',
       ritiro: 'Ritiro dal mercato (clienti)',

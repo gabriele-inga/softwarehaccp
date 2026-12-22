@@ -15,6 +15,10 @@ describe('csv: difesa dalla formula injection', () => {
   });
 
   it('numeri negativi e testi normali invariati', () => {
-    expect(riga([-5, -0.5, 'Pasta = buona', 'a-b', null, 0])).toBe('-5;-0.5;Pasta = buona;a-b;;0');
+    expect(riga([-5, -0.5, 'Pasta = buona', 'a-b', null, 0])).toBe('-5;-0,5;Pasta = buona;a-b;;0');
+  });
+
+  it('F-405: numeri con la virgola decimale, testi lasciati come sono', () => {
+    expect(riga([1.2, 10.08, 1234.5, 3, '1.2'])).toBe('1,2;10,08;1234,5;3;1.2');
   });
 });

@@ -144,8 +144,10 @@ export function righeCsvConfronto(c: ConfrontoSedi): {
     v.ncAperte,
     v.ncChiuse,
   ];
-  const p = `${c.dal} – ${c.al}`;
-  const q = `${c.confrontoDal} – ${c.confrontoAl}`;
+  // F-405: date gg/mm/aaaa come nelle altre esportazioni.
+  const it = (giorno: string) => giorno.split('-').reverse().join('/');
+  const p = `${it(c.dal)} – ${it(c.al)}`;
+  const q = `${it(c.confrontoDal)} – ${it(c.confrontoAl)}`;
   return {
     intestazione: [
       'Sede',
