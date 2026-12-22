@@ -89,6 +89,8 @@ export * from './conservazione.js';
 export * from './csv-tabella.js'; // F-279
 export * from './csv-fornitori.js'; // F-280
 export * from './csv-addetti.js'; // F-282
+export * from './numeri.js'; // F-400
+export * from './plausibilita.js'; // F-400
 
 // ── fine corsia A ──
 // ── corsia B ──

@@ -15,6 +15,7 @@ import { queryRicetta } from '../../api/ricette.js';
 // ── fine corsia B ──
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 
 /** Valore di una scelta di ingrediente: `l:<id>` lotto ricevuto, `p:<id>` preparazione. */
@@ -43,6 +44,7 @@ export function NuovaPreparazione({
   const [nome, setNome] = useState('');
   const [scelte, setScelte] = useState<Scelta[]>(['']);
   const [quantita, setQuantita] = useState('');
+  const letta = useNumeri().leggi(quantita, { negativi: false, zero: false, massimo: 1_000_000 });
   // F-270: dopo il primo invio i campi che mancano lo dicono (prima il modulo restava muto).
   const [tentato, setTentato] = useState(false);
   // ── corsia B ── F-315: una riga per ogni ingrediente della composizione; per le materie prime
@@ -86,13 +88,15 @@ export function NuovaPreparazione({
       .filter(Boolean)
       .map((s) => (s.startsWith('l:') ? { lottoId: s.slice(2) } : { preparazioneId: s.slice(2) }));
     if (!nome.trim() || ingredienti.length === 0) return;
+    // F-400: quantità scritta all'italiana; un valore non valido si corregge, non si perde.
+    if (letta.errore) return;
     salva.mutate(
       {
         ricettaId: ricettaId || null,
         nome: nome.trim(),
         preparataIl: new Date().toISOString(),
         ingredienti,
-        quantita: quantita ? Number(quantita.replace(',', '.')) : null,
+        quantita: letta.valore,
       },
       {
         onSuccess: (p) => {
@@ -205,8 +209,9 @@ export function NuovaPreparazione({
         etichetta={t('quantita')}
         inputMode="decimal"
         value={quantita}
+        errori={letta.errore ? [letta.errore] : undefined}
         onChange={(e) => {
-          setQuantita(e.target.value.replace(/[^\d,.]/g, ''));
+          setQuantita(e.target.value);
         }}
       />
     </PannelloModulo>

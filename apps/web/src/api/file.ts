@@ -10,7 +10,7 @@ import {
   type TipoFile,
 } from '@haccp/shared';
 import { queryOptions } from '@tanstack/react-query';
-import { api } from './client.js';
+import { api, erroreDaRisposta } from './client.js';
 import { ErroreApi } from './errori.js';
 
 /**
@@ -61,7 +61,8 @@ export async function caricaFile(
   } catch {
     throw new ErroreApi(0, 'RETE', 'Caricamento non riuscito');
   }
-  if (!risposta.ok) throw new ErroreApi(risposta.status, 'CARICAMENTO', 'Caricamento non riuscito');
+  // F-400 (collaudo B-17): il motivo mandato dal server (es. file non valido), non uno generico.
+  if (!risposta.ok) throw await erroreDaRisposta(risposta);
   return api.post(`/t/${t}/file/${fileId}/conferma`, undefined, schemaFile);
 }
 
