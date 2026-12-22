@@ -275,3 +275,40 @@ describe('crm.registro_verifica: manomissioni', () => {
     });
   });
 });
+
+describe('crm.registro: ricerca dell’avviso non partito', () => {
+  it('usa il suo indice e non scorre il registro, che cresce sempre', async () => {
+    const sessione = '00000000-0000-4000-8000-00000000abcd';
+    const r = await inProva(async (tx) => {
+      await come(tx, 'crm_app');
+      // Righe di altro, prima e dopo: anche con la stessa sessione non devono entrare nell'indice.
+      const altre = () => tx`
+        insert into crm.registro (attore, azione, dettagli)
+        select 'sistema', 'azienda.aperta', ${tx.json({ sessione })} from generate_series(1, 1500)`;
+      await altre();
+      for (const azione of ['accesso.riuscito', 'avviso.fallito']) {
+        await scriviRegistroCrm(tx, { ...voce('sistema', azione), dettagli: { sessione } });
+      }
+      await altre();
+      await comeAdmin(tx);
+      await tx`analyze crm.registro`;
+      // La stessa ricerca di GET /api/sessione, senza il filtro sull'operatore.
+      const cerca = () => tx`
+        select 1 from crm.registro
+        where azione = 'avviso.fallito' and dettagli->>'sessione' = ${sessione}
+          and progressivo > (
+            select progressivo from crm.registro
+            where azione = 'accesso.riuscito' and dettagli->>'sessione' = ${sessione}
+            order by il desc limit 1)
+        limit 1`;
+      const piano = await tx<{ 'QUERY PLAN': string }[]>`explain ${cerca()}`;
+      return {
+        trovate: (await cerca()).length,
+        piano: piano.map((x) => x['QUERY PLAN']).join('\n'),
+      };
+    });
+    expect(r.trovate).toBe(1);
+    expect(r.piano.match(/registro_accesso_sessione_idx/g)).toHaveLength(2);
+    expect(r.piano).not.toContain('Seq Scan');
+  });
+});

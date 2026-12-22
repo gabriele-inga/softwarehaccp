@@ -211,6 +211,11 @@ CREATE INDEX registro_azienda_il_idx ON crm.registro (azienda_id, il DESC);
 --> statement-breakpoint
 CREATE INDEX registro_operatore_il_idx ON crm.registro (operatore_id, il DESC);
 --> statement-breakpoint
+-- «L'avviso di questo accesso è partito?» si chiede a ogni controllo della sessione: senza questo
+-- indice si scorrerebbe tutto il registro. Contiene solo gli accessi e gli avvisi non partiti.
+CREATE INDEX registro_accesso_sessione_idx ON crm.registro ((dettagli->>'sessione'))
+  WHERE azione IN ('accesso.riuscito', 'avviso.fallito');
+--> statement-breakpoint
 CREATE TABLE crm.registro_testa (
   unica boolean PRIMARY KEY DEFAULT true,
   progressivo bigint NOT NULL,
