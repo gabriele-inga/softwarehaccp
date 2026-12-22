@@ -550,7 +550,8 @@ export function ModuloCompilazione({
   const modulo = useRef<HTMLFormElement>(null);
   /** F-400 (collaudo B-15): a ogni conferma non riuscita si porta in vista il primo errore. */
   const [scorri, setScorri] = useState(0);
-  const [confermaInsoliti, setConfermaInsoliti] = useState(false);
+  /** Valori insoliti confermati: vale solo per quelli (cambiandone uno si richiede la conferma). */
+  const [confermati, setConfermati] = useState('');
   const strumenti = dati.strumenti ?? [];
   const strumentoObbligatorio = dati.strumentoObbligatorio === true;
 
@@ -572,6 +573,8 @@ export function ModuloCompilazione({
   });
   const impossibili = plausibilita.filter((a) => a.gravita === 'impossibile');
   const insoliti = plausibilita.filter((a) => a.gravita === 'insolito');
+  const firmaInsoliti = insoliti.map((a) => `${a.campo}:${a.motivo}`).join('|');
+  const confermaInsoliti = confermati === firmaInsoliti;
   // Con data e ora la fine prima dell'inizio non si salva (il server la rifiuta, F-147).
   const fineInvalida = campi.flatMap((c) => {
     if (c.tipo !== 'durata') return [];
@@ -729,7 +732,12 @@ export function ModuloCompilazione({
               </p>
             ) : null}
             {avvisiCampo.map((a) => (
-              <div key={a.motivo} data-errore={tentato ? '' : undefined}>
+              <div
+                key={a.motivo}
+                data-errore={
+                  tentato && (a.gravita === 'impossibile' || !confermaInsoliti) ? '' : undefined
+                }
+              >
                 <Avviso tono={a.gravita === 'impossibile' ? 'critico' : 'attenzione'} role="status">
                   <p>{numeri.plausibilita(a)}</p>
                 </Avviso>
@@ -842,7 +850,7 @@ export function ModuloCompilazione({
                 className="size-5"
                 checked={confermaInsoliti}
                 onChange={(e) => {
-                  setConfermaInsoliti(e.target.checked);
+                  setConfermati(e.target.checked ? firmaInsoliti : '');
                 }}
               />
               <span>{tn('plausibilita.conferma')}</span>
