@@ -28,12 +28,15 @@ function Esito({
   esito,
   onNuova,
   sedeRicevimento,
+  scadenzaRicevuta,
 }: {
   tenantId: string;
   esito: EsitoRegistrazione;
   onNuova: () => void;
   /** F-139: sede del ricevimento merci, per registrare i lotti della consegna. */
   sedeRicevimento: string | null;
+  /** F-400 (collaudo B-02): scadenza scritta nel ricevimento, proposta per i lotti. */
+  scadenzaRicevuta: string | null;
 }) {
   const { t } = useTranslation('compila');
   const fuori = esito.esito === 'non_conforme';
@@ -67,6 +70,7 @@ function Esito({
             tenantId={tenantId}
             sedeId={sedeRicevimento}
             registrazioneId={esito.id}
+            scadenza={scadenzaRicevuta}
           />
           <DdtRicevimento tenantId={tenantId} sedeId={sedeRicevimento} registrazioneId={esito.id} />
         </>
@@ -294,7 +298,7 @@ function Modulo({
   tenantId: string;
   dati: Compilazione;
   finestra: { inizio: string; fine: string } | null;
-  onSalvata: (e: EsitoRegistrazione | InCoda) => void;
+  onSalvata: (e: EsitoRegistrazione | InCoda, valori: Record<string, unknown>) => void;
 }) {
   const registra = useRegistra(tenantId, dati.sedeId, dati.nome);
   // Stesso id per i nuovi tentativi dopo un errore di rete: l'api non crea doppioni.
@@ -341,7 +345,11 @@ function Modulo({
               ...(motivoRitardo ? { motivoRitardo } : {}),
               ...(strumentoId ? { strumentoId } : {}),
             },
-            { onSuccess: onSalvata },
+            {
+              onSuccess: (e) => {
+                onSalvata(e, valori);
+              },
+            },
           );
         }}
       />
@@ -365,6 +373,7 @@ export function PaginaCompila() {
     enabled: sede !== undefined,
   });
   const [salvata, setSalvata] = useState<EsitoRegistrazione | InCoda | null>(null);
+  const [scadenzaRicevuta, setScadenzaRicevuta] = useState<string | null>(null);
   const [giro, setGiro] = useState(0);
   const d = dati.data;
 
@@ -407,6 +416,7 @@ export function PaginaCompila() {
             tenantId={tenantId}
             esito={salvata}
             sedeRicevimento={d.template === 'ricevimento' ? d.sedeId : null}
+            scadenzaRicevuta={scadenzaRicevuta}
             onNuova={() => {
               setSalvata(null);
               setGiro((g) => g + 1);
@@ -435,7 +445,11 @@ export function PaginaCompila() {
               tenantId={tenantId}
               dati={d}
               finestra={giro === 0 ? finestra : null}
-              onSalvata={setSalvata}
+              onSalvata={(e, valori) => {
+                const scadenza = valori['scadenza_prodotto'];
+                setScadenzaRicevuta(typeof scadenza === 'string' ? scadenza : null);
+                setSalvata(e);
+              }}
             />
           </>
         )

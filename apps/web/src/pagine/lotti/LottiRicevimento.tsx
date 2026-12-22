@@ -1,5 +1,6 @@
 import {
   dataLocale,
+  dataLontana,
   lottoScaduto,
   scadenzaProposta,
   type Lotto,
@@ -12,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { queryMateriePrime, useLotti } from '../../api/lotti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 interface RigaModulo {
@@ -28,6 +30,8 @@ interface RigaModulo {
   /** F-241: giorni di durata da cui è stata proposta la scadenza (finché non la si modifica). */
   proposta: number | null;
 }
+const erroriCampo = (errore: string | undefined) => (errore ? [errore] : undefined);
+
 const vuota = (chiave: number): RigaModulo => ({
   chiave,
   materiaPrimaId: '',
@@ -42,6 +46,9 @@ const vuota = (chiave: number): RigaModulo => ({
 });
 
 const classeSelect = classiControllo();
+/** F-400: quantità (> 0) e costo (≥ 0) con i limiti tecnici dello schema delle righe. */
+const OPZIONI_QUANTITA = { negativi: false, zero: false, decimali: 3, massimo: 1_000_000 };
+const OPZIONI_COSTO = { negativi: false, decimali: 4, massimo: 1_000_000 };
 
 /**
  * F-139: righe della consegna dopo una registrazione di ricevimento merci: materia prima, lotto,
@@ -51,16 +58,23 @@ export function LottiRicevimento({
   tenantId,
   sedeId,
   registrazioneId,
+  scadenza = null,
 }: {
   tenantId: string;
   sedeId: string;
   registrazioneId: string;
+  /** F-400 (collaudo B-02): scadenza scritta nel ricevimento, di partenza per la prima riga. */
+  scadenza?: string | null;
 }) {
   const { t } = useTranslation('lotti');
   const materie = useQuery(queryMateriePrime(tenantId));
   const op = useLotti(tenantId, sedeId);
-  const [righe, setRighe] = useState<RigaModulo[]>([vuota(0)]);
+  const [righe, setRighe] = useState<RigaModulo[]>(() => [
+    { ...vuota(0), scadenza: scadenza ?? '' },
+  ]);
   const [salvati, setSalvati] = useState<Lotto[] | null>(null);
+  const numeri = useNumeri();
+  const oggi = dataLocale(new Date());
   const cambia = (chiave: number, campi: Partial<RigaModulo>) => {
     setRighe((r) => r.map((x) => (x.chiave === chiave ? { ...x, ...campi } : x)));
   };
@@ -85,19 +99,28 @@ export function LottiRicevimento({
   }
   function invia(e: FormEvent) {
     e.preventDefault();
+    // F-400 (collaudo B-03, B-18): un numero non valido si corregge, non si salva cambiato.
+    const conErrori = righe.some(
+      (r) =>
+        numeri.leggi(r.quantita, OPZIONI_QUANTITA).errore ??
+        numeri.leggi(r.costo, OPZIONI_COSTO).errore,
+    );
+    if (conErrori) return;
     const pronte: RigaLotto[] = righe
       .filter((r) => r.materiaPrimaId && r.codice.trim())
-      .map((r) => ({
-        materiaPrimaId: r.materiaPrimaId,
-        codice: r.codice.trim(),
-        codiceInterno: r.codiceInterno.trim() || null,
-        scadenza: r.scadenza || null,
-        tipoScadenza: r.tmc ? 'tmc' : 'scadenza',
-        quantita: r.quantita ? Number(r.quantita.replace(',', '.')) : null,
-        ...(r.costo
-          ? { costo: { costoUnitario: Number(r.costo.replace(',', '.')), unita: r.unitaCosto } }
-          : {}),
-      }));
+      .map((r) => {
+        const quantita = numeri.leggi(r.quantita, OPZIONI_QUANTITA).valore;
+        const costo = numeri.leggi(r.costo, OPZIONI_COSTO).valore;
+        return {
+          materiaPrimaId: r.materiaPrimaId,
+          codice: r.codice.trim(),
+          codiceInterno: r.codiceInterno.trim() || null,
+          scadenza: r.scadenza || null,
+          tipoScadenza: r.tmc ? 'tmc' : 'scadenza',
+          quantita,
+          ...(costo !== null ? { costo: { costoUnitario: costo, unita: r.unitaCosto } } : {}),
+        };
+      });
     if (pronte.length === 0) return;
     op.aggiungi.mutate(
       { registrazioneId, righe: pronte },
@@ -189,9 +212,15 @@ export function LottiRicevimento({
             </p>
           ) : null}
           {/* Collaudo M-04: data già passata ⇒ avviso prima del salvataggio (non bloccante). */}
-          {lottoScaduto(r.scadenza || null, dataLocale(new Date())) ? (
+          {lottoScaduto(r.scadenza || null, oggi) ? (
             <Avviso tono="critico" role="status">
               <p>{t(r.tmc ? 'tmcPassato' : 'scadenzaPassata')}</p>
+            </Avviso>
+          ) : null}
+          {/* F-400 (collaudo B-02): scadenza molto lontana (es. 1990 o 2076): da ricontrollare. */}
+          {r.scadenza && dataLontana(r.scadenza, oggi) ? (
+            <Avviso tono="attenzione" role="status">
+              <p>{numeri.dataLontana}</p>
             </Avviso>
           ) : null}
           <label className="flex min-h-tocco items-center gap-3">
@@ -209,8 +238,9 @@ export function LottiRicevimento({
             etichetta={t('quantita')}
             inputMode="decimal"
             value={r.quantita}
+            errori={erroriCampo(numeri.leggi(r.quantita, OPZIONI_QUANTITA).errore)}
             onChange={(e) => {
-              cambia(r.chiave, { quantita: e.target.value.replace(/[^\d,.]/g, '') });
+              cambia(r.chiave, { quantita: e.target.value });
             }}
           />
           <div className="grid grid-cols-2 gap-3">
@@ -219,8 +249,9 @@ export function LottiRicevimento({
               aiuto={t('aiutoCosto')}
               inputMode="decimal"
               value={r.costo}
+              errori={erroriCampo(numeri.leggi(r.costo, OPZIONI_COSTO).errore)}
               onChange={(e) => {
-                cambia(r.chiave, { costo: e.target.value.replace(/[^\d,.]/g, '') });
+                cambia(r.chiave, { costo: e.target.value });
               }}
             />
             <label className="flex flex-col gap-1">

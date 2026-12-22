@@ -272,6 +272,53 @@ describe('punti di controllo', () => {
     expect(inviato).toMatchObject({ nome: 'Frigo 1' });
     expect(inviato).not.toHaveProperty('limiti');
     expect(inviato).not.toHaveProperty('frequenza');
+    expect(inviato).not.toHaveProperty('valoriEsempio');
+    // F-403 (B-09): con valori di esempio niente «Configurato».
+    expect(screen.queryByText('Configurato')).toBeNull();
+  });
+
+  it('F-403: «Confermo questi valori» toglie il segno di esempio senza cambiarli', async () => {
+    let attuale = punto(P1, 'Frigo', {
+      limiti: { temperatura: { max: 4 } },
+      frequenza: { tipo: 'a_evento' },
+      configurato: true,
+      valoriEsempio: true,
+    });
+    rispondi({
+      [`GET /sedi/${S}/punti-controllo/${P1}`]: () => json(attuale),
+      [`GET /sedi/${S}/punti-controllo`]: () => json({ punti: [attuale] }),
+      [`PATCH /sedi/${S}/punti-controllo/${P1}`]: (init) => {
+        attuale = { ...attuale, ...(JSON.parse(String(init?.body)) as object) };
+        return json(attuale);
+      },
+    });
+    await apriPagina(`/t/${T}/impostazioni/punti-controllo/${S}/${P1}`);
+    expect(await screen.findByText('Questi sono valori di ESEMPIO')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Confermo questi valori' }));
+    expect(
+      await screen.findByText('Valori confermati: non sono più segnati come esempio.'),
+    ).toBeDefined();
+    const [inviato] = corpi('PATCH', P1);
+    expect(inviato).toMatchObject({ valoriEsempio: false });
+    expect(inviato).not.toHaveProperty('limiti');
+    await waitFor(() => {
+      expect(screen.getByText('Configurato')).toBeDefined();
+    });
+    expect(screen.queryByRole('button', { name: 'Confermo questi valori' })).toBeNull();
+  });
+
+  it('F-403: un punto senza nessun limite non risulta «Configurato»', async () => {
+    const attuale = punto(P1, 'Abbattitore', {
+      frequenza: { tipo: 'a_evento' },
+      configurato: true,
+    });
+    rispondi({
+      [`GET /sedi/${S}/punti-controllo/${P1}`]: () => json(attuale),
+      [`GET /sedi/${S}/punti-controllo`]: () => json({ punti: [attuale] }),
+    });
+    await apriPagina(`/t/${T}/impostazioni/punti-controllo/${S}/${P1}`);
+    expect(await screen.findByText('Nessun limite impostato')).toBeDefined();
+    expect(screen.queryByText('Configurato')).toBeNull();
   });
 
   it('Dipendente: nessuna voce “Punti di controllo” in Altro', async () => {
