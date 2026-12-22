@@ -96,6 +96,7 @@ const nc = (extra: object = {}) => ({
   verificataDa: null,
   verificataIl: null,
   firmaChiusuraId: null as string | null,
+  aggiornataIl: '2026-01-15T07:05:00.000Z',
   permessi: {
     modifica: true,
     transizioni: ['in_trattamento', 'annullata'],
@@ -105,7 +106,7 @@ const nc = (extra: object = {}) => ({
 });
 
 let corpi: { k: string; corpo: unknown }[] = [];
-let corrente: ReturnType<typeof nc>;
+let corrente: Omit<ReturnType<typeof nc>, 'causa'> & { causa: string | null };
 let eventi: object[] = [];
 function rispondi(livello = 'gestione') {
   const ctx = {
@@ -260,6 +261,7 @@ describe('non conformità', () => {
     expect(corpi[0]).toEqual({
       k: `POST /sedi/${S}/nc`,
       corpo: {
+        id: expect.any(String) as string,
         titolo: 'Frigo aperto',
         descrizione: null,
         azioneImmediata: 'Chiuso lo sportello',
@@ -329,7 +331,8 @@ describe('non conformità', () => {
     fireEvent.change(screen.getByLabelText('Causa'), { target: { value: 'Guarnizione usurata' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText('Modifiche salvate.')).toBeDefined();
-    expect(corpi.at(-1)?.corpo).toMatchObject({ causa: 'Guarnizione usurata', gravitaId: G1 });
+    // F-401: solo il campo cambiato, con il valore letto (per riconoscere le modifiche altrui).
+    expect(corpi.at(-1)?.corpo).toEqual({ causa: 'Guarnizione usurata', prima: { causa: null } });
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -464,5 +467,86 @@ describe('non conformità', () => {
       nota: null,
     });
     expect(await screen.findByText(/contenuto invariato dalla firma/)).toBeDefined();
+  });
+});
+
+describe('invii ripetuti, bozze e due schede (F-401)', () => {
+  it('tre tocchi rapidi aprono una sola NC con l’id deciso qui; la bozza torna dopo la ricarica', async () => {
+    rispondi('scrittura');
+    await apriPagina(`/t/${T}/nc/nuova`);
+    fireEvent.change(await screen.findByLabelText('Titolo'), {
+      target: { value: 'Frigo aperto' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrizione'), { target: { value: 'Di notte' } });
+    // Ricarica a metà: il modulo riparte con quello che era scritto (stesso id).
+    cleanup();
+    await apriPagina(`/t/${T}/nc/nuova`);
+    expect(await screen.findByText(/Abbiamo ripreso quello che avevi scritto/)).toBeDefined();
+    expect((screen.getByLabelText('Titolo') as HTMLInputElement).value).toBe('Frigo aperto');
+    expect((screen.getByLabelText('Descrizione') as HTMLTextAreaElement).value).toBe('Di notte');
+
+    const apri = screen.getByRole('button', { name: 'Apri la non conformità' });
+    fireEvent.click(apri);
+    fireEvent.click(apri);
+    fireEvent.click(apri);
+    expect(await screen.findByRole('heading', { level: 1, name: 'NC-2026-0001' })).toBeDefined();
+    const aperture = corpi.filter((c) => c.k === `POST /sedi/${S}/nc`);
+    expect(aperture).toHaveLength(1);
+    expect(aperture[0]?.corpo).toMatchObject({ id: expect.any(String) as string });
+    // Salvata: la bozza non c'è più.
+    cleanup();
+    await apriPagina(`/t/${T}/nc/nuova`);
+    expect((await screen.findByLabelText<HTMLInputElement>('Titolo')).value).toBe('');
+    expect(screen.queryByText(/Abbiamo ripreso/)).toBeNull();
+  });
+
+  it('commento con doppio clic: un solo invio, con la chiave', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/nc/${N1}`);
+    const sezione = await screen.findByRole('region', { name: 'Commenti e allegati' });
+    fireEvent.change(within(sezione).getByLabelText('Commento'), { target: { value: 'Visto' } });
+    const aggiungi = within(sezione).getByRole('button', { name: 'Aggiungi il commento' });
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
+    await waitFor(() => {
+      expect(corpi.filter((c) => c.k === `POST /nc/${N1}/commenti`)).toEqual([
+        {
+          k: `POST /nc/${N1}/commenti`,
+          corpo: { testo: 'Visto', chiave: expect.any(String) as string },
+        },
+      ]);
+    });
+  });
+
+  it('modificata in un’altra scheda: avviso chiaro, niente «Modifiche salvate», si ricarica a richiesta', async () => {
+    rispondi();
+    const base = fetchFinto.getMockImplementation();
+    fetchFinto.mockImplementation((url, init) =>
+      init?.method === 'PATCH'
+        ? Promise.resolve(
+            json(
+              {
+                errore: {
+                  codice: 'MODIFICATA_NEL_FRATTEMPO',
+                  messaggio: 'La non conformità è stata modificata nel frattempo',
+                },
+              },
+              409,
+            ),
+          )
+        : (base?.(url, init) ?? Promise.reject(new Error('mock'))),
+    );
+    await apriPagina(`/t/${T}/nc/${N1}`);
+    fireEvent.change(await screen.findByLabelText('Causa'), { target: { value: 'Usura' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    expect(await screen.findByText(/sono stati modificati nel frattempo/)).toBeDefined();
+    expect(screen.queryByText('Modifiche salvate.')).toBeNull();
+    // I dati dell'altra scheda arrivano solo quando lo si chiede.
+    corrente = { ...corrente, causa: 'Guarnizione', aggiornataIl: '2026-01-15T09:00:00.000Z' };
+    fireEvent.click(screen.getByRole('button', { name: 'Carica i dati aggiornati' }));
+    await waitFor(() => {
+      expect((screen.getByLabelText('Causa') as HTMLTextAreaElement).value).toBe('Guarnizione');
+    });
+    expect(screen.queryByText(/sono stati modificati nel frattempo/)).toBeNull();
   });
 });

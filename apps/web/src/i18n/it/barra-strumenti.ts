@@ -24,5 +24,13 @@ export const testiBarraStrumenti = {
       resta: 'Continua a compilare',
       esci: 'Chiudi senza salvare',
     },
+    // F-401 (collaudo B-16): «Indietro», un collegamento o la ricarica a metà di un modulo.
+    uscitaPagina: {
+      conferma: 'Uscire senza salvare?',
+      spiegazione:
+        'Quello che hai scritto in questo modulo non è ancora stato salvato e andrà perso.',
+      resta: 'Continua a compilare',
+      esci: 'Esci senza salvare',
+    },
   },
 } as const;

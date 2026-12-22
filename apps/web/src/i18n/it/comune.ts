@@ -213,6 +213,11 @@ export const testiComune = {
     registrataIl: 'Registrata il {{quando}}',
     inAttesaVoce: 'In attesa di invio',
     rifiutata: 'Non accettata: {{messaggio}}',
+    // F-401 (collaudo DISTR-T1): al posto dei messaggi tecnici dell'api, che cosa fare.
+    rifiutataNonTrovata:
+      'Non accettata: il punto di controllo non esiste più o non è accessibile. Chiedi al responsabile HACCP oppure elimina la registrazione.',
+    rifiutataPermesso:
+      'Non accettata: non hai più il permesso di registrare in questa sede. Chiedi al responsabile HACCP oppure elimina la registrazione.',
     riprova: 'Riprova',
     elimina: 'Elimina',
     confermaElimina:

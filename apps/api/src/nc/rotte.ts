@@ -7,11 +7,14 @@ import {
   accodaNotifica,
   aggiungiEventoNc,
   audit,
+  bloccaChiave,
+  eventoNcGiaPresente,
   elencoNc,
   eventiNc,
   leggiFile,
   leggiFirma,
   leggiNc,
+  leggiNcPerModifica,
   leggiPunto,
   leggiSede,
   membriAttivi,
@@ -56,8 +59,22 @@ import { contenutoFirmabile, hashCanonico } from '../firme/servizio.js';
 import { apriNc, controllaGravita, ncPubbliche, permessiNc } from './servizio.js';
 
 const parametriNc = z.object({ tenantId: z.uuid(), ncId: z.uuid() });
-const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
+const errori = {
+  400: schemaErrore,
+  403: schemaErrore,
+  404: schemaErrore,
+  409: schemaErrore,
+  422: schemaErrore,
+};
 const nonTrovata = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+const idUsato = () =>
+  new ErroreApi(409, 'ID_GIA_USATO', 'Identificativo già usato per un’altra non conformità');
+const modificataNelFrattempo = () =>
+  new ErroreApi(
+    409,
+    'MODIFICATA_NEL_FRATTEMPO',
+    'La non conformità è stata modificata nel frattempo: ricarica la pagina.',
+  );
 const negato = () =>
   new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');
 
@@ -68,9 +85,18 @@ async function controllaPunto(tx: Tx, puntoId: string | null | undefined, sedeId
     throw new ErroreApi(422, 'PUNTO_NON_VALIDO', 'Il punto di controllo non è della sede');
 }
 
-/** NC visibile (RLS) e leggibile da chi chiede, altrimenti 404/403. */
-async function ncLeggibile(tx: Tx, ctx: ContestoRichiesta, id: string): Promise<RigaNc> {
-  const nc = await leggiNc(tx, id);
+/**
+ * NC visibile (RLS) e leggibile da chi chiede, altrimenti 404/403. Con `perModifica` la riga resta
+ * bloccata fino alla fine della transazione (F-401): due invii contemporanei sulla stessa NC
+ * passano uno alla volta e il secondo vede lo stato lasciato dal primo.
+ */
+async function ncLeggibile(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  id: string,
+  perModifica = false,
+): Promise<RigaNc> {
+  const nc = perModifica ? await leggiNcPerModifica(tx, id) : await leggiNc(tx, id);
   if (!nc) throw nonTrovata();
   richiedi(ctx, 'nc', 'lettura', nc.sedeId);
   return nc;
@@ -203,9 +229,19 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
       }
       const nc = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovata();
+        // F-401: stesso id = stesso invio ripetuto ⇒ la NC già creata, non un doppione.
+        if (b.id) {
+          await bloccaChiave(tx, `nc:${b.id}`);
+          const esistente = await leggiNc(tx, b.id);
+          if (esistente) {
+            if (esistente.sedeId !== sedeId || esistente.rilevataDa !== ctx.userId) throw idUsato();
+            return pubblica(tx, ctx, esistente);
+          }
+        }
         await controllaGravita(tx, b.gravitaId);
         await controllaPunto(tx, b.puntoId, sedeId);
         const nuova = await apriNc(tx, ctx, {
+          ...(b.id ? { id: b.id } : {}),
           sedeId,
           origine: 'manuale',
           titolo: b.titolo,
@@ -215,7 +251,8 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
           puntoId: b.puntoId ?? null,
           rilevataIl,
         });
-        if (!nuova) throw new Error('NC manuale non inserita');
+        // Id già usato in un'altra sede (non visibile): mai un doppione né un 500.
+        if (!nuova) throw idUsato();
         return pubblica(tx, ctx, nuova);
       });
       return reply.code(201).send(nc);
@@ -250,11 +287,18 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
     },
     async (req) => {
       const ctx = contesto(req);
-      const b = req.body;
+      const { prima: letti, ...b } = req.body;
       return withTenant(db, contestoDb(ctx), async (tx) => {
-        const prima = await ncLeggibile(tx, ctx, req.params.ncId);
+        const prima = await ncLeggibile(tx, ctx, req.params.ncId, true);
         const p = permessiNc(ctx, prima);
         if (!p.modifica) throw negato();
+        // F-401: un campo che si vuole cambiare è stato cambiato da altri dopo che chi salva l'ha
+        // letto (altra scheda, altra persona): si avvisa invece di sovrascrivere.
+        const cambiatoDaAltri = Object.entries(letti ?? {}).some(
+          ([k, v]) =>
+            JSON.stringify(v ?? null) !== JSON.stringify(prima[k as keyof RigaNc] ?? null),
+        );
+        if (cambiatoDaAltri) throw modificataNelFrattempo();
         // Chi ha solo rilevato la NC completa la descrizione e l'azione immediata.
         const campiRilevatore = ['titolo', 'descrizione', 'azioneImmediata'];
         const cambiati = Object.keys(b).filter(
@@ -345,8 +389,10 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
       const ctx = contesto(req);
       const { a, nota, firmaId } = req.body;
       return withTenant(db, contestoDb(ctx), async (tx) => {
-        const prima = await ncLeggibile(tx, ctx, req.params.ncId);
+        const prima = await ncLeggibile(tx, ctx, req.params.ncId, true);
         const da = prima.stato as StatoNc;
+        // F-401: già nello stato chiesto (doppio tocco, altra scheda): nessun passaggio in più.
+        if (da === a) return pubblica(tx, ctx, prima);
         if (!transizioneValida(da, a)) {
           throw new ErroreApi(422, 'TRANSIZIONE_NON_VALIDA', `Da “${da}” non si passa a “${a}”`);
         }
@@ -406,11 +452,18 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
       const ctx = contesto(req);
       const { esito, nota } = req.body;
       return withTenant(db, contestoDb(ctx), async (tx) => {
-        const prima = await ncLeggibile(tx, ctx, req.params.ncId);
+        const prima = await ncLeggibile(tx, ctx, req.params.ncId, true);
         if (prima.stato !== 'in_verifica') {
           throw new ErroreApi(422, 'TRANSIZIONE_NON_VALIDA', 'La non conformità non è in verifica');
         }
         if (!permessiNc(ctx, prima).verifica) throw negato();
+        // F-401: la stessa verifica efficace inviata due volte si registra una volta.
+        if (
+          esito === 'efficace' &&
+          prima.esitoVerifica === esito &&
+          prima.verificataDa === ctx.userId
+        )
+          return pubblica(tx, ctx, prima);
         const verificata = await modificaNc(tx, prima.id, {
           esitoVerifica: esito,
           verificataDa: ctx.userId,
@@ -468,7 +521,7 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
     });
   };
   const ncAperta = async (tx: Tx, ctx: ContestoRichiesta, id: string) => {
-    const nc = await ncLeggibile(tx, ctx, id);
+    const nc = await ncLeggibile(tx, ctx, id, true);
     richiedi(ctx, 'nc', 'scrittura', nc.sedeId);
     if (ncFinale(nc.stato as StatoNc)) {
       throw new ErroreApi(422, 'NC_CHIUSA', 'La non conformità è chiusa o annullata');
@@ -492,7 +545,10 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
       const ctx = contesto(req);
       await withTenant(db, contestoDb(ctx), async (tx) => {
         const nc = await ncAperta(tx, ctx, req.params.ncId);
-        await nuovoEvento(tx, ctx, nc, 'commento', { testo: req.body.testo });
+        const { testo, chiave } = req.body;
+        // F-401: lo stesso commento (stessa chiave) inviato di nuovo non si ripete.
+        if (chiave && (await eventoNcGiaPresente(tx, nc.id, 'commento', 'chiave', chiave))) return;
+        await nuovoEvento(tx, ctx, nc, 'commento', { testo, ...(chiave ? { chiave } : {}) });
       });
       return dettaglio(ctx, req.params.ncId);
     },
@@ -518,6 +574,7 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
         if (f?.stato !== 'caricato' || f.funzionalita !== 'nc' || f.sedeId !== nc.sedeId) {
           throw new ErroreApi(422, 'FILE_NON_VALIDO', 'File non caricato o di un’altra sede');
         }
+        if (await eventoNcGiaPresente(tx, nc.id, 'allegato', 'fileId', f.id)) return;
         await nuovoEvento(tx, ctx, nc, 'allegato', {
           fileId: f.id,
           nome: f.nomeOriginale,

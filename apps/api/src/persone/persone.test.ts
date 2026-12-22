@@ -239,3 +239,32 @@ describe('auditor (F-024)', () => {
     expect(voci.map((v) => v.dopo.ruolo)).toEqual(['auditor']);
   });
 });
+
+describe('inviti ripetuti (F-401)', () => {
+  it('tocchi ripetuti: un solo invito in attesa e una sola email, anche senza id', async () => {
+    const { t, s1, amministratore } = await azienda();
+    const corpo = (extra: object = {}) => ({
+      email: `rip-${randomUUID().slice(0, 8)}@esempio.test`,
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      sedi: [s1],
+      ...extra,
+    });
+    const conId = corpo({ id: randomUUID() });
+    const risposte = await Promise.all(
+      [1, 2, 3].map(() => chiama('POST', `${t}/inviti`, amministratore, conId)),
+    );
+    expect(risposte.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    const id = conId.id as string;
+    expect(email.filter((j) => j.destinatario.invitoId === id)).toHaveLength(1);
+    // Senza id: gli inviti contemporanei si sostituiscono, uno solo resta in attesa.
+    const senzaId = corpo();
+    await Promise.all([1, 2, 3].map(() => chiama('POST', `${t}/inviti`, amministratore, senzaId)));
+    for (const indirizzo of [conId.email, senzaId.email]) {
+      const [n] = await admin<{ n: number }[]>`
+        select count(*)::int as n from invito
+        where email = ${indirizzo} and accettato_il is null and revocato_il is null`;
+      expect(n?.n).toBe(1);
+    }
+  });
+});

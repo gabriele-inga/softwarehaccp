@@ -85,7 +85,11 @@ function Voce({ v, onRiprova }: { v: VoceCoda; onRiprova: () => void }) {
       {v.errore ? (
         <>
           <span className="text-tono-critico">
-            {t('rifiutata', { messaggio: v.errore.messaggio })}
+            {v.errore.codice === 'NON_TROVATO'
+              ? t('rifiutataNonTrovata')
+              : v.errore.codice === 'PERMESSO_NEGATO'
+                ? t('rifiutataPermesso')
+                : t('rifiutata', { messaggio: v.errore.messaggio })}
           </span>
           <span className="flex flex-wrap gap-2">
             <Pulsante type="button" variante="secondario" onClick={onRiprova}>

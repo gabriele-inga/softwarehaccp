@@ -323,6 +323,7 @@ describe('documenti', () => {
       await screen.findByRole('heading', { level: 1, name: 'Contratto disinfestazione' }),
     ).toBeDefined();
     expect(corpi.find((c) => c.k === 'POST /documenti')?.corpo).toEqual({
+      id: expect.any(String) as string,
       titolo: 'Contratto disinfestazione',
       categoriaId: C1,
       sedeId: null,
@@ -416,6 +417,7 @@ describe('documenti', () => {
     fireEvent.click(within(sezione).getByRole('button', { name: 'Salva la nuova versione' }));
     expect(await screen.findByText('Nuova versione salvata.')).toBeDefined();
     expect(corpi.find((c) => c.k === `POST /documenti/${D1}/versioni`)?.corpo).toEqual({
+      id: expect.any(String) as string,
       note: 'Rinnovo annuale',
       scadenza: '2027-10-10',
       fileId: F1,

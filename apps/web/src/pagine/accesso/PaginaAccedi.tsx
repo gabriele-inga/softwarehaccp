@@ -7,12 +7,13 @@ import {
   type DatiLogin,
   type RispostaLogin,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Avviso, Pulsante } from '@haccp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PERCORSO_ACCESSO } from '../../accesso.js';
+import { dimenticaSessioneScaduta, leggiSessioneScaduta, PERCORSO_ACCESSO } from '../../accesso.js';
+import { ciSonoBozze } from '../../api/bozza-locale.js';
 import { api } from '../../api/client.js';
 import { ErroreApi } from '../../api/errori.js';
 import { chiaviQuery } from '../../api/query.js';
@@ -39,6 +40,12 @@ export function PaginaAccedi() {
   const [campi, setCampi] = useState<ErroriCampi>({});
   // F-236: password corretta, serve il codice inviato per email.
   const [serveCodice, setServeCodice] = useState(false);
+  // F-401: arrivati qui perché la sessione è scaduta (e con che cosa tenuto da parte).
+  const [scaduta] = useState(() => {
+    const s = leggiSessioneScaduta();
+    return s ? { datiTenuti: s.datiTenuti || ciSonoBozze() } : null;
+  });
+  useEffect(dimenticaSessioneScaduta, []);
 
   async function entrato(esito: RispostaLogin) {
     if (esito.esito === 'codice_richiesto') {
@@ -171,6 +178,14 @@ export function PaginaAccedi() {
 
   return (
     <RiquadroAccesso key="password" titolo={t('titolo')} introduzione={t('introduzione')}>
+      {scaduta ? (
+        <Avviso tono="attenzione" role="status">
+          <div className="flex flex-col gap-1">
+            <p>{t('sessioneScaduta')}</p>
+            {scaduta.datiTenuti ? <p>{t('datiTenuti')}</p> : null}
+          </div>
+        </Avviso>
+      ) : null}
       {accedi.error ? <AvvisoErrore errore={accedi.error} /> : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
       {reinvia.error ? <AvvisoErrore errore={reinvia.error} /> : null}

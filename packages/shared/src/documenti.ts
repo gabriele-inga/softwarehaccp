@@ -110,6 +110,8 @@ export const schemaDettaglioDocumento = z.object({
 });
 
 export const schemaNuovoDocumento = z.object({
+  /** F-401: id deciso dal client: un invio ripetuto restituisce il documento già creato. */
+  id: z.uuid().optional(),
   titolo: testo(200).min(1, { error: 'Campo obbligatorio' }),
   descrizione: testo(2000).nullable().optional(),
   categoriaId: z.uuid(),
@@ -125,6 +127,13 @@ export type NuovoDocumento = z.input<typeof schemaNuovoDocumento>;
 
 /** F-056: nuova versione sullo stesso documento (eventualmente con la nuova scadenza). */
 export const schemaNuovaVersioneDocumento = z.object({
+  /** F-401: id deciso dal client: un invio ripetuto restituisce la versione già creata. */
+  id: z.uuid().optional(),
+  /**
+   * F-401: ultima versione che chi salva ha visto (`null` = nessuna). Se intanto ne è nata
+   * un'altra (es. da un'altra scheda) la nuova versione è rifiutata con 409.
+   */
+  dopoVersioneId: z.uuid().nullable().optional(),
   fileId: z.uuid(),
   note: testo(1000).nullable().optional(),
   /** Se presente aggiorna la scadenza del documento (`null` = nessuna scadenza). */

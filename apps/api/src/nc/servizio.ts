@@ -32,6 +32,8 @@ import { contestoAudit, type ContestoRichiesta } from '../tenant/ambito.js';
 import { gravitaPubblica } from './gravita.js';
 
 export interface DatiApertura {
+  /** F-401: id deciso dal client (apertura manuale), per non creare doppioni. */
+  id?: string;
   sedeId: string;
   origine: OrigineNc;
   titolo: string;
@@ -62,6 +64,7 @@ export async function apriNc(
   const anno = Number(dataLocale(d.rilevataIl).slice(0, 4));
   const codice = codiceNc(anno, await prossimoNumeroNc(tx, ctx.tenantId, anno));
   const nc = await inserisciNc(tx, {
+    ...(d.id ? { id: d.id } : {}),
     tenantId: ctx.tenantId,
     sedeId: d.sedeId,
     codice,
@@ -189,6 +192,7 @@ export async function ncPubbliche(
       verificataDa: r.verificataDa ? persona(r.verificataDa) : null,
       verificataIl: r.verificataIl ? r.verificataIl.toISOString() : null,
       firmaChiusuraId: r.firmaChiusuraId,
+      aggiornataIl: r.aggiornatoIl.toISOString(),
       permessi: {
         modifica: p.modifica,
         transizioni: [...p.transizioni],

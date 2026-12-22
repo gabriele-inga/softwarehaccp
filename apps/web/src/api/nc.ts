@@ -100,6 +100,8 @@ export function useTransizioneNc(tenantId: string, ncId: string) {
     mutationFn: (dati: TransizioneNc) =>
       api.post(`${t(tenantId)}/nc/${encodeURIComponent(ncId)}/transizioni`, dati, schemaNc),
     onSuccess: aggiorna,
+    // F-401: rifiutata perché la NC è cambiata altrove ⇒ si mostra subito lo stato vero.
+    onError: aggiorna,
   });
 }
 
@@ -107,12 +109,8 @@ export function useTransizioneNc(tenantId: string, ncId: string) {
 export function useCommentoNc(tenantId: string, ncId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (testo: string) =>
-      api.post(
-        `${t(tenantId)}/nc/${encodeURIComponent(ncId)}/commenti`,
-        { testo },
-        schemaDettaglioNc,
-      ),
+    mutationFn: (dati: { testo: string; chiave: string }) =>
+      api.post(`${t(tenantId)}/nc/${encodeURIComponent(ncId)}/commenti`, dati, schemaDettaglioNc),
     onSuccess: (d) => {
       queryClient.setQueryData(queryNc(tenantId, ncId).queryKey, d);
     },

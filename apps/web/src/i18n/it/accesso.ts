@@ -22,6 +22,10 @@ export const testiAccesso = {
     reinvioInCorso: 'Invio in corso…',
     reinviato: 'Ti abbiamo inviato un nuovo codice: vale solo l’ultimo ricevuto.',
     altroAccount: 'Accedi con un altro account',
+    // F-401 (collaudo B-07): sessione scaduta mentre si usava il software.
+    sessioneScaduta: 'La sessione è scaduta: accedi di nuovo per continuare.',
+    datiTenuti:
+      'Quello che stavi compilando è stato tenuto da parte su questo dispositivo: dopo l’accesso lo ritrovi (le registrazioni partono da sole, i moduli si riaprono con il testo scritto).',
   },
   registrazione: {
     titolo: 'Crea un account',

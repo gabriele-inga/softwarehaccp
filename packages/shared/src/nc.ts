@@ -73,6 +73,11 @@ export const codiceNc = (anno: number, numero: number): string =>
 const testo = (max: number) => z.string().trim().max(max);
 
 export const schemaNuovaNc = z.object({
+  /**
+   * F-401: id deciso dal client, lo stesso per ogni nuovo tentativo dello stesso modulo: un invio
+   * ripetuto (doppio tocco, risposta persa) restituisce la NC già creata invece di un doppione.
+   */
+  id: z.uuid().optional(),
   titolo: testo(200).min(1, { error: 'Campo obbligatorio' }),
   descrizione: testo(2000).nullable().optional(),
   gravitaId: z.uuid().nullable().optional(),
@@ -92,6 +97,24 @@ export const schemaModificaNc = z.object({
   causa: testo(2000).nullable().optional(),
   azioneCorrettiva: testo(2000).nullable().optional(),
   scadenzaAzione: z.iso.date().nullable().optional(),
+  /**
+   * F-401: valore letto da chi modifica, per ogni campo che cambia. Se intanto quel campo è stato
+   * cambiato da un'altra scheda o persona la modifica è rifiutata con 409 invece di cancellare il
+   * lavoro altrui; i campi non inviati restano come sono.
+   */
+  prima: z
+    .object({
+      titolo: z.string(),
+      descrizione: z.string().nullable(),
+      gravitaId: z.uuid().nullable(),
+      azioneImmediata: z.string().nullable(),
+      responsabileId: z.uuid().nullable(),
+      causa: z.string().nullable(),
+      azioneCorrettiva: z.string().nullable(),
+      scadenzaAzione: z.iso.date().nullable(),
+    })
+    .partial()
+    .optional(),
 });
 export type ModificaNc = z.input<typeof schemaModificaNc>;
 
@@ -138,6 +161,8 @@ export const schemaNc = z
     verificataDa: persona.nullable(),
     verificataIl: z.iso.datetime({ offset: true }).nullable(),
     firmaChiusuraId: z.uuid().nullable(),
+    /** F-401: ultima modifica (per capire se la NC è cambiata dopo un salvataggio). */
+    aggiornataIl: z.iso.datetime({ offset: true }),
     /** Cosa può fare chi chiede: modificare i campi e verso quali stati portarla. */
     permessi: z.object({
       modifica: z.boolean(),
@@ -184,6 +209,8 @@ export const schemaFiltriNc = z.object({
 /** F-054: commento e allegato (file già caricato con funzionalità `nc` sulla sede della NC). */
 export const schemaCommentoNc = z.object({
   testo: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(2000),
+  /** F-401: chiave decisa dal client: lo stesso commento inviato due volte si salva una volta. */
+  chiave: z.uuid().optional(),
 });
 export const schemaAllegatoNc = z.object({ fileId: z.uuid() });
 

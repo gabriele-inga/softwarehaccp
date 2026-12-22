@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { queryCategorie, useNuovoDocumento } from '../../api/documenti.js';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { queryModelloDocumento } from '../../api/modelli-documento.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { salvaTestoVersione } from '../../api/testi-documento.js';
@@ -122,6 +123,9 @@ function ScriviDocumento({
   const { sede } = useSedeCorrente(tenantId);
   const categorie = useQuery(queryCategorie(tenantId));
   const nuovo = useNuovoDocumento(tenantId);
+  // F-401: un solo salvataggio per tocco ripetuto; stesso id nei nuovi tentativi (nessun doppione).
+  const invio = useInvioUnico();
+  const [idDocumento] = useState(() => crypto.randomUUID());
   const idCategoria = useId();
   const moduloDati = useRef<HTMLDivElement>(null);
   const [titolo, setTitolo] = useState(bozza?.titolo ?? modello?.titolo ?? '');
@@ -165,6 +169,7 @@ function ScriviDocumento({
     try {
       const { file } = await fileDocx(tenantId, titolo.trim(), finale);
       const doc = await nuovo.mutateAsync({
+        id: idDocumento,
         titolo: titolo.trim(),
         categoriaId,
         sedeId,
@@ -300,7 +305,7 @@ function ScriviDocumento({
           </p>
         ) : null}
         <BarraSalva stato={t('bozzaLocale')}>
-          <Pulsante disabled={salvando} aria-busy={salvando} onClick={() => void salva()}>
+          <Pulsante disabled={salvando} aria-busy={salvando} onClick={() => void invio(salva)}>
             {salvando ? t('salvataggio') : t('salvaNuovo')}
           </Pulsante>
         </BarraSalva>

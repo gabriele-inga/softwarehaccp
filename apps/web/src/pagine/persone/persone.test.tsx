@@ -228,6 +228,7 @@ describe('persone', () => {
     expect(corpi[0]).toEqual({
       k: 'POST /inviti',
       corpo: {
+        id: expect.any(String) as string,
         email: 'sara@esempio.it',
         ruolo: 'responsabile_haccp',
         tutteLeSedi: false,

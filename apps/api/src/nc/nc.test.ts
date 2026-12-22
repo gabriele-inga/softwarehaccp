@@ -315,3 +315,78 @@ describe('NC automatica da registrazione fuori limite (F-052)', () => {
     expect(totale?.n).toBe(1);
   });
 });
+
+describe('invii ripetuti e due schede (F-401)', () => {
+  it('stesso id: una sola NC anche con invii contemporanei; id altrui rifiutato', async () => {
+    const { t, s1, s2, dipendente, responsabile, apri } = await preparazione();
+    const id = randomUUID();
+    const risposte = await Promise.all([1, 2, 3].map(() => apri(dipendente, { id })));
+    expect(risposte.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    expect(new Set(risposte.map((r) => r.json<Nc>().id))).toEqual(new Set([id]));
+    const [n] = await admin<{ n: number }[]>`
+      select count(*)::int as n from non_conformita where id = ${id}`;
+    expect(n?.n).toBe(1);
+    // Lo stesso id da un'altra persona o in un'altra sede non restituisce la NC di altri.
+    expect(codiceErrore(await apri(responsabile, { id }))).toBe('ID_GIA_USATO');
+    expect(codiceErrore(await apri(responsabile, { id }, s2))).toBe('ID_GIA_USATO');
+    const elenco = await chiama('GET', `${t}/sedi/${s1}/nc`, dipendente);
+    expect(elenco.json<{ nc: Nc[] }>().nc.filter((x) => x.id === id)).toHaveLength(1);
+  });
+
+  it('commenti e passaggi di stato ripetuti non si duplicano nello storico', async () => {
+    const { t, responsabile, apri, passa } = await preparazione();
+    const nc = (await apri(responsabile)).json<Nc>();
+    const chiave = randomUUID();
+    const commenti = await Promise.all(
+      [1, 2, 3].map(() =>
+        chiama('POST', `${t}/nc/${nc.id}/commenti`, responsabile, { testo: 'Visto', chiave }),
+      ),
+    );
+    expect(commenti.map((r) => r.statusCode)).toEqual([200, 200, 200]);
+    // Senza chiave due commenti uguali restano due (può essere voluto).
+    await chiama('POST', `${t}/nc/${nc.id}/commenti`, responsabile, { testo: 'Visto' });
+
+    const passaggi = await Promise.all(
+      [1, 2, 3].map(() => passa(responsabile, nc.id, 'in_trattamento')),
+    );
+    expect(passaggi.map((r) => r.statusCode)).toEqual([200, 200, 200]);
+    expect(passaggi.map((r) => r.json<Nc>().stato)).toEqual(Array(3).fill('in_trattamento'));
+
+    const eventi = (await chiama('GET', `${t}/nc/${nc.id}`, responsabile)).json<{
+      eventi: { tipo: string; dati: Record<string, unknown> }[];
+    }>().eventi;
+    expect(eventi.filter((e) => e.tipo === 'commento')).toHaveLength(2);
+    expect(eventi.filter((e) => e.tipo === 'stato')).toHaveLength(1);
+    const [audit] = await admin<{ n: number }[]>`
+      select count(*)::int as n from audit_log where entita_id = ${nc.id} and azione = 'stato'`;
+    expect(audit?.n).toBe(1);
+  });
+
+  it('due schede: campi diversi si sommano, lo stesso campo cambiato da altri dà 409', async () => {
+    const { t, responsabile, apri } = await preparazione();
+    const nc = (await apri(responsabile, { descrizione: 'Vecchia' })).json<Nc>();
+    const modifica = (dati: object) => chiama('PATCH', `${t}/nc/${nc.id}`, responsabile, dati);
+    // Scheda A: la causa.
+    expect((await modifica({ causa: 'Usura', prima: { causa: null } })).statusCode).toBe(200);
+    // Scheda B (aperta prima): azione correttiva e descrizione, senza toccare la causa.
+    const b = await modifica({
+      azioneCorrettiva: 'Guarnizione nuova',
+      descrizione: 'Nuova',
+      prima: { azioneCorrettiva: null, descrizione: 'Vecchia' },
+    });
+    expect(b.statusCode).toBe(200);
+    expect(b.json()).toMatchObject({
+      causa: 'Usura',
+      azioneCorrettiva: 'Guarnizione nuova',
+      descrizione: 'Nuova',
+    });
+    // Scheda B riscrive la causa che aveva letto vuota: rifiutata, la causa di A resta.
+    const conflitto = await modifica({ causa: 'Altro', prima: { causa: null } });
+    expect(conflitto.statusCode).toBe(409);
+    expect(codiceErrore(conflitto)).toBe('MODIFICATA_NEL_FRATTEMPO');
+    const dopo = (await chiama('GET', `${t}/nc/${nc.id}`, responsabile)).json<{
+      nc: { causa: string };
+    }>();
+    expect(dopo.nc.causa).toBe('Usura');
+  });
+});

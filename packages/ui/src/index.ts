@@ -42,6 +42,8 @@ export {
   type ProprietaPannelloLaterale,
   type TestiPannello,
 } from './PannelloLaterale.js';
+// F-401: la stessa domanda anche per i moduli di pagina («Indietro» o ricarica a metà).
+export { DomandaUscita, type TestiUscita } from './DomandaUscita.js';
 export { Pulsante, variantiPulsante, type ProprietaPulsante } from './Pulsante.js';
 export {
   RiquadroIcona,

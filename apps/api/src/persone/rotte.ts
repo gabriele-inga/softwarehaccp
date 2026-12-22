@@ -8,6 +8,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   accettaInvito,
   audit,
+  bloccaChiave,
   contaAdminAttivi,
   creaInvito,
   elencoMembri,
@@ -206,11 +207,23 @@ export function rottePersone(
       }
       const token = randomBytes(32).toString('base64url');
       const { inv, azienda } = await withTenant(db, contestoDb(ctx), async (tx) => {
+        // F-401: stesso id = stesso invio ripetuto ⇒ l'invito già creato, senza un'altra email.
+        if (b.id) {
+          await bloccaChiave(tx, `invito:${b.id}`);
+          const gia = await leggiInvito(tx, b.id);
+          if (gia) {
+            if (gia.invitatoDa !== ctx.userId || gia.email !== b.email) {
+              throw new ErroreApi(409, 'ID_GIA_USATO', 'Identificativo già usato');
+            }
+            return { inv: gia, azienda: null };
+          }
+        }
         if (!b.tutteLeSedi) await controllaSedi(tx, b.sedi);
         if (await membroAttivoConEmail(tx, ctx.tenantId, b.email)) {
           throw new ErroreApi(409, 'GIA_MEMBRO', 'Questa persona fa già parte dell’azienda');
         }
         const nuovo = await creaInvito(tx, {
+          ...(b.id ? { id: b.id } : {}),
           tenantId: ctx.tenantId,
           email: b.email,
           ruolo: b.ruolo,
@@ -237,6 +250,7 @@ export function rottePersone(
           azienda: (await leggiAzienda(tx, ctx.tenantId))?.ragioneSociale ?? '',
         };
       });
+      if (azienda === null) return reply.code(201).send(invitoPubblico(inv));
       await accodaEmail({
         modello: 'invito',
         destinatario: { tipo: 'invito', tenantId: ctx.tenantId, invitoId: inv.id },

@@ -19,9 +19,11 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import { segnaDatiTenuti } from '../accesso.js';
 import { coda, senzaRete } from '../offline/coda.js';
 import { conCopia, riferimenti } from '../offline/riferimenti.js';
 import { api } from './client.js';
+import { ErroreApi } from './errori.js';
 import { chiaviQuery } from './query.js';
 
 const base = (tenantId: string, sedeId: string) =>
@@ -80,11 +82,19 @@ export function useRegistra(
           schemaEsitoRegistrazione,
         );
       } catch (e) {
-        if (!senzaRete(e)) throw e;
+        // F-401 (collaudo B-07): sessione scaduta mentre si compilava. Il controllo va nella coda
+        // del dispositivo come senza rete (stesso id: nessun doppione) e parte dopo l'accesso;
+        // l'errore prosegue, così si torna alla pagina di accesso che lo dice.
+        const scaduta = e instanceof ErroreApi && e.stato === 401;
+        if (!senzaRete(e) && !scaduta) throw e;
         await coda.aggiungi(tenantId, sedeId, dati, {
           utenteId: utenteCorrente(queryClient),
           nome: typeof nome === 'string' ? nome : nome(dati.puntoId),
         });
+        if (scaduta) {
+          segnaDatiTenuti();
+          throw e;
+        }
         return { inCoda: true, id: dati.id };
       }
     },
