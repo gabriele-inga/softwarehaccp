@@ -25,6 +25,35 @@ export interface EsitoErrore {
   chiave: ChiaveErrore;
   /** Errori per campo delle risposte 400 `VALIDAZIONE`, da mostrare accanto ai campi. */
   campi?: Record<string, string[]>;
+  /**
+   * F-400 (collaudo B-17): motivo scritto dal server per un 400/422 senza messaggio dedicato, da
+   * mostrare al posto del testo generico (nessun campo potrebbe essere evidenziato).
+   */
+  dettaglio?: string;
+}
+
+/**
+ * Messaggi del server leggibili dall'utente: si scartano quelli tecnici in inglese (versioni
+ * vecchie dell'api o librerie) e quelli generici che non aggiungono niente.
+ */
+function messaggioUtile(m: string): string | null {
+  const testo = m.trim();
+  if (!testo || testo.length > 300) return null;
+  if (/^(too (small|big)|invalid|unrecognized|expected|required|bad request)\b/i.test(testo))
+    return null;
+  if (/^(dati non validi|richiesta non valida)\.?$/i.test(testo)) return null;
+  return testo;
+}
+
+/** Motivi dei campi (senza ripetizioni), nell'ordine in cui arrivano. */
+function motiviCampi(campi: Record<string, string[]> | undefined): string | null {
+  if (!campi) return null;
+  const motivi = [
+    ...new Set(
+      Object.values(campi).flatMap((m) => m.map(messaggioUtile).filter((x) => x !== null)),
+    ),
+  ];
+  return motivi.length > 0 ? motivi.join('; ') : null;
 }
 
 function erroriPerCampo(dettagli: unknown): Record<string, string[]> | undefined {
@@ -98,9 +127,17 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 422 && codice === 'FILE_INFETTO') return messaggio('fileInfetto');
   if (stato === 400 || stato === 422) {
     const campi = erroriPerCampo(errore.dettagli);
+    // F-400: il motivo vero (dei campi o della regola), non solo «controlla i campi» o
+    // «operazione non consentita».
+    const dettaglio =
+      motiviCampi(campi) ??
+      (codice === 'VALIDAZIONE' || codice === 'SCONOSCIUTO'
+        ? null
+        : messaggioUtile(errore.message));
     return {
       ...messaggio(stato === 422 ? 'regola' : 'validazione'),
       ...(campi ? { campi } : {}),
+      ...(dettaglio ? { dettaglio } : {}),
     };
   }
   if (stato === 409) {

@@ -2,13 +2,21 @@
  * F-137: conversione tra i valori del modulo (testo) e limiti/frequenza dell'api. Numeri con la
  * virgola italiana; campi vuoti = nessun limite. Nessun valore precompilato.
  */
-import type { CampoModello, Frequenza, LimitiPunto } from '@haccp/shared';
+import {
+  leggiNumero as leggiNumeroItaliano,
+  type CampoModello,
+  type Frequenza,
+  type LimitiPunto,
+} from '@haccp/shared';
 
-/** "3,5" ⇒ 3.5; "" ⇒ undefined; testo non numerico ⇒ NaN. */
+/**
+ * "3,5" ⇒ 3.5; "" ⇒ undefined; testo non numerico ⇒ NaN. F-400: stesso lettore di tutta l'app
+ * (punto delle migliaia, «1e3» rifiutato).
+ */
 export function leggiNumero(testo: string): number | undefined {
-  const t = testo.trim().replace(',', '.');
-  if (t === '') return undefined;
-  return /^[-+]?\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN;
+  const l = leggiNumeroItaliano(testo);
+  if (!l.ok) return Number.NaN;
+  return l.valore ?? undefined;
 }
 
 export const scriviNumero = (n: number | undefined) =>
@@ -110,6 +118,8 @@ export function frequenzaDaStato(
     .split(/[,\s]+/)
     .map((o) => o.trim())
     .filter(Boolean)
+    // F-400 (collaudo «Nuovo cliente»): «18.30» con il punto vale come «18:30».
+    .map((o) => o.replace(/^(\d{1,2})[.](\d\d)$/, '$1:$2'))
     .map((o) => (/^\d:\d\d$/.test(o) ? `0${o}` : o));
   if (orari.length === 0 || !orari.every((o) => /^([01]\d|2[0-3]):[0-5]\d$/.test(o))) {
     return { errore: 'orariNonValidi' };

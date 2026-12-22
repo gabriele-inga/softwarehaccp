@@ -134,8 +134,11 @@ export const testiComune = {
     permessoNegato: 'Non hai il permesso per questa operazione.',
     tenantSospeso: 'L’account dell’azienda è sospeso: i dati sono consultabili in sola lettura.',
     nonTrovato: 'Elemento non trovato: potrebbe essere stato eliminato o non essere accessibile.',
-    validazione: 'Alcuni dati non sono validi: controlla i campi evidenziati.',
+    validazione: 'Alcuni dati non sono validi: controlla i valori inseriti.',
     regola: 'L’operazione non è consentita nello stato attuale.',
+    // F-400 (collaudo B-17): con il motivo mandato dal server.
+    validazioneMotivo: 'Alcuni dati non sono validi: {{motivo}}',
+    regolaMotivo: 'Operazione non riuscita: {{motivo}}',
     conflitto: 'I dati sono stati modificati nel frattempo: ricarica e riprova.',
     emailGiaRegistrata: 'Esiste già un account con questa email.',
     limitiNonValidi: 'I limiti non sono adatti ai campi del registro.',
