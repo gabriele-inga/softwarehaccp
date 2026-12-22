@@ -183,6 +183,8 @@ Prima di cambiare qualcosa lo script controlla che il dump si legga e che i ruol
 siano. Si rifiuta di partire se un backup o la prova mensile sono in corso, e tiene fermi i loro
 timer fino alla fine. Poi ferma i servizi, ricrea il database dal dump, rimette file e ancore e
 riavvia i servizi. Al riavvio le migrazioni portano un backup vecchio alla versione installata.
+Per ultimo aggiorna le statistiche del database (`ANALYZE`): se non riesce il ripristino resta
+valido, e lo script scrive il comando da lanciare a mano.
 
 **Se un ripristino non finisce** dopo aver cominciato a sostituire i dati, api, worker e CRM restano fermi,
 anche dopo un riavvio del server: lo dice `/var/lib/haccp-backup/ripristino-in-corso`. Finché il file

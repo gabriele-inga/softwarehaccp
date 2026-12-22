@@ -204,3 +204,17 @@ if compgen -G '/var/lib/haccp-backup/crm-prima-del-ripristino-*' >/dev/null; the
   ls -d /var/lib/haccp-backup/crm-prima-del-ripristino-*
   echo 'Da cancellare a mano a controlli finiti, al massimo entro 30 giorni.'
 fi
+
+# Il dump non contiene le statistiche con cui PostgreSQL sceglie come cercare: senza, le ricerche sono
+# lente finché non le rifà da solo. Per ultimo: se non riesce, il ripristino è già completo.
+echo
+echo 'Aggiorno le statistiche del database…'
+if pg psql -q -v ON_ERROR_STOP=1 -d "$DB_NOME" -c ANALYZE; then
+  echo 'Statistiche aggiornate.'
+else
+  cat >&2 <<FINE
+ATTENZIONE: statistiche del database non aggiornate. I dati sono ripristinati, ma per un po' il
+programma può essere lento. Restano da fare i passi del CRM scritti sopra, se ci sono. Lancia a mano:
+  sudo -u postgres psql -d $DB_NOME -c ANALYZE
+FINE
+fi

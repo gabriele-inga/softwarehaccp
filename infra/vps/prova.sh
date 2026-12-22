@@ -438,6 +438,9 @@ crm_fermo() {
   test "$(systemctl is-active haccp-crm.service || true)" = inactive
 }
 crm_fermo
+# Statistiche rifatte dallo script: `last_analyze` non conta quelle automatiche.
+test "$(sql "SELECT count(*) FROM pg_stat_user_tables WHERE last_analyze IS NOT NULL
+  AND (schemaname, relname) IN (('public', 'tenant'), ('crm', 'registro'))")" = 2
 systemctl start haccp-crm.service
 crm_fermo
 DA_PARTE=$(copie | tail -n 1)
