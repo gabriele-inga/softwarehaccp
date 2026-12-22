@@ -14,7 +14,14 @@ export type PercorsoPagina = Exclude<
   `/t/$tenantId${string}/$${string}` | `${string}/`
 >;
 
-export type TestoPagina = `altro:${keyof (typeof it)['altro']}` | `nav:${keyof (typeof it)['nav']}`;
+export type TestoPagina =
+  | `altro:${keyof (typeof it)['altro']}`
+  | `nav:${keyof (typeof it)['nav']}`
+  | `menu:pagine.${keyof (typeof it)['menu']['pagine']}`
+  | 'lotti:riceviMerce.titolo';
+
+/** Gruppo di parole dei clienti (`ricerca:sinonimi.*`) con cui si trova anche una pagina. */
+export type ChiaveSinonimi = keyof (typeof it)['ricerca']['sinonimi'];
 
 type ContestoPagine = Pick<RispostaContesto, 'permessi' | 'funzioni'>;
 
@@ -146,6 +153,39 @@ export const PAGINE_RICERCA: readonly PaginaRicerca[] = [
   { to: '/t/$tenantId/audit', testo: 'altro:audit', visibile: almeno('audit') },
   { to: '/t/$tenantId/esportazioni', testo: 'altro:esportazioni', visibile: almeno('export') },
   // ── corsia A ──
+  // F-404 (collaudo B-10): le pagine più usate ogni giorno, prima mancanti.
+  {
+    to: '/t/$tenantId/oggi',
+    testo: 'menu:pagine.controlliOggi',
+    visibile: almeno('registri', 'scrittura'),
+  },
+  {
+    to: '/t/$tenantId/pulizie',
+    testo: 'menu:pagine.pulizie',
+    visibile: almeno('registri', 'scrittura'),
+  },
+  {
+    to: '/t/$tenantId/ricevi-merce',
+    testo: 'lotti:riceviMerce.titolo',
+    visibile: almeno('registri', 'scrittura'),
+  },
+  {
+    to: '/t/$tenantId/scansiona',
+    testo: 'menu:pagine.scansiona',
+    visibile: almeno('registri', 'scrittura'),
+  },
+  {
+    to: '/t/$tenantId/pulizie/storico',
+    testo: 'menu:pagine.storicoPulizie',
+    visibile: almeno('registri'),
+  },
+  { to: '/t/$tenantId/emergenze', testo: 'menu:pagine.emergenze', visibile: almeno('registri') },
+  { to: '/t/$tenantId/ispezione', testo: 'menu:pagine.ispezione', visibile: almeno('registri') },
+  {
+    to: '/t/$tenantId/preparazione-controllo',
+    testo: 'menu:pagine.preparazioneControllo',
+    visibile: almeno('dashboard'),
+  },
   {
     to: '/t/$tenantId/impostazioni/strumenti',
     testo: 'altro:strumenti',
@@ -196,6 +236,57 @@ export const PAGINE_RICERCA: readonly PaginaRicerca[] = [
   { to: '/t/$tenantId/personale/disponibilita', testo: 'altro:disponibilita' },
   // ── fine corsia B ──
 ];
+
+/**
+ * F-404 (collaudo B-10): parole dei clienti per pagina, usate dalla ricerca globale e dal filtro
+ * del Menu. Una pagina senza voce si trova solo dal nome.
+ */
+export const SINONIMI_PAGINA: Readonly<Partial<Record<string, ChiaveSinonimi>>> = {
+  '/t/$tenantId/oggi': 'oggi',
+  '/t/$tenantId/pulizie': 'pulizie',
+  '/t/$tenantId/pulizie/storico': 'storicoPulizie',
+  '/t/$tenantId/impostazioni/piano-pulizie': 'pianoPulizie',
+  '/t/$tenantId/ricevi-merce': 'riceviMerce',
+  '/t/$tenantId/lotti': 'lotti',
+  '/t/$tenantId/ddt': 'ddt',
+  '/t/$tenantId/registri': 'registri',
+  '/t/$tenantId/nc': 'nc',
+  '/t/$tenantId/documenti': 'documenti',
+  '/t/$tenantId/ispezione': 'ispezione',
+  '/t/$tenantId/preparazione-controllo': 'preparazioneControllo',
+  '/t/$tenantId/etichette-interne': 'etichette',
+  '/t/$tenantId/giacenze': 'giacenze',
+  '/t/$tenantId/impostazioni/punti-controllo': 'punti',
+  '/t/$tenantId/calendario': 'calendario',
+  '/t/$tenantId/formazione': 'formazione',
+  '/t/$tenantId/impostazioni/persone': 'persone',
+  '/t/$tenantId/emergenze': 'emergenze',
+  '/t/$tenantId/scansiona': 'scansiona',
+  '/t/$tenantId/tracciabilita': 'tracciabilita',
+  '/t/$tenantId/impostazioni/fornitori': 'fornitori',
+};
+
+/** Radice di una parola: senza l'ultima vocale («etichetta» → «etichett», «controllo» → «controll»). */
+function radice(parola: string): string {
+  return parola.length >= 5 ? parola.replace(/[aeiou]$/, '') : parola;
+}
+
+/**
+ * Vero se il testo cercato corrisponde al nome della pagina o alle sue parole: ogni parola
+ * cercata deve trovarsi (anche solo con la radice, all'inizio di una parola) nel nome o tra i
+ * sinonimi. «temperatura frigo» trova «Controlli di oggi», «etichetta» trova «Etichette interne».
+ */
+export function corrispondePagina(nome: string, sinonimi: string, cercato: string): boolean {
+  const parole = normalizza(cercato).split(/\s+/).filter(Boolean);
+  if (parole.length === 0) return true;
+  const testo = normalizza(`${nome} ${sinonimi}`);
+  const pezzi = testo.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return parole.every((p) => {
+    if (testo.includes(p)) return true;
+    const r = radice(p);
+    return r.length >= 4 && pezzi.some((x) => x.startsWith(r));
+  });
+}
 
 /** Pagine consentite dal contesto (senza contesto: solo quelle sempre visibili). */
 export function pagineConsentite(contesto: ContestoPagine | undefined): PaginaRicerca[] {

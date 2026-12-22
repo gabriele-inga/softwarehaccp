@@ -379,9 +379,11 @@ export function Shell() {
                 {tenantId ? <BannerCoda tenantId={tenantId} /> : null}
               </>
             )}
+            {/* F-404 (collaudo B-31): sul telefono l'avviso dei cookie sta nella pagina. */}
+            {desktop ? null : <BannerCookie inPagina />}
             {senzaAccesso ? <AziendaNonAccessibile /> : <Outlet />}
           </main>
-          <BannerCookie />
+          {desktop ? <BannerCookie conGuidaAccanto={guidaAccanto} /> : null}
         </div>
 
         {/* F-292: la guida accanto al programma (colonna a destra, o barra «Torna alla guida»). */}

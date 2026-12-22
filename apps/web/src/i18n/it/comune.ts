@@ -152,7 +152,7 @@ export const testiComune = {
     codiceNonValido: 'Codice non valido o già usato: controlla l’ultima email ricevuta e riprova.',
     codiceScaduto: 'Il codice è scaduto: chiedine uno nuovo.',
     codiceAbbinamento:
-      'Codice di abbinamento sbagliato, già usato o scaduto. Controlla di averlo copiato bene, oppure crea un nuovo codice in Altro › Dispositivi condivisi.',
+      'Codice di abbinamento sbagliato, già usato o scaduto. Controlla di averlo copiato bene, oppure crea un nuovo codice in Impostazioni › Dispositivi condivisi (sul telefono Menu › Dispositivi condivisi).',
     fineAccessoVicina:
       'La data «Accesso valido fino al» è troppo vicina: l’invito vale 7 giorni, quindi l’accesso deve finire dopo. Scegli una data più avanti.',
     tipoFileNonAmmesso:

@@ -2,7 +2,7 @@ import { Avviso, classiControllo, ContenitorePagina, Pulsante, Scheda } from '@h
 import { REGIONI, type TipologiaAttivita } from '@haccp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { useInvita } from '../../api/persone.js';
@@ -24,9 +24,9 @@ import {
   useProcedureAdottate,
 } from '../procedure/PacchettoAvvio.js';
 
+import { PASSI_AVVIO as PASSI, type PassoAvvio as Passo } from './ricerca.js';
+
 const rotta = getRouteApi('/t/$tenantId/avvio');
-const PASSI = [1, 2, 3, 4] as const;
-type Passo = (typeof PASSI)[number];
 const classeCampo = classiControllo();
 
 /** Passo raggiunto, ricordato per azienda su questo dispositivo (procedura riprendibile). */
@@ -389,14 +389,27 @@ export function PaginaAvvio() {
   const { t } = useTranslation('avvio');
   const { tenantId } = rotta.useParams();
   const navigate = useNavigate();
+  const { passo: passoUrl } = rotta.useSearch();
   const sessione = useQuery(querySessione);
   const sedi = useQuery(querySedi(tenantId));
   const azienda = sessione.data?.membership.find((m) => m.tenantId === tenantId);
-  const [passo, setPasso] = useState<Passo | null>(() => passoRicordato(tenantId));
-  const corrente: Passo = passo ?? (sedi.data && sedi.data.sedi.length > 0 ? 3 : 1);
+  const [ricordato] = useState<Passo | null>(() => passoRicordato(tenantId));
+  const calcolato: Passo | null = sedi.data ? (sedi.data.sedi.length > 0 ? 3 : 1) : null;
+  // F-404 (collaudo B-27): il passo sta nell'indirizzo, così «Indietro» del browser torna al
+  // passo prima. Senza (prima apertura o ripresa) vale quello ricordato o calcolato dai dati.
+  const corrente: Passo = passoUrl ?? ricordato ?? calcolato ?? 1;
+  const iniziale = passoUrl === undefined ? (ricordato ?? calcolato) : null;
+  useEffect(() => {
+    // Il passo di partenza entra nell'indirizzo senza una voce in più nella cronologia.
+    if (iniziale !== null) void navigate({ to: '.', search: { passo: iniziale }, replace: true });
+  }, [iniziale, navigate]);
+  useEffect(() => {
+    // Anche tornando indietro col browser, la ripresa riparte dal passo che si vede.
+    if (passoUrl !== undefined) ricordaPasso(tenantId, passoUrl);
+  }, [passoUrl, tenantId]);
   const vai = (p: Passo) => {
     ricordaPasso(tenantId, p);
-    setPasso(p);
+    void navigate({ to: '.', search: { passo: p } });
   };
   const titoli: Record<Passo, string> = {
     1: t('passo1'),

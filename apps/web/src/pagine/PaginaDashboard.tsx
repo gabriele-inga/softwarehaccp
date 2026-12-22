@@ -15,6 +15,7 @@ import { puoLeggere } from '../menu.js';
 import { SezioneAndamento } from './Andamento.js';
 import { Benvenuto } from './cruscotto/Benvenuto.js';
 import { FIRMA_GUIDA, GuidaInizio } from './cruscotto/GuidaInizio.js';
+import { senzaControlli } from './cruscotto/SenzaControlli.js';
 import { Indicatori } from './cruscotto/Indicatori.js';
 import { dataEstesa } from './cruscotto/saluto.js';
 import { DaFareOggi, InScadenza, NcDaGestire, PreparazioneControllo } from './cruscotto/Schede.js';
@@ -79,7 +80,7 @@ export function PaginaDashboard({
   const inScadenza = conScadenze ? (
     <InScadenza tenantId={tenantId} scadenze={scadenze} className="flex-1" />
   ) : null;
-  const daFare = registra ? <DaFareOggi tenantId={tenantId} oggi={oggi} /> : null;
+  const daFare = registra ? <DaFareOggi tenantId={tenantId} sedeId={sedeId} oggi={oggi} /> : null;
   const ncDaGestire = conNc ? <NcDaGestire tenantId={tenantId} nc={nc} /> : null;
   const preparazione = <PreparazioneControllo tenantId={tenantId} />;
 
@@ -109,6 +110,8 @@ export function PaginaDashboard({
           daFare: oggi.data?.daFare.length,
           mancati: oggi.data?.mancati.length,
           nc: d?.ncAperte.reduce((n, g) => n + g.n, 0),
+          // F-404 (collaudo B-11): senza punti «non restano controlli» sembrava «tutto a posto».
+          senzaControlli: senzaControlli(oggi.data) || punti.data?.punti.length === 0,
         }}
       />
 

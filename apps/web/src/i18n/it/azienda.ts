@@ -21,7 +21,7 @@ export const testiAzienda = {
     aiutoLocali: 'Separati da virgole, per esempio: Cucina, Magazzino, Sala',
     aggiungiSede: 'Aggiungi la sede',
     personeIntro:
-      'Invita il tuo consulente HACCP e le persone che lavorano con te: riceveranno un’email con il link. Puoi farlo anche più tardi da Altro › Persone.',
+      'Invita il tuo consulente HACCP e le persone che lavorano con te: riceveranno un’email con il link. Puoi farlo anche più tardi da Impostazioni › Persone (sul telefono Menu › Persone).',
     invitati: 'Invito inviato a: {{elenco}}',
     avvisoConsulente:
       'Limiti e frequenze devono essere definiti dal tuo consulente HACCP: i registri attivati qui contengono solo la struttura, senza alcun valore.',

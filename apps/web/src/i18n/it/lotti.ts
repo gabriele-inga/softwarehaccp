@@ -1,6 +1,17 @@
 // Testi UI in italiano: lotti. Ricomposti in ../it.ts.
 export const testiLotti = {
   lotti: {
+    // F-404 (collaudo B-04): «Ricevi merce» delle azioni rapide.
+    riceviMerce: {
+      titolo: 'Ricevi merce',
+      scegli: 'In questa sede ci sono più moduli di ricevimento merci: scegli quale compilare.',
+      nessuno: 'In questa sede non c’è ancora il modulo per registrare la merce che arriva.',
+      crea: 'Crea un punto di controllo con il registro «Ricevimento merci»: da lì registri ogni consegna, con temperature, lotti e scadenze.',
+      chiedi:
+        'Chiedi al titolare o al consulente HACCP di creare il punto di controllo «Ricevimento merci».',
+      apriPunti: 'Apri i punti di controllo',
+      apriLotti: 'Vedi i lotti in giacenza',
+    },
     opzioneLotto: '{{materia}} · lotto {{codice}} · scad. {{scadenza}}',
     opzionePreparazione: '{{nome}} · lotto {{lotto}}',
     preparazioni: {

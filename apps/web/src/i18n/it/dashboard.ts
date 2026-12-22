@@ -16,6 +16,8 @@ export const testiDashboard = {
       daFare_one: 'resta {{count}} controllo da fare',
       daFare_other: 'restano {{count}} controlli da fare',
       daFareNessuno: 'non restano controlli da fare',
+      // F-404 (collaudo B-11): sede senza punti di controllo o senza frequenze.
+      senzaControlli: 'non ci sono ancora controlli pianificati in questa sede',
       mancati_one: 'ce n’è {{count}} mancato da recuperare',
       mancati_other: 'ce ne sono {{count}} mancati da recuperare',
       nc_one: 'c’è {{count}} non conformità aperta',

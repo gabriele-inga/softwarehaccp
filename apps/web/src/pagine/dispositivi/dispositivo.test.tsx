@@ -190,7 +190,9 @@ describe('tablet condiviso', () => {
     fireEvent.change(campo, { target: { value: 'ABCD-2345' } });
     fireEvent.click(screen.getByRole('button', { name: 'Abbina il dispositivo' }));
     expect(await screen.findByText('Codice sbagliato, già usato o scaduto.')).toBeDefined();
-    expect(screen.getByRole('alert').textContent).toMatch(/crea un nuovo codice in Altro/);
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /crea un nuovo codice in Impostazioni › Dispositivi condivisi/,
+    );
     expect(screen.queryByText('L’operazione non è consentita nello stato attuale.')).toBeNull();
   });
 });

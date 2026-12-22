@@ -20,6 +20,12 @@ export const testiPulizie = {
     registrate_one: '{{count}} pulizia registrata.',
     registrate_other: '{{count}} pulizie registrate.',
     nessunaDaFare: 'Nessuna pulizia o sanificazione del piano da fare adesso.',
+    // F-404 (collaudo B-25): niente adesso, ma qualcosa più tardi oggi.
+    nessunaOraPiuTardi:
+      'Adesso non c’è niente da fare. Più tardi, quando arriva il loro orario, le trovi qui da segnare.',
+    piuTardi_one: 'Più tardi oggi: {{count}} da fare',
+    piuTardi_other: 'Più tardi oggi: {{count}} da fare',
+    finestraPiuTardi: 'dalle {{inizio}} alle {{fine}}',
     salvataggio: 'Salvataggio…',
     titoloPiano: 'Piano di pulizia e sanificazione',
     nessunaVoce: 'Nessuna voce nel piano pulizie di questa sede.',

@@ -19,6 +19,7 @@ import {
 } from '../../componenti/illustrazioni/index.js';
 import { dataOraNc } from '../nc/comune.js';
 import { IndicatoreGravita } from '../nc/PaginaGravita.js';
+import { SenzaControlli, senzaControlli } from './SenzaControlli.js';
 
 /** Righe mostrate in ogni scheda: il resto si apre dal collegamento in alto. */
 const RIGHE = 5;
@@ -99,10 +100,12 @@ export function InScadenza({
  */
 export function DaFareOggi({
   tenantId,
+  sedeId,
   oggi,
   className,
 }: {
   tenantId: string;
+  sedeId: string;
   oggi: UseQueryResult<Oggi>;
   className?: string;
 }) {
@@ -134,11 +137,13 @@ export function DaFareOggi({
         </Link>
       }
     >
-      {oggi.data && daFare.length === 0 ? (
+      {senzaControlli(oggi.data) ? (
+        <div className="p-4">
+          <SenzaControlli tenantId={tenantId} sedeId={sedeId} compatto />
+        </div>
+      ) : oggi.data && daFare.length === 0 ? (
         <Vuoto illustrazione={<IllustrazioneControlli className="w-20" />}>
-          {oggi.data.fatti.length + oggi.data.mancati.length + oggi.data.aEvento.length === 0
-            ? tOggi('nessunaConfigurazione')
-            : t('daFareOggi.nessuno')}
+          {t('daFareOggi.nessuno')}
         </Vuoto>
       ) : null}
       {daFare.length > 0 ? (
