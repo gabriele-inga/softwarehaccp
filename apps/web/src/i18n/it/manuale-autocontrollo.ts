@@ -47,8 +47,9 @@ export const testiManualeAutocontrollo = {
       completato: 'PDF pronto: è una nuova versione del manuale HACCP.',
       errore: 'La generazione del PDF non è riuscita: riprova.',
     },
+    // F-403 (B-23): vale anche per chi non può approvare (es. il consulente).
     inAttesa:
-      'La versione {{n}} del manuale HACCP è in attesa di approvazione: approvala o rifiutala prima di generarne un’altra.',
+      'La versione {{n}} del manuale HACCP è in attesa di approvazione: prima di generarne un’altra deve essere approvata o rifiutata da chi in azienda approva il manuale.',
     vaiAlManuale: 'Apri il manuale HACCP',
     noGenera: 'Per generare il PDF serve il permesso di esportazione.',
     anteprima: 'Anteprima',

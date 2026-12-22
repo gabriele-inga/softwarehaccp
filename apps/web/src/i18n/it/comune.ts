@@ -229,6 +229,9 @@ export const testiComune = {
     avviso:
       'Le gravità le definisce l’azienda con il consulente HACCP: il software non propone un elenco. Una gravità tolta resta sulle non conformità che la usano.',
     nessuna: 'Nessuna gravità definita.',
+    // F-403 (B-23): perché i campi sono bloccati (es. per il consulente).
+    solaLettura:
+      'Puoi solo consultarle: le modifica chi in azienda gestisce le non conformità (di solito il responsabile HACCP o il titolare).',
     nome: 'Nome della gravità {{n}}',
     colore: 'Colore',
     colori: { giallo: 'Giallo', rosso: 'Rosso' },

@@ -6,6 +6,7 @@ import {
   type DatiManualeAutocontrolloPdf,
   type DatiManualePdf,
 } from './index.js';
+import { suap } from './manuale-autocontrollo.js';
 
 const dati: DatiManualePdf = {
   impresa: {
@@ -199,5 +200,11 @@ describe('pdf del manuale di autocontrollo (F-210)', () => {
     expect(a.toLowerCase()).not.toContain('<script');
     expect(a).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(d.html).not.toContain('foglio');
+  });
+
+  it('F-403 (B-37): il SUAP scritto per intero non riceve il prefisso', () => {
+    expect(suap('Milano')).toBe('SUAP di Milano');
+    expect(suap('SUAP del Comune di Roma (demo)')).toBe('SUAP del Comune di Roma (demo)');
+    expect(suap('suap associato')).toBe('suap associato');
   });
 });

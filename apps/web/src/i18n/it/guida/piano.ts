@@ -407,7 +407,7 @@ export const guidaPiano: AreaGuida = {
         },
       ],
       daSapere: [
-        'Finché una versione è in attesa non puoi caricarne un’altra: prima approvala o rifiutala.',
+        'Finché una versione è in attesa non puoi caricarne un’altra: prima va approvata o rifiutata da chi ha il permesso di approvare.',
         'Chi può solo leggere vede il manuale approvato, senza i pulsanti per caricarlo.',
         'I modelli della piattaforma sono solo esempi di struttura, da completare a cura dell’azienda.',
         'Sotto le versioni trovi le procedure operative in vigore richiamate dal manuale.',
@@ -454,7 +454,7 @@ export const guidaPiano: AreaGuida = {
         'L’anteprima e il PDF riportano solo i testi salvati: salva i capitoli prima di generare.',
         'Per generare il PDF serve il permesso di esportazione.',
         'La tipologia è solo una indicazione di partenza: sceglie quali procedure proporre. Puoi cambiarla con [[manualeAutocontrollo:cambiaTipologia]].',
-        'Se c’è già una versione in attesa di approvazione, prima approvala o rifiutala.',
+        'Se c’è già una versione in attesa di approvazione, prima va approvata o rifiutata da chi ha il permesso di approvare.',
       ],
       parole: 'manuale autocontrollo capitoli bozza pdf tipologia generare composizione',
     },

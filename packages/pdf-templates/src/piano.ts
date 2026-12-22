@@ -39,6 +39,58 @@ export interface SnapshotPianoPdf {
   prodotti?: ProdottoFinitoPdf[];
 }
 
+/**
+ * F-403 (B-21): matrice del rischio del tenant (stessa forma di `MatriceRischio` di
+ * `@haccp/shared`), per scrivere la valutazione con le etichette dei livelli e il valore.
+ */
+export interface MatriceRischioPdf {
+  assi: { chiave: string; etichetta: string; livelli: { valore: number; etichetta: string }[] }[];
+  operazione: 'prodotto' | 'somma';
+  soglie: { da: number; etichetta: string }[];
+}
+
+/** Nomi leggibili delle chiavi più comuni, se la matrice non è configurata. */
+const NOMI_ASSI: Record<string, string> = { gravita: 'Gravità', probabilita: 'Probabilità' };
+const nomeAsse = (k: string) => {
+  const n = NOMI_ASSI[k] ?? k.replace(/_/g, ' ');
+  return n.charAt(0).toLocaleUpperCase('it') + n.slice(1);
+};
+
+/**
+ * F-403 (B-21): «Gravità: Media», «Probabilità: Media» e «Valore 4 · Medio» come nell'app (stesso
+ * calcolo di `valutaMatrice`), non le chiavi interne.
+ */
+export function testoValutazione(
+  valutazione: Record<string, number>,
+  matrice: MatriceRischioPdf | null | undefined,
+): string {
+  if (!matrice)
+    return Object.entries(valutazione)
+      .map(([k, v]) => `${escapa(nomeAsse(k))}: ${String(v)}`)
+      .join('<br>');
+  const righe: string[] = [];
+  const valori: number[] = [];
+  for (const asse of matrice.assi) {
+    const x = valutazione[asse.chiave];
+    if (x === undefined) continue;
+    const livello = asse.livelli.find((l) => l.valore === x);
+    righe.push(`${escapa(asse.etichetta)}: ${escapa(livello?.etichetta ?? String(x))}`);
+    if (livello) valori.push(x);
+  }
+  if (righe.length === 0) return '—';
+  if (valori.length === matrice.assi.length) {
+    const punteggio =
+      matrice.operazione === 'prodotto'
+        ? valori.reduce((a, b) => a * b, 1)
+        : valori.reduce((a, b) => a + b, 0);
+    const soglia = [...matrice.soglie].sort((a, b) => b.da - a.da).find((x) => punteggio >= x.da);
+    righe.push(
+      `<strong>Valore ${String(punteggio)}${soglia ? ` · ${escapa(soglia.etichetta)}` : ''}</strong>`,
+    );
+  }
+  return righe.join('<br>');
+}
+
 export type StatoVersionePiano =
   'bozza' | 'in_approvazione' | 'approvata' | 'rifiutata' | 'superata';
 
@@ -48,6 +100,8 @@ export interface DatiPiano {
   approvazione: { da: string; il: string; hashSnapshot: string } | null;
   /** Diagramma di flusso come data URL di immagine. */
   diagramma: string | null;
+  /** F-403: matrice del rischio in uso, per la colonna «Valutazione» dei pericoli. */
+  matrice?: MatriceRischioPdf | null;
   /** F-096: diagramma delle fasi già disposto (frecce dai predecessori, CCP/CP evidenziati). */
   diagrammaFasi?: DiagrammaFasiPdf | null;
   /**
@@ -266,16 +320,10 @@ ${s.fasi.map((f) => `<tr><td>${testo(f.codice)}</td><td>${escapa(f.nome)}</td><t
 ${s.pericoli
   .map(
     (p) =>
-      `<tr><td>${escapa(p.fase)}</td><td>${escapa(p.categoria)}</td><td>${escapa(p.descrizione)}</td><td>${Object.entries(
-        p.valutazione,
-      )
-        .map(([k, v]) => `${escapa(k)}: ${String(v)}`)
-        .join(
-          '<br>',
-        )}</td><td>${p.significativo ? 'sì' : 'no'}</td><td>${testo(p.misureControllo)}</td></tr>`,
+      `<tr><td>${escapa(p.fase)}</td><td>${escapa(p.categoria)}</td><td>${escapa(p.descrizione)}</td><td>${testoValutazione(p.valutazione, d.matrice)}</td><td>${p.significativo ? 'sì' : 'no'}</td><td>${testo(p.misureControllo)}</td></tr>`,
   )
   .join('\n')}
-</tbody></table>`
+</tbody></table>${d.matrice && approvato ? '<p class="nota">Livelli e valore secondo la matrice del rischio in uso alla data di stampa.</p>' : ''}`
     : '';
   const punti = s.puntiCritici.length
     ? `<h2>Punti critici</h2>${s.puntiCritici

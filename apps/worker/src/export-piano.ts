@@ -7,6 +7,7 @@ import {
   fontiProdottiManuale,
   conteggiCultura,
   leggiFile,
+  leggiMatrice,
   leggiPiano,
   leggiVersionePiano,
   nomiUtenti,
@@ -23,6 +24,7 @@ import {
   prodottiDelManuale,
   puntiFreccia,
   riepilogoCultura,
+  schemaMatriceRischio,
   schemaSnapshotPiano,
   type SnapshotPiano,
 } from '@haccp/shared';
@@ -118,10 +120,21 @@ export async function datiPiano(
         ),
       }
     : null;
+  // F-403 (B-21): la matrice del rischio, per scrivere la valutazione dei pericoli in chiaro.
+  const m = await leggiMatrice(tx);
+  const matrice = m
+    ? (schemaMatriceRischio.safeParse({
+        nome: m.nome,
+        assi: m.assi,
+        operazione: m.operazione,
+        soglie: m.soglie,
+      }).data ?? null)
+    : null;
   return {
     stato,
     snapshot,
     cultura,
+    matrice,
     approvazione:
       congelato && v.approvataIl && v.hashSnapshot
         ? {
