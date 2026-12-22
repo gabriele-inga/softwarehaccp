@@ -250,13 +250,15 @@ describe('inviti ripetuti (F-401)', () => {
       sedi: [s1],
       ...extra,
     });
-    const conId = corpo({ id: randomUUID() });
+    const id = randomUUID();
+    const conId = corpo({ id });
     const risposte = await Promise.all(
       [1, 2, 3].map(() => chiama('POST', `${t}/inviti`, amministratore, conId)),
     );
     expect(risposte.map((r) => r.statusCode)).toEqual([201, 201, 201]);
-    const id = conId.id as string;
-    expect(email.filter((j) => j.destinatario.invitoId === id)).toHaveLength(1);
+    expect(
+      email.filter((j) => j.destinatario.tipo === 'invito' && j.destinatario.invitoId === id),
+    ).toHaveLength(1);
     // Senza id: gli inviti contemporanei si sostituiscono, uno solo resta in attesa.
     const senzaId = corpo();
     await Promise.all([1, 2, 3].map(() => chiama('POST', `${t}/inviti`, amministratore, senzaId)));
