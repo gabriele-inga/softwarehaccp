@@ -1,8 +1,9 @@
 /** Gesti che cambiano i numeri: un'operazione nuova, un calcolo adesso, un calcolo vecchio. */
 import { expect } from '@playwright/test';
 import postgres from 'postgres';
+import { disattivaOperatore } from '../../../apps/crm/src/server/comandi/operazioni.js';
 import { calcolaRiepiloghi } from '../../../apps/crm/src/server/utilizzo/calcolo.js';
-import { urlAdminDb } from '../ambiente.js';
+import { URL_CRM, urlAdminDb } from '../ambiente.js';
 
 /** Una connessione di amministratore del database di prova, per preparare e per controllare. */
 export async function conAdmin<T>(fai: (sql: postgres.Sql) => Promise<T>): Promise<T> {
@@ -59,4 +60,11 @@ export const fermaIlCalcoloDa = (ore: number): Promise<void> =>
       update crm.calcolo set iniziato_il = iniziato_il - ${ore}::int * interval '1 hour',
         finito_il = finito_il - ${ore}::int * interval '1 hour'
       where esito = 'ok'`;
+  });
+
+/** Come `haccp-crm-comando operatore-disattiva`, con lo stesso codice e i permessi di `crm_ops`. */
+export const disattiva = (email: string): Promise<{ sessioniChiuse: number }> =>
+  conAdmin(async (sql) => {
+    await sql`set session authorization crm_ops`;
+    return disattivaOperatore({ sql, origine: URL_CRM, lanciatoDa: 'prove' }, email);
   });

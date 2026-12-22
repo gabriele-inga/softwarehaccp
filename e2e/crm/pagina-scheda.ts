@@ -4,6 +4,7 @@
  */
 import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { piano } from './pagina-elenco.js';
+import { eAutomatica } from './rete.js';
 import type { Attivita, Scheda, Utilizzo } from './scheda.js';
 
 /** Moduli usati dalle aziende di esempio, come li scrive la pagina (senza maiuscole). */
@@ -41,7 +42,9 @@ export class PaginaScheda {
   /** Fa un gesto che apre la scheda e restituisce ciò che il servizio ha mandato. */
   async apri(id: string, gesto?: () => Promise<unknown>): Promise<[Scheda, Utilizzo]> {
     const attese = Promise.all([
-      this.page.waitForResponse((r) => percorso(r) === `/api/aziende/${id}`),
+      this.page.waitForResponse(
+        (r) => percorso(r) === `/api/aziende/${id}` && !eAutomatica(r.request()),
+      ),
       this.page.waitForResponse((r) => percorso(r) === `/api/aziende/${id}/utilizzo`),
     ]);
     await (gesto ? gesto() : this.page.goto(`/aziende/${id}`));

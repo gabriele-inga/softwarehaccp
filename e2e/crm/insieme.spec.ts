@@ -3,10 +3,16 @@
  * arriva secondo vede prima com'è adesso, e solo dopo decide. Due browser veri, ognuno con il suo
  * operatore; il secondo cambia i dati dalle pagine, come farebbe una persona.
  */
-import type { BrowserContext, Locator, Page } from '@playwright/test';
-import { bersagliPiccoli, entra, senzaScorrimentoOrizzontale, violazioniAxe } from './aiuti.js';
-import { expect, test as base } from './fixture.js';
-import type { OperatoreCrm } from './operatori.js';
+import type { Locator, Page } from '@playwright/test';
+import {
+  bersagliPiccoli,
+  cambiaTema,
+  entra,
+  senzaScorrimentoOrizzontale,
+  violazioniAxe,
+} from './aiuti.js';
+import { crea, creaNota, creaPromemoria, test as base } from './due-operatori.js';
+import { expect } from './fixture.js';
 import { data } from './pagina-elenco.js';
 import {
   aziendaLibera,
@@ -26,25 +32,11 @@ const PROMEMORIA = 'Promemoria';
 /** Per un secondo il pulsante che conferma non risponde: nessuno ha ancora letto. */
 const LETTURA_MS = 1200;
 
-interface Collega {
-  page: Page;
-  operatore: OperatoreCrm;
-}
-
-const test = base.extend<{ id: string; collega: Collega; esiti: string[] }>({
+const test = base.extend<{ id: string; esiti: string[] }>({
   /** L'azienda, con il primo operatore già entrato in `page`. */
   id: async ({ page, operatori, operatore }, use) => {
     await entra(page, operatori, operatore);
     await use((await aziendaLibera(page, TRATTORIA)).id);
-  },
-  collega: async ({ browser, controllo, operatori }, use) => {
-    const contesto: BrowserContext = await browser.newContext();
-    controllo.segui(contesto);
-    const page = await contesto.newPage();
-    const operatore = await operatori.attivato();
-    await entra(page, operatori, operatore);
-    await use({ page, operatore });
-    await contesto.close();
   },
   /** Le modifiche mandate dal primo operatore, con la risposta: «PUT 409». */
   esiti: async ({ page }, use) => {
@@ -61,15 +53,6 @@ const test = base.extend<{ id: string; collega: Collega; esiti: string[] }>({
 
 const avviso = (modulo: Locator): Locator =>
   modulo.getByRole('group', { name: 'È cambiato intanto' });
-
-async function crea(page: Page, percorso: string, corpo: object): Promise<string> {
-  const r = await chiama(page, 'POST', percorso, corpo);
-  expect(r.stato, percorso).toBe(201);
-  return (r.corpo as { id: string }).id;
-}
-
-const creaNota = (page: Page, id: string, testo: string) =>
-  crea(page, `/api/aziende/${id}/note`, { tipo: 'altro', testo, chiave: crypto.randomUUID() });
 
 /** I testi delle note che il servizio ha adesso. */
 async function testiSalvati(page: Page, id: string): Promise<string[]> {
@@ -163,9 +146,9 @@ test('Nota cambiata dall’altro: prima si legge la sua, poi «Salva lo stesso»
   await expect(modulo.getByLabel('Testo')).toHaveValue(mio);
 
   await test.step('l’avviso si legge nei due temi e sul telefono', async () => {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme });
-      expect.soft(await violazioniAxe(page), colorScheme).toEqual([]);
+    for (const tema of ['chiaro', 'scuro'] as const) {
+      await cambiaTema(page, tema);
+      expect.soft(await violazioniAxe(page), tema).toEqual([]);
     }
     await senzaScorrimentoOrizzontale(page);
     if (info.project.name.endsWith('mobile')) expect.soft(await bersagliPiccoli(page)).toEqual([]);
@@ -276,7 +259,7 @@ test('Risposta persa: si salva di nuovo, senza un falso avviso e senza due modif
   esiti,
 }) => {
   const [partenza, mio] = [unico('Partenza'), unico('Salvato senza saperlo')];
-  const percorso = `/api/note/${await creaNota(page, id, partenza)}`;
+  const percorso = `/api/note/${(await creaNota(page, id, partenza)).id}`;
   const modulo = await apriNota(page, id, partenza, 'Modifica');
   await modulo.getByLabel('Testo').fill(mio);
   rete.senzaRisposta.push(percorso);
@@ -299,14 +282,6 @@ async function apriPromemoria(page: Page, id: string, titolo: string): Promise<L
   return modulo;
 }
 
-const creaPromemoria = (page: Page, id: string, chi: string, titolo: string, scadenza: string) =>
-  crea(page, `/api/aziende/${id}/promemoria`, {
-    titolo,
-    scadenza,
-    assegnatarioId: chi,
-    chiave: crypto.randomUUID(),
-  });
-
 test('Promemoria cambiato insieme: restano le modifiche di tutti e due, poi si toglie', async ({
   page,
   operatore,
@@ -316,7 +291,11 @@ test('Promemoria cambiato insieme: restano le modifiche di tutti e due, poi si t
 }) => {
   const oggi = giornoRoma(new Date());
   const [partenza, mio, suo] = [unico('Richiamare'), unico('Titolo mio'), unico('Titolo suo')];
-  await creaPromemoria(page, id, operatore.id, partenza, piuGiorni(oggi, 3));
+  await creaPromemoria(page, id, {
+    chi: operatore.id,
+    titolo: partenza,
+    scadenza: piuGiorni(oggi, 3),
+  });
   const modulo = await apriPromemoria(page, id, partenza);
   await modulo.getByLabel('Che cosa c’è da fare').fill(mio);
   const altro = await apriPromemoria(collega.page, id, partenza);
@@ -362,7 +341,11 @@ test('Promemoria chiuso intanto: quello che ho scritto resta, e non c’è nient
   esiti,
 }) => {
   const [partenza, mio] = [unico('Sentire'), unico('Scritto a metà')];
-  await creaPromemoria(page, id, operatore.id, partenza, giornoRoma(new Date()));
+  await creaPromemoria(page, id, {
+    chi: operatore.id,
+    titolo: partenza,
+    scadenza: giornoRoma(new Date()),
+  });
   const modulo = await apriPromemoria(page, id, partenza);
   await modulo.getByLabel('Che cosa c’è da fare').fill(mio);
   await collega.page.goto(`/aziende/${id}`);
@@ -390,7 +373,7 @@ test('Referente cambiato insieme: restano le modifiche di tutti e due, poi si el
   esiti,
 }) => {
   const nome = unico('Rif');
-  const idReferente = await crea(page, `/api/aziende/${id}/referenti`, {
+  const { id: idReferente } = await crea(page, `/api/aziende/${id}/referenti`, {
     nome,
     ruolo: 'Cuoco',
     telefono: '000 0000001',

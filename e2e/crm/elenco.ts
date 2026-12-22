@@ -27,6 +27,8 @@ export interface RigaElenco {
   fineProva: string | null;
   statoCommerciale: string;
   etichette: { id: string; nome: string; colore: string }[];
+  /** Scadenza del promemoria aperto più vicino, di chiunque sia (F-357). */
+  prossimoPromemoria: string | null;
 }
 
 export interface RispostaElenco {

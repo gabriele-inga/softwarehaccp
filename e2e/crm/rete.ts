@@ -33,6 +33,20 @@ export interface Rete {
   ferma(): Promise<void>;
 }
 
+/** Le letture che la pagina rifà da sola lo dichiarano con questa intestazione (F-358). */
+export const eAutomatica = (r: { headers(): Record<string, string> }): boolean =>
+  r.headers()['x-crm-automatica'] !== undefined;
+
+/** Una richiesta nata da un gesto: non un controllo, né una lettura rifatta dalla pagina. */
+export function eGesto(r: { url(): string; headers(): Record<string, string> }): boolean {
+  const { pathname } = new URL(r.url());
+  return (
+    pathname.startsWith('/api/') &&
+    !['/api/novita', '/api/sessione'].includes(pathname) &&
+    !eAutomatica(r)
+  );
+}
+
 /** Un indirizzo locale a caso, lontano da quelli che usa `e2e/server.ts` (127.0.0.x). */
 export const indirizzoLocale = (): string =>
   `127.${String(randomInt(20, 250))}.${String(randomInt(0, 256))}.${String(randomInt(1, 255))}`;

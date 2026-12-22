@@ -189,6 +189,15 @@ function misura(n: Violazione['nodes'][number]): string {
     : ` [${String(d.fgColor)} su ${String(d.bgColor)}, ${String(d.contrastRatio)}]`;
 }
 
+/**
+ * Cambia tema a pagina aperta e aspetta che la pagina l'abbia fatto suo: prima di allora nessuna
+ * animazione è ancora partita, e axe misurerebbe i colori a metà del passaggio.
+ */
+export async function cambiaTema(page: Page, tema: 'chiaro' | 'scuro'): Promise<void> {
+  await page.emulateMedia({ colorScheme: tema === 'scuro' ? 'dark' : 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-tema', tema);
+}
+
 /** Violazioni gravi o critiche (WCAG 2.1 A/AA). La CSP vieta gli script aggiunti: si valuta. */
 export async function violazioniAxe(page: Page): Promise<string[]> {
   await animazioniFinite(page);

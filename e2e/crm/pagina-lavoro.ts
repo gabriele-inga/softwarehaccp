@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { cercaAziende, type RigaElenco } from './elenco.js';
 import { righeNelDatabase } from './registro.js';
+import { eGesto } from './rete.js';
 
 export const TRATTORIA = 'Trattoria da Esempio S.r.l.';
 export const ZAFFERANO = 'Zafferano Bistrot (demo)';
@@ -78,7 +79,7 @@ export async function finoInFondo(page: Page, pulsante: string): Promise<number>
   for (let testo = pulsante; testo !== FINE; pezzi++) {
     expect(pezzi, 'i pezzi finiscono').toBeLessThan(80);
     await expect(altre).toBeFocused();
-    const partita = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/api/'));
+    const partita = page.waitForRequest((r) => eGesto(r));
     await page.keyboard.press('Enter');
     await (await (await partita).response())?.finished();
     await expect

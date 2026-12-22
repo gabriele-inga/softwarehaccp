@@ -5,6 +5,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { RigaElenco, RispostaElenco } from './elenco.js';
+import { eAutomatica } from './rete.js';
 import { giorniFa } from './verifica/calcolo.js';
 
 export const NOMI = {
@@ -131,7 +132,9 @@ export class PaginaElenco {
    * secondi: la pagina ha già le righe e non le richiede (si usa `mostra`).
    */
   async dopo(gesto: () => Promise<unknown>): Promise<RispostaElenco> {
-    const attesa = this.page.waitForResponse('**/api/aziende/cerca');
+    const attesa = this.page.waitForResponse(
+      (r) => new URL(r.url()).pathname === '/api/aziende/cerca' && !eAutomatica(r.request()),
+    );
     const inizio = performance.now();
     await gesto();
     const risposta = await attesa;
