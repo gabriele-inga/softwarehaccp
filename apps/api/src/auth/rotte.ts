@@ -1,5 +1,6 @@
 import {
   auditAccesso,
+  hashPasswordUtente,
   leggiSessioneDispositivo,
   membershipAttive,
   giroInizialeDaFare,
@@ -10,8 +11,11 @@ import {
 } from '@haccp/db';
 import {
   ATTESA_REINVIO_VERIFICA_SECONDI,
+  MESSAGGI_PASSWORD,
+  passwordContieneEmail,
   schemaCambioPassword,
   schemaErrore,
+  schemaEsitoVerificaEmail,
   schemaLogin,
   schemaNomeUtente,
   schemaNuovaPassword,
@@ -32,6 +36,7 @@ import { metadatiRichiesta } from '../richiesta.js';
 import { CODICE_UTENTE_NON_ATTIVO, type AccodaEmail, type Auth } from './auth.js';
 import { avviaSfidaCodiceEmail, rotteCodiceEmail } from './codice-email/rotte.js';
 import { aggiungiCookie } from './cookie.js';
+import { verificaPassword } from './password.js';
 
 export interface DipendenzeAuth {
   db: Db;
@@ -81,6 +86,18 @@ function codiceAuth(e: unknown): string {
 function emailTentata(corpo: unknown): string | null {
   if (typeof corpo !== 'object' || corpo === null || !('email' in corpo)) return null;
   return typeof corpo.email === 'string' ? corpo.email : null;
+}
+
+/** Email nel contenuto (non ancora verificato) del link di conferma, un JWT di Better Auth. */
+function emailDelLink(token: string): string | null {
+  try {
+    const contenuto: unknown = JSON.parse(
+      Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'),
+    );
+    return z.object({ email: z.string() }).safeParse(contenuto).data?.email ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Traduce gli errori di Better Auth nel formato di docs/06; il resto diventa un 500. */
@@ -166,6 +183,26 @@ export function rotteAuth(
   }
 
   rotteCodiceEmail(istanza, dipendenze, completaAccesso);
+
+  /**
+   * F-402 (B-12, B-40): regole della nuova password che dipendono dall'account: non contiene
+   * l'indirizzo email e non è quella attuale. 400 `VALIDAZIONE` sul campo, come lo schema.
+   */
+  async function controllaNuovaPassword(
+    utente: { id: string; email: string },
+    password: string,
+    campo: string,
+  ): Promise<void> {
+    const rifiuta = (messaggio: string) =>
+      new ErroreApi(400, 'VALIDAZIONE', messaggio, { [campo]: [messaggio] });
+    if (passwordContieneEmail(password, utente.email)) {
+      throw rifiuta(MESSAGGI_PASSWORD.contieneEmail);
+    }
+    const hash = await hashPasswordUtente(db, utente.id);
+    if (hash && (await verificaPassword({ hash, password }))) {
+      throw rifiuta(MESSAGGI_PASSWORD.ugualeAPrima);
+    }
+  }
 
   /**
    * F-264: sessione di chi cambia il proprio account. Sul tablet condiviso (accesso con il PIN,
@@ -306,6 +343,16 @@ export function rotteAuth(
       },
     },
     async (req, reply) => {
+      // Prima di consumare il link: una password rifiutata non lo brucia. Un link non valido o
+      // scaduto lo segnala Better Auth (400 `COLLEGAMENTO_NON_VALIDO`).
+      const contesto = await auth.$context;
+      const verifica = await contesto.internalAdapter.findVerificationValue(
+        `reset-password:${req.body.token}`,
+      );
+      if (verifica && verifica.expiresAt > new Date()) {
+        const utente = await contesto.internalAdapter.findUserById(verifica.value);
+        if (utente) await controllaNuovaPassword(utente, req.body.password, 'password');
+      }
       try {
         await auth.api.resetPassword({
           body: { token: req.body.token, newPassword: req.body.password },
@@ -337,6 +384,11 @@ export function rotteAuth(
     },
     async (req, reply) => {
       const { user } = await sessionePersonale(req);
+      // L'uguaglianza con la password attuale la controlla già lo schema.
+      if (passwordContieneEmail(req.body.nuova, user.email)) {
+        const messaggio = MESSAGGI_PASSWORD.contieneEmail;
+        throw new ErroreApi(400, 'VALIDAZIONE', messaggio, { nuova: [messaggio] });
+      }
       let risultato;
       try {
         risultato = await auth.api.changePassword({
@@ -379,10 +431,17 @@ export function rotteAuth(
         tags: ['auth'],
         summary: "Conferma l'indirizzo email con il link ricevuto",
         body: schemaVerificaEmail,
-        response: { 204: z.null().describe('Email verificata'), 400: schemaErrore },
+        response: { 200: schemaEsitoVerificaEmail, 400: schemaErrore },
       },
     },
     async (req, reply) => {
+      // F-402 (B-29): il link vale finché non scade e Better Auth risponde allo stesso modo anche
+      // se l'indirizzo era già confermato. Lo stato si legge prima, dall'email del link; la firma
+      // e la scadenza le verifica `verifyEmail` (un link manomesso resta un errore).
+      const email = emailDelLink(req.body.token);
+      const prima = email
+        ? await (await auth.$context).internalAdapter.findUserByEmail(email)
+        : null;
       try {
         await auth.api.verifyEmail({
           query: { token: req.body.token },
@@ -391,7 +450,7 @@ export function rotteAuth(
       } catch (e) {
         return erroreAuth(reply, e);
       }
-      return reply.code(204).send(null);
+      return reply.send({ giaConfermata: prima?.user.emailVerified === true });
     },
   );
 

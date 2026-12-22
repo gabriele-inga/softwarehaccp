@@ -108,6 +108,11 @@ export const testiComune = {
   nonTrovata: {
     titolo: 'Pagina non trovata',
     testo: 'L’indirizzo richiesto non esiste o non è più disponibile.',
+    // F-402 (B-26): indirizzo di un'azienda che non esiste o di cui non si fa parte.
+    aziendaTitolo: 'Non hai accesso a questa azienda',
+    aziendaTesto:
+      'L’indirizzo è di un’azienda che non esiste o di cui non fai parte. Se pensi che sia un errore, chiedi all’amministratore dell’azienda di invitarti.',
+    aziendaTorna: 'Torna alla tua azienda',
   },
   // F-267: pagina di un'area che sta arrivando, o che non è arrivata.
   paginaInArrivo: {

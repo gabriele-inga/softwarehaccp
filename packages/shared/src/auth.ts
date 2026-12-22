@@ -14,23 +14,46 @@ const email = z
 
 const nome = z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(100);
 
+/** F-402: messaggi delle regole della password usati anche dall'api (stessi testi ovunque). */
+export const MESSAGGI_PASSWORD = {
+  soloSpazi: 'La password non può essere fatta solo di spazi',
+  contieneEmail: 'La password non può contenere il tuo indirizzo email',
+  ugualeAPrima: 'Scegli una password diversa da quella di prima',
+} as const;
+
 const nuovaPassword = z
   .string()
   .min(PASSWORD_MIN, { error: `La password deve avere almeno ${String(PASSWORD_MIN)} caratteri` })
   .max(PASSWORD_MAX, {
     error: `La password può avere al massimo ${String(PASSWORD_MAX)} caratteri`,
   })
+  // F-402 (B-39): niente password di soli spazi (o altri caratteri invisibili).
+  .refine((p) => p.trim() !== '', { error: MESSAGGI_PASSWORD.soloSpazi })
   // F-082: niente password note dalle violazioni (lista locale).
   .refine((p) => !passwordCompromessa(p), {
     error: 'Password troppo comune o già comparsa in violazioni di dati: scegline un’altra',
   });
 
-export const schemaRegistrazione = z.object({
-  email,
-  password: nuovaPassword,
-  nome,
-  cognome: nome.optional(),
-});
+/**
+ * F-402 (B-12): la password non può essere l'indirizzo email né contenerlo (maiuscole e spazi
+ * ignorati). Vale per la registrazione, il recupero e il cambio dal profilo (lato api).
+ */
+export function passwordContieneEmail(password: string, email: string): boolean {
+  const indirizzo = email.trim().toLowerCase();
+  return indirizzo !== '' && password.replace(/\s+/g, '').toLowerCase().includes(indirizzo);
+}
+
+export const schemaRegistrazione = z
+  .object({
+    email,
+    password: nuovaPassword,
+    nome,
+    cognome: nome.optional(),
+  })
+  .refine((d) => !passwordContieneEmail(d.password, d.email), {
+    path: ['password'],
+    error: MESSAGGI_PASSWORD.contieneEmail,
+  });
 export type DatiRegistrazione = z.infer<typeof schemaRegistrazione>;
 
 /** Al login non si ripetono le regole della password: l'errore resta generico. */
@@ -78,12 +101,22 @@ export type DatiNomeUtente = z.input<typeof schemaNomeUtente>;
 export const schemaVerificaEmail = z.object({ token });
 export type DatiVerificaEmail = z.infer<typeof schemaVerificaEmail>;
 
+/** F-402 (B-29): esito del link di conferma; aperto di nuovo dice che era già confermato. */
+export const schemaEsitoVerificaEmail = z.object({ giaConfermata: z.boolean() });
+export type EsitoVerificaEmail = z.infer<typeof schemaEsitoVerificaEmail>;
+
 /**
  * Validità dei link monouso inviati via email, in ore (F-129: unico punto usato da api, testi
  * delle email e interfaccia). Parametri tecnici di sicurezza, non valori HACCP.
  */
 /** Parametri tecnici (non HACCP): validità dei link inviati per email. */
 export const VALIDITA_LINK_ORE = { resetPassword: 1, verificaEmail: 24, invito: 168 } as const;
+
+/**
+ * F-082: login sbagliati per email prima del blocco temporaneo e durata della finestra.
+ * Parametri tecnici di sicurezza (non HACCP), unico punto per api e pagina di accesso (F-402).
+ */
+export const BLOCCO_ACCESSI_ACCOUNT = { tentativi: 10, minuti: 15 } as const;
 
 /** F-129: attesa minima tra due reinvii del link di verifica allo stesso utente (secondi). */
 export const ATTESA_REINVIO_VERIFICA_SECONDI = 60;

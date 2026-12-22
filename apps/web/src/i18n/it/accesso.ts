@@ -22,6 +22,16 @@ export const testiAccesso = {
     reinvioInCorso: 'Invio in corso…',
     reinviato: 'Ti abbiamo inviato un nuovo codice: vale solo l’ultimo ricevuto.',
     altroAccount: 'Accedi con un altro account',
+    // F-402 (B-17): blocco dei tentativi con il tempo vero e avviso prima del blocco.
+    bloccato_one: 'Troppi tentativi di accesso: per sicurezza puoi riprovare tra {{count}} minuto.',
+    bloccato_other:
+      'Troppi tentativi di accesso: per sicurezza puoi riprovare tra {{count}} minuti.',
+    bloccatoRecupero: 'Se non ricordi la password, reimpostala subito: ',
+    recuperaPassword: 'recupera la password',
+    tentativiRimasti_one:
+      'Ti resta {{count}} tentativo: poi l’accesso a questo account si blocca per {{minuti}} minuti.',
+    tentativiRimasti_other:
+      'Ti restano {{count}} tentativi: poi l’accesso a questo account si blocca per {{minuti}} minuti.',
   },
   registrazione: {
     titolo: 'Crea un account',
@@ -66,6 +76,8 @@ export const testiAccesso = {
     titolo: 'Conferma dell’indirizzo email',
     inCorso: 'Verifica in corso…',
     completata: 'Indirizzo email confermato. Grazie!',
+    // F-402 (B-29): link aperto di nuovo dopo la conferma.
+    giaConfermata: 'Il tuo indirizzo email era già confermato: non serve fare altro.',
     mancaCollegamento: 'Collegamento incompleto: apri di nuovo il link ricevuto via email.',
     vaiInizio: 'Vai all’inizio',
   },

@@ -1,6 +1,6 @@
 /** Lista locale di password compromesse (F-082). */
 import { describe, expect, it } from 'vitest';
-import { schemaNuovaPassword, schemaRegistrazione } from './auth.js';
+import { passwordContieneEmail, schemaNuovaPassword, schemaRegistrazione } from './auth.js';
 import { passwordCompromessa } from './password-comuni.js';
 
 describe('password compromesse', () => {
@@ -31,5 +31,25 @@ describe('password compromesse', () => {
         nome: 'A',
       }).success,
     ).toBe(true);
+  });
+
+  it('F-402: niente password di soli spazi né con dentro il proprio indirizzo email', () => {
+    const spazi = schemaNuovaPassword.safeParse({
+      token: 'abcdefghijklmnop',
+      password: ' '.repeat(14),
+    });
+    expect(spazi.success).toBe(false);
+    expect(spazi.error?.issues[0]?.message).toMatch(/solo di spazi/);
+
+    const registra = (email: string, password: string) =>
+      schemaRegistrazione.safeParse({ email, password, nome: 'Marco' });
+    const uguale = registra('marco.rossi@esempio.it', 'marco.rossi@esempio.it');
+    expect(uguale.success).toBe(false);
+    expect(uguale.error?.issues[0]).toMatchObject({ path: ['password'] });
+    expect(registra('Marco.Rossi@Esempio.it', 'MARCO.ROSSI@esempio.it!').success).toBe(false);
+    expect(registra('marco.rossi@esempio.it', 'cavallo-batteria-graffetta').success).toBe(true);
+
+    expect(passwordContieneEmail('x marco@esempio.it 1', 'marco@esempio.it')).toBe(true);
+    expect(passwordContieneEmail('marco-esempio-lungo', 'marco@esempio.it')).toBe(false);
   });
 });
