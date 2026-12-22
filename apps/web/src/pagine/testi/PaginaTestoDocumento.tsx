@@ -12,6 +12,7 @@ import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDocumento, useNuovaVersione } from '../../api/documenti.js';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { queryModelloDocumento } from '../../api/modelli-documento.js';
 import {
   queryTestoDocumento,
@@ -84,6 +85,7 @@ export function PaginaTestoDocumento() {
         <ModificaTesto
           tenantId={tenantId}
           documento={d}
+          ultimaVersioneId={dettaglio.data?.versioni[0]?.id ?? null}
           testo={testo.data}
           modello={vuoto ? (modello.data ?? null) : null}
           modelloNonApplicato={modelloId !== undefined && !vuoto}
@@ -103,12 +105,15 @@ export function PaginaTestoDocumento() {
 function ModificaTesto({
   tenantId,
   documento: d,
+  ultimaVersioneId,
   testo,
   modello,
   modelloNonApplicato,
 }: {
   tenantId: string;
   documento: Documento;
+  /** F-401: ultima versione del documento quando si è iniziato a scrivere. */
+  ultimaVersioneId: string | null;
   testo: TestoDocumento | null;
   modello: ModelloDocumento | null;
   modelloNonApplicato: boolean;
@@ -118,6 +123,12 @@ function ModificaTesto({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const versione = useNuovaVersione(tenantId, documentoId, d.sedeId);
+  // F-401: un solo salvataggio per tocco ripetuto; la versione ha un id deciso qui (nessun
+  // doppione nei nuovi tentativi) e dice da quale versione si è partiti: se un'altra scheda ne ha
+  // salvata una nel frattempo, l'api rifiuta invece di scartare in silenzio il lavoro dell'altra.
+  const invio = useInvioUnico();
+  const [idVersione] = useState(() => crypto.randomUUID());
+  const [dopoVersioneId] = useState(ultimaVersioneId);
   // Contenuto iniziale: la bozza non ancora versionata, altrimenti il testo dell'ultima versione.
   // F-251: senza testo né bozza, il punto di partenza può essere un modello di documento.
   const [contenuto, setContenuto] = useState<ContenutoTesto>(
@@ -177,7 +188,12 @@ function ModificaTesto({
     try {
       const { file, escluse: n } = await fileDocx(tenantId, d.titolo, finale);
       setEscluse(n);
-      const v = await versione.mutateAsync({ file, note: note.trim() || null });
+      const v = await versione.mutateAsync({
+        id: idVersione,
+        dopoVersioneId,
+        file,
+        note: note.trim() || null,
+      });
       await salvaTestoVersione(tenantId, documentoId, finale, v.id);
       await queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'documenti'] });
       void navigate({
@@ -268,7 +284,7 @@ function ModificaTesto({
                   : null
             }
           >
-            <Pulsante disabled={salvando} aria-busy={salvando} onClick={() => void salva()}>
+            <Pulsante disabled={salvando} aria-busy={salvando} onClick={() => void invio(salva)}>
               {salvando ? t('salvataggio') : t('salva')}
             </Pulsante>
           </BarraSalva>

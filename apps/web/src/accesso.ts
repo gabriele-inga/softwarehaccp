@@ -37,6 +37,47 @@ export function ricordaDispositivo(abbinato: boolean): void {
   }
 }
 
+/**
+ * F-401 (collaudo B-07): la sessione è scaduta mentre si usava il software. La pagina di accesso
+ * lo dice e, se qualcosa è stato tenuto da parte (registrazione in coda, bozza di un modulo), lo
+ * dice anche. Segni su questa scheda, letti una volta.
+ */
+const CHIAVE_SCADUTA = 'haccp.sessioneScaduta';
+const CHIAVE_TENUTI = 'haccp.datiTenuti';
+
+function segna(chiave: string): void {
+  try {
+    sessionStorage.setItem(chiave, '1');
+  } catch {
+    // archiviazione non disponibile: la pagina di accesso resta quella normale
+  }
+}
+
+/** Un dato compilato è stato messo da parte (es. nella coda del dispositivo) per dopo l'accesso. */
+export function segnaDatiTenuti(): void {
+  segna(CHIAVE_TENUTI);
+}
+
+/** Sessione scaduta? E con dati tenuti da parte? */
+export function leggiSessioneScaduta(): { datiTenuti: boolean } | null {
+  try {
+    if (sessionStorage.getItem(CHIAVE_SCADUTA) !== '1') return null;
+    return { datiTenuti: sessionStorage.getItem(CHIAVE_TENUTI) === '1' };
+  } catch {
+    return null;
+  }
+}
+
+/** Toglie i segni: l'avviso vale per una sola apertura della pagina di accesso. */
+export function dimenticaSessioneScaduta(): void {
+  try {
+    sessionStorage.removeItem(CHIAVE_SCADUTA);
+    sessionStorage.removeItem(CHIAVE_TENUTI);
+  } catch {
+    // archiviazione non disponibile: niente da togliere
+  }
+}
+
 /** Porta all'accesso ricordando la pagina corrente; non fa nulla se si è già lì. */
 export function vaiAllAccesso(router: ReturnType<typeof creaRouter>): void {
   const { pathname, href } = router.state.location;
@@ -47,6 +88,7 @@ export function vaiAllAccesso(router: ReturnType<typeof creaRouter>): void {
     void router.navigate({ to: PERCORSO_DISPOSITIVO });
     return;
   }
+  segna(CHIAVE_SCADUTA);
   void router.navigate({ to: PERCORSO_ACCESSO, search: { ritorno: percorsoSicuro(href) } });
 }
 

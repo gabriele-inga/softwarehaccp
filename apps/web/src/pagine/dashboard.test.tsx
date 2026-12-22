@@ -171,6 +171,7 @@ const nc = (n: number, titolo: string, gravita: object | null) => ({
   verificataDa: null,
   verificataIl: null,
   firmaChiusuraId: null,
+  aggiornataIl: '2026-01-15T07:05:00.000Z',
   permessi: { modifica: true, transizioni: [], verifica: false },
 });
 const elencoNc = {

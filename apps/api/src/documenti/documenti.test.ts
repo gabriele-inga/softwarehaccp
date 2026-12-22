@@ -1,5 +1,5 @@
 /** Archivio documenti (F-055) su PostgreSQL reale: categorie, ricerca, scadenze, ambito, audit. */
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { dataLocale } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -469,5 +469,49 @@ describe('archivio documenti', () => {
         )
       ).statusCode,
     ).toBe(404);
+  });
+});
+
+describe('invii ripetuti e due schede (F-401)', () => {
+  it('stesso id: un documento e una versione sola; versione da una scheda vecchia: 409', async () => {
+    const { t, s1, amministratore } = await azienda();
+    const categoriaId = (
+      await chiama('POST', `${t}/categorie-documento`, amministratore, { nome: 'Procedure' })
+    ).json<{ id: string }>().id;
+    const id = randomUUID();
+    const corpo = { id, titolo: 'Procedura', categoriaId, sedeId: s1 };
+    // Tre invii con file diversi (ogni tocco carica il suo): un documento solo.
+    const file = await Promise.all([1, 2, 3].map(() => carica(amministratore, t, s1)));
+    const risposte = await Promise.all(
+      file.map((fileId) => chiama('POST', `${t}/documenti`, amministratore, { ...corpo, fileId })),
+    );
+    expect(risposte.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    const [n] = await admin<{ n: number }[]>`
+      select count(*)::int as n from documento where id = ${id}`;
+    expect(n?.n).toBe(1);
+    const versioni = async () =>
+      (await chiama('GET', `${t}/documenti/${id}`, amministratore)).json<{
+        versioni: { id: string; numero: number }[];
+      }>().versioni;
+    const v1 = (await versioni())[0]?.id ?? '';
+    expect(await versioni()).toHaveLength(1);
+
+    // Nuova versione ripetuta con lo stesso id: una sola v2.
+    const idV2 = randomUUID();
+    const nuova = async (corpoVersione: object) =>
+      chiama('POST', `${t}/documenti/${id}/versioni`, amministratore, {
+        fileId: await carica(amministratore, t, s1),
+        ...corpoVersione,
+      });
+    const doppie = await Promise.all([1, 2].map(() => nuova({ id: idV2, dopoVersioneId: v1 })));
+    expect(doppie.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect((await versioni()).map((v) => v.numero)).toEqual([2, 1]);
+    // L'altra scheda aveva visto solo la v1: la sua versione non scavalca la v2 in silenzio.
+    const vecchia = await nuova({ id: randomUUID(), dopoVersioneId: v1 });
+    expect(vecchia.statusCode).toBe(409);
+    expect(codiceErrore(vecchia)).toBe('VERSIONE_CAMBIATA');
+    expect(await versioni()).toHaveLength(2);
+    // Senza `dopoVersioneId` (caricamento di un file) nessun controllo, come prima.
+    expect((await nuova({})).statusCode).toBe(201);
   });
 });

@@ -87,7 +87,7 @@ export async function leggiDocumento(tx: Tx, id: string): Promise<RigaDocumento 
 
 export async function creaDocumento(
   tx: Tx,
-  riga: Omit<typeof documento.$inferInsert, 'id'>,
+  riga: Omit<typeof documento.$inferInsert, 'id'> & { id?: string },
 ): Promise<RigaDocumento> {
   const [r] = await tx.insert(documento).values(riga).returning();
   if (!r) throw new Error('documento non creato');
@@ -110,7 +110,9 @@ export async function modificaDocumento(
 /** Nuova versione con numero progressivo (lock del documento per non duplicare il numero). */
 export async function aggiungiVersione(
   tx: Tx,
-  riga: Omit<typeof documentoVersione.$inferInsert, 'id' | 'numero' | 'caricataIl'>,
+  riga: Omit<typeof documentoVersione.$inferInsert, 'id' | 'numero' | 'caricataIl'> & {
+    id?: string;
+  },
 ): Promise<typeof documentoVersione.$inferSelect> {
   await tx.execute(
     sql`select 1 from ${documento} where ${documento.id} = ${riga.documentoId} for update`,

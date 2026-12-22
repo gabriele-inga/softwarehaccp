@@ -5,9 +5,10 @@ import {
   type RuoloInvitabile,
 } from '@haccp/shared';
 import { Selezione } from '@haccp/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErroreApi } from '../../api/errori.js';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useInvita, useModificaMembro } from '../../api/persone.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -84,6 +85,16 @@ export function InvitaPersona({
 }) {
   const { t } = useTranslation('persone');
   const invita = useInvita(tenantId);
+  // F-401: un solo invio per tocco ripetuto; per la stessa email lo stesso id nei nuovi tentativi
+  // (l'api non crea un secondo invito né manda un'altra email).
+  const invio = useInvioUnico();
+  const idInviti = useRef(new Map<string, string>());
+  const idPer = (indirizzo: string) => {
+    const k = indirizzo.trim().toLowerCase();
+    const id = idInviti.current.get(k) ?? crypto.randomUUID();
+    idInviti.current.set(k, id);
+    return id;
+  };
   const [email, setEmail] = useState('');
   const [ruolo, setRuolo] = useState<RuoloScelto>('dipendente');
   const [fine, setFine] = useState('');
@@ -113,20 +124,17 @@ export function InvitaPersona({
       invita.reset();
       return;
     }
-    invita.mutate(
-      {
+    void invio(async () => {
+      const i = await invita.mutateAsync({
+        id: idPer(email),
         email: email.trim(),
         ruolo,
         tutteLeSedi: tutte,
         sedi: tutte ? [] : scelte,
         ...(ruolo === 'auditor' && fine ? { validoAl: fineGiorno(fine).toISOString() } : {}),
-      },
-      {
-        onSuccess: (i) => {
-          onInviato(i.email);
-        },
-      },
-    );
+      });
+      onInviato(i.email);
+    });
   }
 
   return (

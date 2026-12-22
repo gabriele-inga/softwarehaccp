@@ -15,6 +15,7 @@ import { queryPlanimetria } from '../../api/infestanti.js';
 import { queryCompilazione, queryOggi, useRegistra, type InCoda } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ProteggiModulo } from '../../componenti/ProteggiModulo.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl, urlPresente } from '../../componenti/anteprima/sorgenti.js';
 import { DdtRicevimento } from '../lotti/DdtRicevimento.js';
@@ -439,18 +440,20 @@ export function PaginaCompila() {
             {d.template === 'infestanti' ? (
               <PlanimetriaPostazioni tenantId={tenantId} sedeId={d.sedeId} />
             ) : null}
-            <Modulo
-              // F-170: dal riquadro dei mancati cambia la finestra sulla stessa pagina.
-              key={`${String(giro)}-${inizio ?? ''}`}
-              tenantId={tenantId}
-              dati={d}
-              finestra={giro === 0 ? finestra : null}
-              onSalvata={(e, valori) => {
-                const scadenza = valori['scadenza_prodotto'];
-                setScadenzaRicevuta(typeof scadenza === 'string' ? scadenza : null);
-                setSalvata(e);
-              }}
-            />
+            {/* F-401 (collaudo B-16): «Indietro» o ricarica a metà chiedono prima conferma. */}
+            <ProteggiModulo key={`${String(giro)}-${inizio ?? ''}`}>
+              <Modulo
+                // F-170: dal riquadro dei mancati cambia la finestra sulla stessa pagina.
+                tenantId={tenantId}
+                dati={d}
+                finestra={giro === 0 ? finestra : null}
+                onSalvata={(e, valori) => {
+                  const scadenza = valori['scadenza_prodotto'];
+                  setScadenzaRicevuta(typeof scadenza === 'string' ? scadenza : null);
+                  setSalvata(e);
+                }}
+              />
+            </ProteggiModulo>
           </>
         )
       ) : null}

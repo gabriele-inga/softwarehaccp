@@ -540,6 +540,8 @@ export {
 } from './profilo.js';
 // F-280: CSV e import dei fornitori.
 export { tuttiIFornitori } from './fornitori.js';
+// F-401: invii ripetuti e modifiche concorrenti.
+export * from './idempotenza.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

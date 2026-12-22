@@ -22,6 +22,8 @@ const almenoUnaSede = (v: { tutteLeSedi?: boolean; sedi?: string[] }) =>
 
 export const schemaNuovoInvito = z
   .object({
+    /** F-401: id deciso dal client: un invio ripetuto non crea (né spedisce) un altro invito. */
+    id: z.uuid().optional(),
     email: z.email({ error: 'Email non valida' }).trim().toLowerCase().max(254),
     /** F-024: anche l'Auditor, sempre con la fine dell'accesso (`validoAl`). */
     ruolo: z.enum([...RUOLI_INVITABILI, 'auditor']),

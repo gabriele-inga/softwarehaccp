@@ -3,6 +3,7 @@ import { IndicatoreStato, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { queryVerificaFirma, useVerificaNc } from '../../api/nc.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AreaTesto } from './campi.js';
@@ -12,6 +13,7 @@ import { classeSchedaNc, dataOraNc } from './comune.js';
 function ModuloVerifica({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
   const { t } = useTranslation('nc');
   const verifica = useVerificaNc(tenantId, nc.id);
+  const invio = useInvioUnico();
   const [esito, setEsito] = useState<'efficace' | 'non_efficace' | ''>('');
   const [nota, setNota] = useState('');
   return (
@@ -38,7 +40,7 @@ function ModuloVerifica({ tenantId, nc }: { tenantId: string; nc: NonConformita 
         className="md:self-start"
         disabled={!esito || verifica.isPending}
         onClick={() => {
-          if (esito) verifica.mutate({ esito, nota: nota.trim() || null });
+          if (esito) void invio(() => verifica.mutateAsync({ esito, nota: nota.trim() || null }));
         }}
       >
         {t('registraVerifica')}

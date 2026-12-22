@@ -68,6 +68,12 @@ export const testiNc = {
     responsabileBreve: 'Responsabile: {{nome}}',
     tornaElenco: 'Torna alle non conformità',
     apriNc: 'Apri la non conformità',
+    bozzaRipresa:
+      'Abbiamo ripreso quello che avevi scritto e non era ancora stato salvato. Controllalo e salva.',
+    ricomincia: 'Ricomincia da capo',
+    conflitto:
+      'Questi dati sono stati modificati nel frattempo (in un’altra scheda o da un’altra persona): le tue modifiche non sono state salvate.',
+    caricaAggiornati: 'Carica i dati aggiornati',
     salvataggio: 'Salvataggio…',
     obbligatorio: 'Campo obbligatorio',
     gravitaNessuna: 'Non indicata',

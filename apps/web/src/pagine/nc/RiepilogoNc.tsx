@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { Check, ChevronRight, ClipboardList, UserCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useModificaNc, useTransizioneNc } from '../../api/nc.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Firma } from '../../componenti/Firma.js';
@@ -115,6 +116,7 @@ export function RiepilogoNc({
 }) {
   const { t } = useTranslation('nc');
   const modifica = useModificaNc(tenantId, nc.id);
+  const invio = useInvioUnico();
   const puoAssegnare = nc.permessi.modifica && gestione && nc.responsabile?.id !== io;
   return (
     <Scheda className="gap-4 md:p-5">
@@ -152,7 +154,7 @@ export function RiepilogoNc({
           className="w-full"
           disabled={modifica.isPending}
           onClick={() => {
-            modifica.mutate({ responsabileId: io });
+            void invio(() => modifica.mutateAsync({ responsabileId: io }));
           }}
         >
           <UserCheck aria-hidden="true" className="size-4" />
@@ -199,6 +201,8 @@ function useEtichettaAzione() {
 export function Transizioni({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
   const { t } = useTranslation('nc');
   const passa = useTransizioneNc(tenantId, nc.id);
+  // F-401: un tocco ripetuto prima del nuovo disegno non manda un secondo passaggio di stato.
+  const invio = useInvioUnico();
   const etichetta = useEtichettaAzione();
   const [nota, setNota] = useState('');
   const [firmando, setFirmando] = useState(false);
@@ -225,14 +229,10 @@ export function Transizioni({ tenantId, nc }: { tenantId: string; nc: NonConform
                 setFirmando(true);
                 return;
               }
-              passa.mutate(
-                { a, nota: nota.trim() || null },
-                {
-                  onSuccess: () => {
-                    setNota('');
-                  },
-                },
-              );
+              void invio(async () => {
+                await passa.mutateAsync({ a, nota: nota.trim() || null });
+                setNota('');
+              });
             }}
           >
             {etichetta(nc.stato, a)}

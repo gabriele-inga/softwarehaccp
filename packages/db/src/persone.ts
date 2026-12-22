@@ -123,8 +123,13 @@ export function invitiInAttesa(tx: Tx): Promise<RigaInvito[]> {
 /** Nuovo invito; revoca quelli ancora in attesa per la stessa email. */
 export async function creaInvito(
   tx: Tx,
-  riga: Omit<typeof invito.$inferInsert, 'id' | 'creatoIl'>,
+  riga: Omit<typeof invito.$inferInsert, 'id' | 'creatoIl'> & { id?: string },
 ): Promise<RigaInvito> {
+  // F-401: due inviti contemporanei alla stessa email passano uno alla volta, così il secondo
+  // revoca il primo invece di lasciarne due in attesa.
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended('invito:' || app_tenant_id()::text || ':' || lower(${riga.email}), 0))`,
+  );
   await tx
     .update(invito)
     .set({ revocatoIl: sql`now()` })

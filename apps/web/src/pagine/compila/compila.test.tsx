@@ -3,6 +3,7 @@ import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { archivioInMemoria, coda, usaArchivio } from '../../offline/coda.js';
 import { apriPagina } from '../../test/apri.js';
 
 const fetchFinto = vi.fn<typeof fetch>();
@@ -769,5 +770,54 @@ describe('compilazione rapida', () => {
         registrazioneId: inviate[0]?.id,
       },
     ]);
+  });
+});
+
+describe('sessione scaduta e uscita a metà (F-401)', () => {
+  it('sessione scaduta alla conferma: la registrazione va in coda e l’accesso lo dice', async () => {
+    await usaArchivio(archivioInMemoria());
+    rispondi();
+    const base = fetchFinto.getMockImplementation();
+    fetchFinto.mockImplementation((url, init) =>
+      init?.method === 'POST' && String(url).endsWith(`/sedi/${S}/registrazioni`)
+        ? Promise.resolve(
+            json({ errore: { codice: 'NON_AUTENTICATO', messaggio: 'Sessione assente' } }, 401),
+          )
+        : (base?.(url, init) ?? Promise.reject(new Error('mock'))),
+    );
+    const { router } = await apriPagina(`/t/${T}/compila/${P1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
+    tasto('3');
+    tasto('Conferma');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/accedi');
+    });
+    expect(
+      await screen.findByText('La sessione è scaduta: accedi di nuovo per continuare.'),
+    ).toBeDefined();
+    expect(screen.getByText(/è stato tenuto da parte su questo dispositivo/)).toBeDefined();
+    expect(coda.voci()).toEqual([
+      expect.objectContaining({ corpo: expect.objectContaining({ puntoId: P1 }) as unknown }),
+    ]);
+  });
+
+  it('«Indietro» a metà compilazione chiede prima conferma', async () => {
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/compila/${P1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
+    tasto('3');
+    fireEvent.click(screen.getByRole('link', { name: 'Torna ai controlli di oggi' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Uscire senza salvare?' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Continua a compilare' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    expect(router.state.location.pathname).toBe(`/t/${T}/compila/${P1}`);
+    expect((screen.getByLabelText('Temperatura') as HTMLInputElement).value).toBe('3');
+    fireEvent.click(screen.getByRole('link', { name: 'Torna ai controlli di oggi' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Esci senza salvare' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${T}`);
+    });
   });
 });

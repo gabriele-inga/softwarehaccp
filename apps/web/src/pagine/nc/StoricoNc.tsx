@@ -3,6 +3,9 @@ import { Pulsante } from '@haccp/ui';
 import { Paperclip } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
+import { leggiBozza, togliBozza, useBozzaLocale, useChiaveBozza } from '../../api/bozza-locale.js';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useAllegatoNc, useCommentoNc } from '../../api/nc.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
@@ -10,6 +13,9 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Miniatura } from '../compila/CampoFoto.js';
 import { AreaTesto } from './campi.js';
 import { classeSchedaNc, dataOraNc } from './comune.js';
+
+/** F-401: commento non ancora inviato, con la chiave che lo rende unico. */
+const schemaBozzaCommento = z.object({ chiave: z.uuid(), testo: z.string() });
 
 const CAMPI_NC = [
   'titolo',
@@ -104,7 +110,14 @@ export function CommentiAllegati({ tenantId, nc }: { tenantId: string; nc: NonCo
   const { t } = useTranslation('nc');
   const commenta = useCommentoNc(tenantId, nc.id);
   const allega = useAllegatoNc(tenantId, nc.id, nc.sedeId);
-  const [testo, setTesto] = useState('');
+  const invio = useInvioUnico();
+  const invioFile = useInvioUnico();
+  const chiaveBozza = useChiaveBozza(tenantId, 'nc-commento', nc.id);
+  const [ripresa] = useState(() => leggiBozza(chiaveBozza, schemaBozzaCommento));
+  const [testo, setTesto] = useState(ripresa?.testo ?? '');
+  // Stessa chiave per i nuovi tentativi dello stesso commento: l'api non lo ripete.
+  const [chiave, setChiave] = useState(() => ripresa?.chiave ?? crypto.randomUUID());
+  useBozzaLocale(chiaveBozza, { chiave, testo }, testo.trim() !== '');
   return (
     <section className={classeSchedaNc} aria-label={t('commentiAllegati')}>
       <h2 className="text-titolo-sezione">{t('commentiAllegati')}</h2>
@@ -114,10 +127,11 @@ export function CommentiAllegati({ tenantId, nc }: { tenantId: string; nc: NonCo
           variante="secondario"
           disabled={!testo.trim() || commenta.isPending}
           onClick={() => {
-            commenta.mutate(testo.trim(), {
-              onSuccess: () => {
-                setTesto('');
-              },
+            void invio(async () => {
+              await commenta.mutateAsync({ testo: testo.trim(), chiave });
+              togliBozza(chiaveBozza);
+              setTesto('');
+              setChiave(crypto.randomUUID());
             });
           }}
         >
@@ -133,7 +147,7 @@ export function CommentiAllegati({ tenantId, nc }: { tenantId: string; nc: NonCo
             disabled={allega.isPending}
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) allega.mutate(f);
+              if (f) void invioFile(() => allega.mutateAsync(f));
               e.target.value = '';
             }}
           />

@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryCategorie, useNuovoDocumento } from '../../api/documenti.js';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -37,6 +38,9 @@ export function NuovoDocumento({
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [tentato, setTentato] = useState(false);
+  // F-401: un solo invio per tocco ripetuto; stesso id nei nuovi tentativi (nessun doppione).
+  const invio = useInvioUnico();
+  const [id] = useState(() => crypto.randomUUID());
   const attive = categorie.data?.categorie.filter((c) => c.attiva) ?? [];
   // Una categoria non più attiva non si può scegliere, anche se l'elenco aperto è il suo.
   const categoriaId = attive.some((c) => c.id === scelta) ? scelta : '';
@@ -45,24 +49,21 @@ export function NuovoDocumento({
   function invia() {
     setTentato(true);
     if (!titolo.trim() || !categoriaId || !fileDocumentoValido(file)) return;
-    salva.mutate(
-      {
+    void invio(async () => {
+      const d = await salva.mutateAsync({
+        id,
         titolo: titolo.trim(),
         categoriaId,
         sedeId: aziendale ? null : (sede?.id ?? null),
         scadenza: scadenza || null,
         note: note.trim() || null,
         file,
-      },
-      {
-        onSuccess: (d) => {
-          void navigate({
-            to: '/t/$tenantId/documenti/$documentoId',
-            params: { tenantId, documentoId: d.id },
-          });
-        },
-      },
-    );
+      });
+      void navigate({
+        to: '/t/$tenantId/documenti/$documentoId',
+        params: { tenantId, documentoId: d.id },
+      });
+    });
   }
 
   return (

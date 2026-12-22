@@ -7,6 +7,7 @@
 import {
   aggiungiVersione,
   audit,
+  bloccaChiave,
   creaCategoria,
   creaDocumento,
   elencoCategorie,
@@ -79,6 +80,7 @@ const errori = {
   422: schemaErrore,
 };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+const idUsato = () => new ErroreApi(409, 'ID_GIA_USATO', 'Identificativo già usato');
 const parametriDocumento = z.object({ tenantId: z.uuid(), documentoId: z.uuid() });
 const parametriVersione = z.object({
   tenantId: z.uuid(),
@@ -430,6 +432,17 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
       richiedi(ctx, 'documenti', 'scrittura', b.sedeId);
       const doc = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (b.sedeId && !(await leggiSede(tx, b.sedeId))) throw nonTrovato();
+        // F-401: stesso id = stesso invio ripetuto ⇒ il documento già creato, non un doppione.
+        if (b.id) {
+          await bloccaChiave(tx, `documento:${b.id}`);
+          const esistente = await leggiDocumento(tx, b.id);
+          if (esistente) {
+            if (esistente.creatoDa !== ctx.userId || esistente.sedeId !== b.sedeId) throw idUsato();
+            const [gia] = await pubblici(tx, ctx, [esistente], await elencoCategorie(tx));
+            if (!gia) throw nonTrovato();
+            return gia;
+          }
+        }
         const categoria = await leggiCategoria(tx, b.categoriaId);
         if (!categoria?.attiva) {
           throw new ErroreApi(422, 'CATEGORIA_NON_VALIDA', 'Categoria non valida');
@@ -443,6 +456,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
           throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente');
         }
         const nuovo = await creaDocumento(tx, {
+          ...(b.id ? { id: b.id } : {}),
           fornitoreId: b.fornitoreId ?? null,
           tenantId: ctx.tenantId,
           sedeId: b.sedeId,
@@ -566,14 +580,36 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
       const ctx = contesto(req);
       const b = req.body;
       const versione = await withTenant(db, contestoDb(ctx), async (tx) => {
+        // F-401: le nuove versioni dello stesso documento passano una alla volta.
+        await bloccaChiave(tx, `documento:${req.params.documentoId}`);
         const { d, categorie } = await documentoVisibile(tx, ctx, req.params.documentoId);
         richiedi(ctx, 'documenti', 'scrittura', d.sedeId);
+        // F-401: stesso id = stesso invio ripetuto ⇒ la versione già creata.
+        if (b.id) {
+          const gia = await leggiVersioneDocumento(tx, b.id);
+          if (gia) {
+            if (gia.documentoId !== d.id || gia.caricataDa !== ctx.userId) throw idUsato();
+            return versionePubblica(
+              gia,
+              await nomiUtenti(tx, [gia.caricataDa]),
+              d.versioneCorrenteId,
+            );
+          }
+        }
         if (d.stato !== 'attivo') {
           throw new ErroreApi(422, 'DOCUMENTO_ARCHIVIATO', 'Il documento è archiviato');
         }
         const categoria = categorie.find((c) => c.id === d.categoriaId);
         const conApprovazione = categoria?.richiedeApprovazione ?? false;
         const esistenti = await versioniDocumento(tx, d.id);
+        // F-401: chi salva non ha visto l'ultima versione (salvata da un'altra scheda o persona).
+        if (b.dopoVersioneId !== undefined && (esistenti[0]?.id ?? null) !== b.dopoVersioneId) {
+          throw new ErroreApi(
+            409,
+            'VERSIONE_CAMBIATA',
+            'Nel frattempo è stata salvata un’altra versione del documento: ricarica la pagina.',
+          );
+        }
         if (conApprovazione && esistenti.some((v) => v.stato === 'bozza')) {
           throw new ErroreApi(
             409,
@@ -586,6 +622,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
           throw new ErroreApi(422, 'FILE_NON_VALIDO', 'File non caricato o di un’altra sede');
         }
         const nuova = await aggiungiVersione(tx, {
+          ...(b.id ? { id: b.id } : {}),
           tenantId: ctx.tenantId,
           sedeId: d.sedeId,
           documentoId: d.id,

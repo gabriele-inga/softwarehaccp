@@ -2,6 +2,7 @@ import { Avviso } from '@haccp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNuovaVersione } from '../../api/documenti.js';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
@@ -32,22 +33,22 @@ export function NuovaVersione({
   const [note, setNote] = useState('');
   const [scadenza, setScadenza] = useState('');
   const [tentato, setTentato] = useState(false);
+  // F-401: un solo invio per tocco ripetuto; stesso id nei nuovi tentativi (nessuna versione doppia).
+  const invio = useInvioUnico();
+  const [id] = useState(() => crypto.randomUUID());
 
   function invia() {
     setTentato(true);
     if (!fileDocumentoValido(file)) return;
-    salva.mutate(
-      {
+    void invio(async () => {
+      const v = await salva.mutateAsync({
+        id,
         file,
         note: note.trim() || null,
         ...(scadenza ? { scadenza } : {}),
-      },
-      {
-        onSuccess: (v) => {
-          onFatto(v.stato);
-        },
-      },
-    );
+      });
+      onFatto(v.stato);
+    });
   }
 
   return (
