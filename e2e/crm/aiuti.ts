@@ -219,6 +219,16 @@ export async function violazioniAxe(page: Page): Promise<string[]> {
     );
 }
 
+/** Ciò che è comparso da solo si legge nei due temi, sta nella larghezza e sul telefono si tocca. */
+export async function siLeggeESiTocca(page: Page, telefono: boolean): Promise<void> {
+  for (const tema of ['scuro', 'chiaro'] as const) {
+    await cambiaTema(page, tema);
+    expect.soft(await violazioniAxe(page), tema).toEqual([]);
+  }
+  await senzaScorrimentoOrizzontale(page);
+  if (telefono) expect.soft(await bersagliPiccoli(page)).toEqual([]);
+}
+
 /** Controlli più piccoli di 48 px sul telefono (come `e2e/test/accessibilita.spec.ts`). */
 export function bersagliPiccoli(page: Page): Promise<string[]> {
   return page.evaluate(() => {

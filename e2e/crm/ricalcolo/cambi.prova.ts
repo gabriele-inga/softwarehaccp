@@ -5,16 +5,16 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { Browser, Page } from '@playwright/test';
-import { entra } from '../aiuti.js';
+import { entra, siLeggeESiTocca } from '../aiuti.js';
+import { cambiaAzienda } from '../due-operatori.js';
 import {
-  aspettaIlCalcolo,
   cercaAziende,
   misureIndipendenti,
   rigaAttesa,
   rigaMostrata,
   type RigaElenco,
 } from '../elenco.js';
-import { expect, test as base } from '../fixture.js';
+import { expect } from '../fixture.js';
 import type { OperatoreCrm } from '../operatori.js';
 import {
   ERRORI,
@@ -30,34 +30,13 @@ import {
 import { motivo as motivoUtilizzo, PaginaElenco, piano as piatto } from '../pagina-elenco.js';
 import { righeNelDatabase } from '../registro.js';
 import { scheda } from '../scheda.js';
-import { Cliente, VERSO_IL_PROGRAMMA } from './programma.js';
+import { test } from './nuovo-cliente.js';
+import type { Cliente } from './programma.js';
 import { ricalcola } from './ricalcolo.js';
 
 const CALENDARIO = 'Calendario delle attività';
 /** Parole che il cliente non deve trovare da nessuna parte. */
 const motivoSegreto = (): string => `Motivo solo per noi ${randomUUID().slice(0, 8)}`;
-
-type NuovoCliente = (dati: { nome?: string; stato: Stato; piano: Piano }) => Promise<Cliente>;
-
-const test = base.extend<{ nuovoCliente: NuovoCliente }>({
-  nuovoCliente: async ({ playwright, page, operatori, operatore }, use) => {
-    await entra(page, operatori, operatore);
-    await aspettaIlCalcolo(page);
-    const aperti: { dispose: () => Promise<void> }[] = [];
-    await use(async (dati) => {
-      const api = await playwright.request.newContext(VERSO_IL_PROGRAMMA);
-      aperti.push(api);
-      const nome = dati.nome ?? `Cambi ${randomUUID().slice(0, 8)}`;
-      const cliente = await Cliente.crea(api, { ...dati, nome });
-      // Il CRM mette in elenco un cliente nuovo al calcolo dopo.
-      await ricalcola();
-      return cliente;
-    });
-    for (const api of aperti) await api.dispose();
-    // Le altre prove trovano numeri aggiornati.
-    await ricalcola();
-  },
-});
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -482,6 +461,55 @@ test('Due finestre: il secondo cambio si ferma e fa vedere com’è adesso', asy
   expect(await fotografia(c.id)).toEqual(prima);
   expect(prima).toMatchObject({ stato: 'sospeso', righeCliente: 1, righeCrm: 1 });
   await c.siComportaDa('sospeso');
+});
+
+test('Pannello aperto mentre il collega cambia lo stato: l’avviso lo dice, scelta e motivo restano', async ({
+  page,
+  operatori,
+  collega,
+  nuovoCliente,
+}, info) => {
+  const c = await nuovoCliente({ stato: 'attivo', piano: 'pro' });
+  await page.goto(`/aziende/${c.id}`);
+  const p = new PannelloCambio(page, 'stato');
+  await p.apri();
+  const disdici = p.finestra.getByRole('radio', {
+    name: scelta('attivo', 'disdetto'),
+    exact: true,
+  });
+  await disdici.check();
+  const motivo = motivoSegreto();
+  await p.motivo.fill(motivo);
+  const avviso = p.finestra.getByText('Mentre il pannello era aperto qualcosa è cambiato.');
+  await expect(avviso).toHaveCount(0);
+
+  await cambiaAzienda(collega, operatori, c, 'stato', {
+    causale: 'sospensione',
+    statoAttuale: 'attivo',
+    nuovoStato: 'sospeso',
+  });
+  // Il segnale parte ogni 7 secondi; nessuno preme niente.
+  await expect(avviso).toHaveText(
+    'Mentre il pannello era aperto qualcosa è cambiato. Adesso l’azienda è: Sospeso, piano Pro. ' +
+      'Qui vedi com’era quando hai aperto: per ripartire da adesso chiudi e riapri.',
+    { timeout: 15_000 },
+  );
+  await expect(p.finestra.getByText('Adesso: Attivo', { exact: true })).toBeVisible();
+  await expect(disdici).toBeChecked();
+  await expect(p.motivo).toHaveValue(motivo);
+  await expect(p.motivo).toBeFocused();
+  await siLeggeESiTocca(page, info.project.name.endsWith('mobile'));
+
+  // Come dice l'avviso: si chiude, si riapre e si riparte da adesso.
+  await p.abbandona();
+  await p.apri();
+  await expect(p.finestra.getByText('Adesso: Sospeso', { exact: true })).toBeVisible();
+  await expect(avviso).toHaveCount(0);
+  await expect(p.finestra.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(
+    p.finestra.getByRole('radio', { name: scelta('sospeso', 'attivo'), exact: true }),
+  ).toBeVisible();
+  expect(await fotografia(c.id)).toMatchObject({ stato: 'sospeso', righeCliente: 1, righeCrm: 1 });
 });
 
 test('Risposta persa a cambio fatto: la pagina lo rilegge e non lo rifà', async ({

@@ -8,7 +8,7 @@ import { urlAdminDb } from '../ambiente.js';
 import { aspettaIlCalcolo, misureIndipendenti } from '../elenco.js';
 import { expect, test } from '../fixture.js';
 import { PaginaScheda } from '../pagina-scheda.js';
-import { utilizzo } from '../scheda.js';
+import { scheda, utilizzo } from '../scheda.js';
 
 const SOGLIA_MS = 2000;
 const GIRI = 5;
@@ -56,14 +56,16 @@ test('T3: la scheda più grande si apre in meno di 2 secondi', async ({
   expect(Object.fromEntries(lenti)).toEqual({});
 });
 
-test('Con 2.000 aziende gli utenti attivi per settimana restano quelli dei dati grezzi', async ({
+test('N2: con 2.000 aziende riepilogo e utenti attivi per settimana restano quelli dei dati grezzi', async ({
   page,
   operatori,
   operatoreDiProcesso,
 }, info) => {
   test.skip(!info.project.name.endsWith('desktop'), 'I numeri non dipendono dalla larghezza');
   await entra(page, operatori, operatoreDiProcesso);
-  await aspettaIlCalcolo(page, 150_000);
+  const calcolatoIl = await aspettaIlCalcolo(page, 150_000);
+  // Il riepilogo è dell'ultimo calcolo, gli utenti per settimana si leggono al momento.
+  const alCalcolo = await misureIndipendenti(calcolatoIl);
   const misure = [...(await misureIndipendenti(new Date())).values()];
   const attivi = (m: (typeof misure)[number]) =>
     m.utentiAttiviSettimane.reduce((somma, s) => somma + s.utentiAttivi, 0);
@@ -71,7 +73,29 @@ test('Con 2.000 aziende gli utenti attivi per settimana restano quelli dei dati 
   const ordinate = misure.sort((a, b) => attivi(b) - attivi(a));
   const scelte = ordinate.filter((_, i) => i < 20 || i % 100 === 0);
   expect(scelte.filter((m) => attivi(m) > 0).length).toBeGreaterThanOrEqual(20);
+  expect(scelte.filter((m) => m.spazioByte > 0).length, 'con file caricati').toBeGreaterThan(0);
   for (const m of scelte) {
+    const s = await scheda(page, m.aziendaId);
+    expect(s.calcolatoIl, 'nessun calcolo nel mezzo').toBe(calcolatoIl.toISOString());
+    const c = alCalcolo.get(m.aziendaId);
+    expect.soft(s.riepilogo, `riepilogo di ${m.ragioneSociale}`).toMatchObject({
+      ultimoAccesso: c?.ultimoAccesso,
+      ultimaOperazione: c?.ultimaOperazione,
+      utentiAttivi7: c?.utentiAttivi7,
+      utentiAttivi30: c?.utentiAttivi30,
+      utentiTotali: c?.utentiTotali,
+      operazioni7: c?.operazioni7,
+      operazioni30: c?.operazioni30,
+      spazioByte: c?.spazioByte,
+      indicatore: c?.indicatore,
+      indicatoreRegola: c?.regola,
+      passi: {
+        sede: c?.passoSede,
+        invito: c?.passoInvito,
+        giro: c?.passoGiro,
+        registrazione: c?.passoRegistrazione,
+      },
+    });
     const { settimane } = await utilizzo(page, m.aziendaId, 30);
     expect
       .soft(

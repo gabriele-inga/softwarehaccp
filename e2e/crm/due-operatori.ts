@@ -2,7 +2,7 @@
 import { expect, type Page } from '@playwright/test';
 import { entra } from './aiuti.js';
 import { test as base } from './fixture.js';
-import type { OperatoreCrm } from './operatori.js';
+import type { OperatoreCrm, Operatori } from './operatori.js';
 import { chiama } from './pagina-lavoro.js';
 
 export interface Collega {
@@ -63,4 +63,20 @@ export async function cambia(
   const r = await chiama(page, metodo, percorso, corpo);
   expect([200, 204], `${metodo} ${percorso}`).toContain(r.stato);
   return r.corpo;
+}
+
+/** Il collega cambia stato o piano di un'azienda, con il suo codice e il nome scritto giusto. */
+export async function cambiaAzienda(
+  { page, operatore }: Collega,
+  operatori: Operatori,
+  azienda: { id: string; nome: string },
+  che: 'stato' | 'piano',
+  valori: { causale: string } & Record<string, string>,
+): Promise<void> {
+  await cambia(page, 'POST', `/api/aziende/${azienda.id}/${che}`, {
+    ...valori,
+    motivo: 'Cambio fatto dal collega',
+    confermaNome: azienda.nome,
+    codice: await operatori.codice(operatore),
+  });
 }

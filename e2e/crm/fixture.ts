@@ -24,6 +24,9 @@ export interface Controllo {
 /** Ciò che la console scrive per ogni risposta 4xx/5xx: gli stati si controllano a parte. */
 const RISPOSTA_IN_CONSOLE = /^Failed to load resource: the server responded with a status of/;
 
+/** Richiesta annullata dalla pagina, come la chiamano Chromium e Firefox. */
+const ANNULLATA = ['net::ERR_ABORTED', 'NS_BINDING_ABORTED'];
+
 function sorveglia(contesto: BrowserContext, problemi: string[]): void {
   contesto.on('console', (m) => {
     if (m.type() === 'error' && !RISPOSTA_IN_CONSOLE.test(m.text())) {
@@ -40,7 +43,7 @@ function sorveglia(contesto: BrowserContext, problemi: string[]): void {
   contesto.on('requestfailed', (r) => {
     const motivo = r.failure()?.errorText ?? '';
     // Richiesta annullata dalla pagina stessa (cambio di pagina, lettura non più necessaria).
-    if (motivo !== 'net::ERR_ABORTED') {
+    if (!ANNULLATA.includes(motivo)) {
       problemi.push(`richiesta fallita: ${r.method()} ${r.url()} ${motivo}`);
     }
   });

@@ -4,17 +4,7 @@
  * valgono per tutti, e i cambi delle prove in parallelo si vedrebbero anche qui.
  */
 import type { Locator, Page, Request } from '@playwright/test';
-import {
-  alloAccesso,
-  bersagliPiccoli,
-  cambiaTema,
-  entra,
-  esci,
-  FRASI,
-  senzaScorrimentoOrizzontale,
-  titolo,
-  violazioniAxe,
-} from '../aiuti.js';
+import { alloAccesso, entra, esci, FRASI, siLeggeESiTocca, titolo } from '../aiuti.js';
 import {
   cambia,
   crea,
@@ -31,6 +21,7 @@ import {
   chiama,
   pannello,
   riga,
+  salva,
   TRATTORIA,
   unico,
   ZAFFERANO,
@@ -77,16 +68,6 @@ async function guarda(page: Page, percorso: string, richieste: Request[]): Promi
 /** L'avviso fisso in basso, con il suo «Aggiorna»: Clienti e Registro ne hanno anche un altro. */
 const avvisoFisso = (page: Page, frase: string): Locator =>
   page.getByRole('status').filter({ hasText: frase });
-
-/** Ciò che è comparso da solo si legge nei due temi e, sul telefono, si tocca. */
-async function siLeggeESiTocca(page: Page, telefono: boolean): Promise<void> {
-  for (const tema of ['scuro', 'chiaro'] as const) {
-    await cambiaTema(page, tema);
-    expect.soft(await violazioniAxe(page), tema).toEqual([]);
-  }
-  await senzaScorrimentoOrizzontale(page);
-  if (telefono) expect.soft(await bersagliPiccoli(page)).toEqual([]);
-}
 
 /** Le righe della pagina anche con un pannello aperto sopra. */
 const rigaDietro = (page: Page, testo: string): Locator =>
@@ -319,6 +300,70 @@ test('Un testo a metà resta com’è mentre arrivano le novità, anche se la no
     .click();
   await expect(modulo).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Note', exact: true })).toBeFocused();
+});
+
+test('Etichette: quelle create, cambiate o tolte dall’altro si vedono da sole, anche nel modulo', async ({
+  page,
+  id,
+  collega,
+  richieste,
+}, info) => {
+  const altro = collega.page;
+  const telefono = info.project.name.endsWith('mobile');
+  const [prima, sua, mia, ultima] = [unico('Fiera'), unico('Sua'), unico('Mia'), unico('Ultima')];
+  const TUTTE = 'Tutte le etichette';
+  await guarda(page, '/impostazioni?parte=etichette', richieste);
+
+  const etichetta = await crea(altro, '/api/etichette', { nome: prima, colore: 'info' });
+  const rinomina = (nome: string) =>
+    cambia(altro, 'PUT', `/api/etichette/${etichetta.id}`, { nome, colore: 'successo' });
+  await expect(riga(page, TUTTE, prima)).toContainText('Non usata', DA_SOLO);
+  await cambia(altro, 'PUT', `/api/aziende/${id}/etichette`, {
+    aggiungi: [etichetta.id],
+    togli: [],
+  });
+  await expect(riga(page, TUTTE, prima)).toContainText('Usata da 1 azienda', DA_SOLO);
+  expect(percorsi(richieste, eGesto)).toEqual([]);
+
+  await test.step('nel modulo aperto: si vede la sua, ciò che ho scritto resta', async () => {
+    await page.getByRole('button', { name: `Modifica: ${prima}` }).click();
+    const modulo = pannello(page, 'Modifica l’etichetta');
+    const nome = modulo.getByLabel('Nome');
+    await nome.fill(mia);
+    await rinomina(sua);
+    const intanto = modulo.getByRole('status').filter({ hasText: sua });
+    await expect(intanto).toContainText(
+      'È cambiato mentre lo stavi modificando. Adesso è così:',
+      DA_SOLO,
+    );
+    await expect(intanto).toContainText(
+      'Se salvi, il nome e il colore che vedi qui sotto prendono il posto di questi.',
+    );
+    await expect(nome).toHaveValue(mia);
+    await expect(nome).toBeFocused();
+    await siLeggeESiTocca(page, telefono);
+    await salva(modulo);
+    await expect(riga(page, TUTTE, mia)).toBeVisible();
+    await expect(riga(page, TUTTE, sua)).toHaveCount(0);
+  });
+
+  await test.step('nell’elenco dei clienti cambia nome al suo posto', async () => {
+    const clienti = new PaginaElenco(page, telefono);
+    await guarda(page, '/', richieste);
+    await expect(clienti.riga(TRATTORIA)).toContainText(mia);
+    await rinomina(ultima);
+    await expect(clienti.riga(TRATTORIA)).toContainText(ultima, DA_SOLO);
+    await expect(clienti.riga(TRATTORIA)).not.toContainText(mia);
+    expect(percorsi(richieste, eGesto)).toEqual([]);
+  });
+
+  await test.step('nella scheda sparisce quando l’altro la elimina', async () => {
+    await guarda(page, `/aziende/${id}`, richieste);
+    await expect(page.getByRole('list', { name: 'Etichette', exact: true })).toContainText(ultima);
+    await cambia(altro, 'DELETE', `/api/etichette/${etichetta.id}`);
+    await expect(page.locator('main')).not.toContainText(ultima, DA_SOLO);
+    expect(percorsi(richieste, eGesto)).toEqual([]);
+  });
 });
 
 test('Una nota in cima non sposta ciò che si legge, e il focus non si perde', async ({

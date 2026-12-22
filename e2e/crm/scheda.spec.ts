@@ -128,11 +128,11 @@ test('S2: solo i referenti del CRM, il principale per primo', async ({ page, ese
   expect((await scheda(page, esempio(MAI_ENTRATA).id)).referenti).toEqual([]);
 });
 
-test('S3: utilizzo per modulo e per settimana, uguale al registro grezzo', async ({
+test('S3: utilizzo per modulo e per settimana di ogni azienda, uguale al registro grezzo', async ({
   page,
   esempio,
 }) => {
-  for (const nome of [TUTTOBENE, TRE_SEDI, CHIUSA, MAI_ENTRATA]) {
+  for (const { ragioneSociale: nome } of ATTESI) {
     const { id } = esempio(nome);
     const s = await scheda(page, id);
     const tutte = await operazioniGrezze(id, new Date(s.calcolatoIl ?? ''));
