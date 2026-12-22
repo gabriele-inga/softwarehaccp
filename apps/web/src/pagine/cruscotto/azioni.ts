@@ -33,7 +33,7 @@ export interface AzioneRapida {
     | '/t/$tenantId/scansiona'
     | '/t/$tenantId/oggi'
     | '/t/$tenantId/nc/nuova'
-    | '/t/$tenantId/lotti'
+    | '/t/$tenantId/ricevi-merce'
     | '/t/$tenantId/pulizie'
     | '/t/$tenantId/etichette-interne'
     | '/t/$tenantId/documenti/nuovo'
@@ -73,7 +73,8 @@ export const AZIONI_RAPIDE: readonly AzioneRapida[] = [
   },
   {
     id: 'ricevi',
-    to: '/t/$tenantId/lotti',
+    // F-404 (collaudo B-04): il modulo del ricevimento, non l'elenco dei lotti in giacenza.
+    to: '/t/$tenantId/ricevi-merce',
     Icona: Package,
     colore: 'acciaio',
     nelBanner: true,

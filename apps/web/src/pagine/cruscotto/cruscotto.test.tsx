@@ -76,6 +76,16 @@ describe('saluto e frase del giorno', () => {
     expect(fraseDelGiorno(t, { daFare: 3, mancati: 0 })).toBe('Oggi restano 3 controlli da fare.');
   });
 
+  it('senza controlli non dice che è tutto a posto (F-404, collaudo B-11)', () => {
+    expect(fraseDelGiorno(t, { daFare: 0, nc: 0, senzaControlli: true })).toBe(
+      'Oggi non ci sono ancora controlli pianificati in questa sede e non ci sono non conformità aperte.',
+    );
+  });
+
+  it('«Ricevi merce» apre il modulo del ricevimento, non i lotti (F-404, collaudo B-04)', () => {
+    expect(AZIONI_RAPIDE.find((a) => a.id === 'ricevi')?.to).toBe('/t/$tenantId/ricevi-merce');
+  });
+
   it('nessuna frase promette la conformità', () => {
     const frasi = [
       fraseDelGiorno(t, { daFare: 0, mancati: 0, nc: 0 }),

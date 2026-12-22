@@ -195,7 +195,7 @@ export const testiAccesso = {
     titolo: 'Chi sei?',
     titoloAbbina: 'Abbina questo dispositivo',
     abbinaIntro:
-      'Inserisci il codice mostrato all’Amministratore in Altro › Dispositivi condivisi. Il codice vale una sola volta e per poco tempo.',
+      'Inserisci il codice mostrato all’Amministratore in Impostazioni › Dispositivi condivisi (sul telefono Menu › Dispositivi condivisi). Il codice vale una sola volta e per poco tempo.',
     codice: 'Codice di abbinamento',
     // Collaudo M-11: errori sul campo del codice.
     codiceObbligatorio: 'Scrivi il codice di abbinamento.',

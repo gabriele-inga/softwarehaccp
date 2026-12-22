@@ -65,8 +65,15 @@ const campiAzienda = {
     .trim()
     .min(1, { error: 'Campo obbligatorio' })
     .max(200, { error: 'Al massimo 200 caratteri' }),
+  // F-404 (collaudo B-38): con 11 cifre il problema è la cifra di controllo, non la lunghezza.
   piva: facoltativo(
-    z.string().refine(partitaIvaValida, { error: 'Partita IVA non valida (11 cifre)' }),
+    z
+      .string()
+      .refine((v) => /^\d{11}$/.test(v), {
+        error: 'La Partita IVA è fatta di 11 cifre',
+        abort: true,
+      })
+      .refine(partitaIvaValida, { error: 'Partita IVA non valida: controlla le cifre' }),
   ),
   codiceFiscale: z
     .string()

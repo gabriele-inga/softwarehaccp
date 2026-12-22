@@ -19,6 +19,7 @@ import { api } from '../api/client.js';
 import { queryContesto } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { LinkFinestra } from '../componenti/FinestraProgramma.js';
+import { corrispondePagina, SINONIMI_PAGINA } from '../componenti/ricerca-pagine.js';
 import { RigheGiri } from '../giro/RigheGiri.js';
 import { avviaGiro } from '../giro/stato.js';
 import { gruppiVisibili, sezioniVisibili, type IdGruppo, type PaginaMenu } from '../menu.js';
@@ -151,7 +152,7 @@ function CardInAttesa() {
  * argomento con le sue pagine. Le cose personali (profilo, uscita) sono nel menu del profilo.
  */
 export function PaginaAltro() {
-  const { t } = useTranslation(['altro', 'menu', 'legale', 'giro']);
+  const { t } = useTranslation(['altro', 'menu', 'legale', 'giro', 'ricerca']);
   const { tenantId } = rotta.useParams();
   const router = useRouter();
   const idCerca = useId();
@@ -169,9 +170,13 @@ export function PaginaAltro() {
       api.get(`/t/${encodeURIComponent(tenantId)}/file/spazio`, schemaSpazioFile, signal),
   });
 
-  const cercato = filtro.trim().toLocaleLowerCase('it');
-  const corrisponde = (nome: string) =>
-    cercato === '' || nome.toLocaleLowerCase('it').includes(cercato);
+  const cercato = filtro.trim();
+  // F-404 (collaudo B-10): anche le parole dei clienti della pagina («bolla» trova i DDT).
+  const corrisponde = (nome: string, to?: string) => {
+    if (cercato === '') return true;
+    const chiave = to ? SINONIMI_PAGINA[to] : undefined;
+    return corrispondePagina(nome, chiave ? t(`ricerca:sinonimi.${chiave}`) : '', cercato);
+  };
 
   const sezioni = sezioniVisibili(contesto.data)
     .map(({ sezione, voci }) => ({
@@ -193,7 +198,7 @@ export function PaginaAltro() {
             };
           });
         })
-        .filter((r) => corrisponde(r.nome)),
+        .filter((r) => corrisponde(r.nome, r.to)),
     }))
     .filter((s) => s.righe.length > 0);
 
@@ -211,7 +216,7 @@ export function PaginaAltro() {
         titolo,
         descrizione: t(`menu:descrizioni.${gruppo.id}`),
         // Cercando il nome dell'argomento («persone») si vede tutta la sua card.
-        righe: corrisponde(titolo) ? righe : righe.filter((r) => corrisponde(r.nome)),
+        righe: corrisponde(titolo) ? righe : righe.filter((r) => corrisponde(r.nome, r.to)),
       };
     })
     .filter((g) => g.righe.length > 0);
@@ -221,7 +226,7 @@ export function PaginaAltro() {
   );
 
   const conAiuto = [t('menu:aiutoTitolo'), t('menu:profilo.guida'), t('giro:scegli')].some(
-    corrisponde,
+    (testo) => corrisponde(testo),
   );
 
   // Su desktop le sezioni fatte solo di voci della barra laterale non si ripetono.

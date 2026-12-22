@@ -35,7 +35,14 @@ import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../api/query.js';
 import { queryRicerca } from '../api/ricerca.js';
 import { scegliSede } from '../api/sede-corrente.js';
-import { normalizza, pagineConsentite, type PaginaRicerca } from './ricerca-pagine.js';
+import {
+  corrispondePagina,
+  normalizza,
+  pagineConsentite,
+  SINONIMI_PAGINA,
+  type PaginaRicerca,
+} from './ricerca-pagine.js';
+import { useDesktop } from './useDesktop.js';
 
 /** Pausa di digitazione prima di interrogare il server (ms). */
 const ATTESA_DIGITAZIONE = 250;
@@ -176,7 +183,8 @@ function Palette({
   tenantId: string;
   onChiudi: (navigato: boolean) => void;
 }) {
-  const { t } = useTranslation(['ricerca', 'altro', 'nav']);
+  const { t } = useTranslation(['ricerca', 'altro', 'nav', 'menu', 'lotti']);
+  const desktop = useDesktop();
   const navigate = useNavigate();
   const finestra = useRef<HTMLDialogElement>(null);
   const campo = useRef<HTMLInputElement>(null);
@@ -210,8 +218,16 @@ function Palette({
   const opzioni = useMemo<Opzione[]>(() => {
     const testo = normalizza(q);
     const pagine = pagineConsentite(contesto.data)
-      .map((p) => ({ pagina: p, titolo: t(p.testo) }))
-      .filter((p) => testo === '' || normalizza(p.titolo).includes(testo))
+      .map((p) => {
+        const chiave = SINONIMI_PAGINA[p.to];
+        return {
+          pagina: p,
+          titolo: t(p.testo),
+          sinonimi: chiave ? t(`ricerca:sinonimi.${chiave}`) : '',
+        };
+      })
+      // F-404 (collaudo B-10): anche le parole dei clienti («frigo», «bolla», «ASL»).
+      .filter((p) => testo === '' || corrispondePagina(p.titolo, p.sinonimi, testo))
       .slice(0, testo === '' ? undefined : MAX_PAGINE)
       .map(({ pagina, titolo }): Opzione => ({
         gruppo: 'pagina',
@@ -439,7 +455,7 @@ function Palette({
         </button>
       </div>
       <p id={idAiuto} className="sr-only">
-        {t('ricerca:suggerimento')}
+        {desktop ? t('ricerca:suggerimento') : t('ricerca:suggerimentoTocco')}
       </p>
       <p role="status" className="px-4 pt-2 text-sm text-neutro-600 empty:hidden">
         {stato}

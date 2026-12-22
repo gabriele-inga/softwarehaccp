@@ -22,6 +22,7 @@ import { useSedeCorrente } from '../api/sede-corrente.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { useDesktop } from '../componenti/useDesktop.js';
 import { Benvenuto } from './cruscotto/Benvenuto.js';
+import { SenzaControlli, senzaControlli } from './cruscotto/SenzaControlli.js';
 import { dataEstesa } from './cruscotto/saluto.js';
 // ── corsia B ──
 import { GiacenzeDaControllare } from './giacenze/GiacenzeDaControllare.js';
@@ -145,7 +146,7 @@ export function PaginaOggi({
   const piano = useQuery(queryPianoPulizie(tenantId, sedeId));
   const vociPiano = new Set(piano.data?.voci.map((v) => v.puntoId) ?? []);
   const pulizieOra = d?.daFare.filter((c) => c.inCorso && vociPiano.has(c.puntoId)).length ?? 0;
-  const vuoto = d && d.daFare.length + d.mancati.length + d.fatti.length + d.aEvento.length === 0;
+  const vuoto = senzaControlli(d);
 
   return (
     <ContenitorePagina larghezza="piena" className="gap-5">
@@ -175,14 +176,14 @@ export function PaginaOggi({
         <Benvenuto
           tenantId={tenantId}
           inAttesa={oggi.isPending}
-          numeri={{ daFare: d?.daFare.length, mancati: d?.mancati.length }}
+          numeri={{ daFare: d?.daFare.length, mancati: d?.mancati.length, senzaControlli: vuoto }}
           escluse={['controlli']}
         />
       ) : null}
       {oggi.error ? <AvvisoErrore errore={oggi.error} /> : null}
       {vuoto ? (
         <Scheda>
-          <p className="text-neutro-600">{t('nessunaConfigurazione')}</p>
+          <SenzaControlli tenantId={tenantId} sedeId={sedeId} />
         </Scheda>
       ) : null}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">

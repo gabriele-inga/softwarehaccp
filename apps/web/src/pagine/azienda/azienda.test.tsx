@@ -102,7 +102,7 @@ describe('crea la tua azienda', () => {
     compila('Ragione sociale', 'Trattoria da Esempio');
     compila(/Partita IVA/, '12345678901');
     fireEvent.click(screen.getByRole('button', { name: 'Crea l’azienda' }));
-    expect(await screen.findByText('Partita IVA non valida (11 cifre)')).toBeDefined();
+    expect(await screen.findByText('Partita IVA non valida: controlla le cifre')).toBeDefined();
     expect(corpi('POST', '/api/v1/tenant')).toEqual([]);
 
     compila(/Partita IVA/, '01234567897');

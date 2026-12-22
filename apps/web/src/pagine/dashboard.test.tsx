@@ -613,11 +613,14 @@ describe('cruscotto', () => {
         'Ancora nessun dato in questo periodo.',
       ),
     ).toBeDefined();
+    // F-404 (collaudo B-11): niente «tutto a posto», ma l'invito a creare il primo punto.
+    const daFareOggi = within(screen.getByRole('region', { name: 'Da fare oggi' }));
+    expect(await daFareOggi.findByText(/non ci sono ancora punti di controllo/)).toBeDefined();
     expect(
-      await within(screen.getByRole('region', { name: 'Da fare oggi' })).findByText(
-        /Nessun controllo pianificato/,
-      ),
-    ).toBeDefined();
+      daFareOggi
+        .getByRole('link', { name: 'Crea il primo punto di controllo' })
+        .getAttribute('href'),
+    ).toBe(`/t/${T}/impostazioni/punti-controllo`);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
