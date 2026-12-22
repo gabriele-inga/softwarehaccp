@@ -1,3 +1,4 @@
+import { numeroOppureNull } from '@haccp/shared';
 import { Avviso } from '@haccp/ui';
 import { useTranslation } from 'react-i18next';
 import { ErroreApi } from '../../api/errori.js';
@@ -6,7 +7,8 @@ import type { testiSpedizioni } from '../../i18n/it/spedizioni.js';
 
 type CodiceErrore = keyof (typeof testiSpedizioni)['spedizioni']['errori'];
 
-export const numero = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
+/** Quantità all'italiana (F-400): `null` se vuota, `NaN` se non valida o negativa. */
+export const numero = (v: string) => numeroOppureNull(v, { negativi: false });
 
 /** F-205: messaggio specifico per gli errori delle spedizioni, altrimenti quello comune. */
 export function ErroreSpedizione({ errore }: { errore: unknown }) {

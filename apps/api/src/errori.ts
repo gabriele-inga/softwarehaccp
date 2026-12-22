@@ -2,6 +2,10 @@ import type { CorpoErrore } from '@haccp/shared';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
+// F-400 (collaudo B-17): i messaggi predefiniti di Zod in italiano («Too small: expected…» arrivava
+// fino all'utente, anche dalla coda offline). I messaggi scritti negli schemi restano quelli.
+z.config(z.locales.it());
+
 /** Input che non rispetta lo schema Zod della rotta (body, query, params). */
 export class ErroreValidazione extends Error {
   constructor(readonly zod: z.ZodError) {
@@ -9,9 +13,27 @@ export class ErroreValidazione extends Error {
     this.name = 'ErroreValidazione';
   }
 
-  /** Errori per campo, come in `dettagli` delle risposte 400 `VALIDAZIONE`. */
+  /**
+   * Errori per campo, come in `dettagli` delle risposte 400 `VALIDAZIONE` (chiave = primo livello
+   * del percorso). F-400 (collaudo B-17): di un'unione si riportano i messaggi scritti negli schemi
+   * (es. «Il minimo non può superare il massimo») invece del generico «Input non valido».
+   */
   get dettagli(): unknown {
-    return z.flattenError(this.zod).fieldErrors;
+    const campi: Record<string, string[]> = {};
+    for (const issue of this.zod.issues) {
+      const chiave = issue.path.length > 0 ? String(issue.path[0]) : '_';
+      const messaggi =
+        issue.code === 'invalid_union'
+          ? issue.errors
+              .flat()
+              .filter((i) => i.code === 'custom')
+              .map((i) => i.message)
+          : [];
+      const elenco = (campi[chiave] ??= []);
+      for (const m of messaggi.length > 0 ? messaggi : [issue.message])
+        if (!elenco.includes(m)) elenco.push(m);
+    }
+    return campi;
   }
 }
 

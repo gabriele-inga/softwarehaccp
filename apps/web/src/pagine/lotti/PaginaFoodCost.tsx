@@ -1,4 +1,9 @@
-import type { ParametriFoodCost, VoceFoodCost } from '@haccp/shared';
+import {
+  testoNumero,
+  type OpzioniNumero,
+  type ParametriFoodCost,
+  type VoceFoodCost,
+} from '@haccp/shared';
 import { Badge, ContenitorePagina, IntestazionePagina, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -9,6 +14,7 @@ import { queryFoodCost, useParametriFoodCost } from '../../api/food-cost.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniRiga } from '../../componenti/elenco/azioni.js';
 import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
@@ -40,9 +46,20 @@ const CAMPI = [
 
 const euro = (n: number) => n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
 const perc = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 1 });
-const campo = (n: number | null) =>
-  n === null ? '' : n.toLocaleString('it-IT', { maximumFractionDigits: 4, useGrouping: false });
-const numero = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
+/**
+ * F-400 (collaudo B-03, B-18): limiti dei campi come nello schema dei parametri; nessun valore
+ * negativo (un «−2» non diventa più 2 in silenzio).
+ */
+const OPZIONI: Record<(typeof CAMPI)[number], OpzioniNumero> = {
+  manodoperaKg: { negativi: false, massimo: 1_000_000 },
+  energiaKg: { negativi: false, massimo: 1_000_000 },
+  speseGeneraliPerc: { negativi: false, massimo: 1000 },
+  imballoPezzo: { negativi: false, massimo: 1_000_000 },
+  etichettaPezzo: { negativi: false, massimo: 1_000_000 },
+  margineObiettivoPerc: { negativi: false, massimo: 99.99 },
+  ivaPerc: { negativi: false, massimo: 100 },
+  prezzoAttuale: { negativi: false, massimo: 1_000_000 },
+};
 
 /** F-207: parametri di un prodotto; F-270: nel pannello laterale. */
 function Parametri({
@@ -58,16 +75,23 @@ function Parametri({
 }) {
   const { t } = useTranslation('foodCost');
   const salva = useParametriFoodCost(tenantId);
+  const numeri = useNumeri();
+  const [tentato, setTentato] = useState(false);
   const [valori, setValori] = useState<Record<(typeof CAMPI)[number], string>>(
     () =>
-      Object.fromEntries(CAMPI.map((k) => [k, campo(p.parametri[k])])) as Record<
+      Object.fromEntries(CAMPI.map((k) => [k, testoNumero(p.parametri[k])])) as Record<
         (typeof CAMPI)[number],
         string
       >,
   );
+  const letti = Object.fromEntries(
+    CAMPI.map((k) => [k, numeri.leggi(valori[k], OPZIONI[k])]),
+  ) as Record<(typeof CAMPI)[number], ReturnType<typeof numeri.leggi>>;
   function invia() {
+    setTentato(true);
+    if (CAMPI.some((k) => letti[k].errore)) return;
     const dati = Object.fromEntries(
-      CAMPI.map((k) => [k, numero(valori[k])]),
+      CAMPI.map((k) => [k, letti[k].valore]),
     ) as unknown as ParametriFoodCost;
     salva.mutate({ ricettaId: p.ricettaId, ...dati }, { onSuccess: onSalvati });
   }
@@ -91,8 +115,9 @@ function Parametri({
             etichetta={t(`campi.${k}`)}
             inputMode="decimal"
             value={valori[k]}
+            errori={tentato && letti[k].errore ? [letti[k].errore] : undefined}
             onChange={(e) => {
-              setValori((v) => ({ ...v, [k]: e.target.value.replace(/[^\d,.]/g, '') }));
+              setValori((v) => ({ ...v, [k]: e.target.value }));
             }}
           />
         ))}

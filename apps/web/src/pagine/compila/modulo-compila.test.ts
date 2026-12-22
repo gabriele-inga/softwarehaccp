@@ -6,7 +6,7 @@ import {
   digita,
   dimensioniRidotte,
   mancanti,
-  normalizzaTesto,
+  erroriNumeri,
   numeroDaTesto,
   partiLimite,
   statoDaValori,
@@ -33,18 +33,30 @@ describe('tastierino', () => {
     expect(sequenza(['0', '7'])).toBe('7');
     expect(sequenza(['1', '2', '3', '4', '5', '6', '7'])).toBe('123456');
   });
-  it('testo da tastiera fisica con punto o virgola', () => {
-    expect(normalizzaTesto('3.5', 1)).toBe('3,5');
-    expect(normalizzaTesto('3,55', 1)).toBeNull();
-    expect(normalizzaTesto('abc', 1)).toBeNull();
-    expect(normalizzaTesto('-', 1)).toBe('-');
-  });
-  it('numero solo se completo', () => {
+  it('numero letto all’italiana (F-400)', () => {
     expect(numeroDaTesto('3,5')).toBe(3.5);
+    expect(numeroDaTesto('3.5')).toBe(3.5);
     expect(numeroDaTesto('-18')).toBe(-18);
-    expect(numeroDaTesto('3,')).toBeNull();
+    // «4,» non è più «Campo obbligatorio»: vale 4.
+    expect(numeroDaTesto('3,')).toBe(3);
     expect(numeroDaTesto('-')).toBeNull();
+    expect(numeroDaTesto('1e3')).toBeNull();
     expect(numeroDaTesto('')).toBeNull();
+    expect(numeroDaTesto('4,123456', 1)).toBeNull();
+  });
+  it('testo non valido: il motivo, non un carattere scartato in silenzio', () => {
+    const c: CampoModello[] = [
+      { chiave: 't', etichetta: 'T', tipo: 'numero', decimali: 1, obbligatorio: true },
+      { chiave: 'n', etichetta: 'N', tipo: 'testo', obbligatorio: false },
+    ];
+    expect(erroriNumeri(c, { t: '1e3', n: '1e3' })).toEqual({
+      t: { ok: false, errore: 'esponente' },
+    });
+    expect(erroriNumeri(c, { t: '4,123456' })).toEqual({
+      t: { ok: false, errore: 'decimali', decimali: 1 },
+    });
+    expect(erroriNumeri(c, { t: '-' })).toEqual({ t: { ok: false, errore: 'incompleto' } });
+    expect(erroriNumeri(c, { t: '4,' })).toEqual({});
   });
 });
 

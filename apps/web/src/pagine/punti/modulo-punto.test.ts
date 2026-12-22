@@ -20,6 +20,8 @@ describe('modulo del punto di controllo (F-137)', () => {
     expect(leggiNumero(' -18 ')).toBe(-18);
     expect(leggiNumero('')).toBeUndefined();
     expect(leggiNumero('abc')).toBeNaN();
+    expect(leggiNumero('1e3')).toBeNaN();
+    expect(leggiNumero('1.000')).toBe(1000);
   });
 
   it('limiti andata e ritorno, senza valori inventati', () => {
@@ -61,6 +63,10 @@ describe('modulo del punto di controllo (F-137)', () => {
       },
     });
     expect(frequenzaDaStato({ ...base, orari: '25:00' })).toEqual({ errore: 'orariNonValidi' });
+    // F-400 (collaudo «Nuovo cliente»): l'orario con il punto è accettato.
+    expect(frequenzaDaStato({ ...base, orari: '18.30, 8.00' })).toMatchObject({
+      frequenza: { orari: ['18:30', '08:00'] },
+    });
     expect(frequenzaDaStato({ ...base, finestraMinuti: '' })).toEqual({
       errore: 'finestraNonValida',
     });

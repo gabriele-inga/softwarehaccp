@@ -20,6 +20,7 @@ import {
 import { queryRicetta } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { CampoSelezione, num } from './comune-produzione.js';
@@ -36,6 +37,9 @@ import { ErroreLottoProduzione } from './ErroreLottoProduzione.js';
 import { RigheConsumo } from './RigheConsumo.js';
 
 /** Numero da rimettere in un campo (virgola decimale, senza separatore delle migliaia). */
+/** F-400: numero di confezioni, intero e non negativo. */
+const OPZIONI_CONFEZIONI = { decimali: 0, negativi: false };
+const erroreCampo = (errore: string | undefined) => (errore ? [errore] : undefined);
 const numCampo = (n: number) =>
   n.toLocaleString('it-IT', { maximumFractionDigits: 3, useGrouping: false });
 
@@ -73,6 +77,7 @@ function ProposteFefo({
   onProposta: (righe: RigaConsumo[]) => void;
 }) {
   const { t } = useTranslation('lottiProduzione');
+  const numeri = useNumeri();
   const qc = useQueryClient();
   const [dosi, setDosi] = useState('');
   const [esito, setEsito] = useState<Fabbisogno | null>(null);
@@ -82,6 +87,8 @@ function ProposteFefo({
 
   function calcola() {
     const d = numero(dosi);
+    // F-400: dosi scritte male (es. «-3») non si sostituiscono con la quantità in silenzio.
+    if (Number.isNaN(d)) return;
     setInCorso(true);
     setErrore(null);
     qc.fetchQuery(
@@ -120,8 +127,9 @@ function ProposteFefo({
           etichetta={t('dosi')}
           inputMode="decimal"
           value={dosi}
+          errori={erroreCampo(numeri.leggi(dosi, { negativi: false, zero: false }).errore)}
           onChange={(e) => {
-            setDosi(e.target.value.replace(/[^\d,.]/g, ''));
+            setDosi(e.target.value);
           }}
         />
         <Pulsante variante="secondario" disabled={!ricettaId || inCorso} onClick={calcola}>
@@ -202,6 +210,7 @@ export function NuovoLotto({
   onSalvato: (lotto: LottoProduzione) => void;
 }) {
   const { t } = useTranslation('lottiProduzione');
+  const numeri = useNumeri();
   const idConsumi = useId();
   const config = useQuery(queryConfigCodiceLotto(tenantId));
   const disponibili = useQuery(queryLottiUtilizzabili(tenantId, sedeId));
@@ -245,6 +254,7 @@ export function NuovoLotto({
     setTentato(true);
     const q = numero(quantita);
     if (!ricettaId || !q) return;
+    if (numeri.leggi(confezioni, OPZIONI_CONFEZIONI).errore) return;
     // Collaudo M-08: niente quantità senza lotto (o lotto senza quantità) ignorata in silenzio.
     if (righeAMeta(righe)) return;
     if (nessunConsumo && !senzaConsumiConfermato) return;
@@ -257,7 +267,7 @@ export function NuovoLotto({
         codice: codice.trim() || null,
         scadenza: scadenza || null,
         tipoScadenza: scadenza ? tipoScadenza : null,
-        confezioni: numero(confezioni),
+        confezioni: numeri.leggi(confezioni, OPZIONI_CONFEZIONI).valore,
         linea: linea.trim() || null,
         stato,
         note: note.trim() || null,
@@ -332,9 +342,12 @@ export function NuovoLotto({
               etichetta={t('quantita')}
               inputMode="decimal"
               value={quantita}
-              errori={tentato && !numero(quantita) ? [t('erroreQuantita')] : undefined}
+              errori={
+                erroreCampo(numeri.leggi(quantita, { negativi: false, zero: false }).errore) ??
+                (tentato && !numero(quantita) ? [t('erroreQuantita')] : undefined)
+              }
               onChange={(e) => {
-                setQuantita(e.target.value.replace(/[^\d,.]/g, ''));
+                setQuantita(e.target.value);
               }}
             />
             <CampoSelezione
@@ -417,8 +430,9 @@ export function NuovoLotto({
               etichetta={t('confezioni')}
               inputMode="numeric"
               value={confezioni}
+              errori={erroreCampo(numeri.leggi(confezioni, OPZIONI_CONFEZIONI).errore)}
               onChange={(e) => {
-                setConfezioni(e.target.value.replace(/\D/g, ''));
+                setConfezioni(e.target.value);
               }}
             />
             <Campo
