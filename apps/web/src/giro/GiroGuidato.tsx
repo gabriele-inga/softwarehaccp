@@ -122,7 +122,7 @@ function GiroAperto({
   const { t } = useTranslation('giro');
   const router = useRouter();
   const queryClient = useQueryClient();
-  const percorso = useRouterState({ select: (s) => s.location.pathname });
+  const percorso = useRouterState({ select: (s) => senzaBarraFinale(s.location.pathname) });
   const daFare = useQuery(querySessione).data?.giroDaFare === true;
   const ref = useFinestraModale(true);
   const scheda = useRef<HTMLDivElement>(null);
@@ -136,7 +136,7 @@ function GiroAperto({
   // Apre la pagina del passo. Nella cronologia resta una voce sola, non una per passo.
   const spostato = useRef(false);
   useEffect(() => {
-    if (!destinazione || router.state.location.pathname === destinazione) return;
+    if (!destinazione || senzaBarraFinale(router.state.location.pathname) === destinazione) return;
     router.history[spostato.current ? 'replace' : 'push'](destinazione);
     spostato.current = true;
   }, [destinazione, router]);
@@ -294,6 +294,11 @@ function GiroAperto({
   );
 }
 
+/** F-404 (collaudo B-28): «/t/ID/» e «/t/ID» sono la stessa pagina. */
+function senzaBarraFinale(percorso: string): string {
+  return percorso.length > 1 ? percorso.replace(/\/+$/, '') : percorso;
+}
+
 /**
  * Fa partire il giro iniziale la prima volta che l'utente arriva sulla pagina iniziale di
  * un'azienda pronta: finito il caricamento, senza finestre aperte. Un'azienda appena creata passa
@@ -301,7 +306,7 @@ function GiroAperto({
  */
 function usePartenzaDaSola(tenantId: string, pronta: boolean) {
   const router = useRouter();
-  const percorso = useRouterState({ select: (s) => s.location.pathname });
+  const percorso = useRouterState({ select: (s) => senzaBarraFinale(s.location.pathname) });
   const daFare = useQuery(querySessione).data?.giroDaFare === true;
   const parte = pronta && daFare && percorso === `/t/${tenantId}`;
   useEffect(() => {

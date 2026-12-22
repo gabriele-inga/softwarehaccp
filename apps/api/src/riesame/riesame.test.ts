@@ -179,9 +179,20 @@ describe('riesame periodico del piano', () => {
         })
       ).json<{ id: string }>().id;
     const conferma = `${t}/riesami/${bozza.id}/conferma`;
+    // F-402: chi non ha il flag A non firma nemmeno (403), quindi non approva.
+    const firmaConsulente = await chiama('POST', `${t}/firme`, consulente, {
+      entitaTipo: 'riesame_piano',
+      entitaId: bozza.id,
+      azione: 'conferma',
+      password: 'una-password-lunga-1',
+    });
+    expect(firmaConsulente.statusCode).toBe(403);
     expect(
-      (await chiama('POST', conferma, consulente, { firmaId: await firma(consulente, bozza.id) }))
-        .statusCode,
+      (
+        await chiama('POST', conferma, consulente, {
+          firmaId: '00000000-0000-4000-8000-000000000000',
+        })
+      ).statusCode,
     ).toBe(403);
     expect(
       codiceErrore(

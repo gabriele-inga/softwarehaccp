@@ -56,8 +56,14 @@ describe('schemi azienda', () => {
     expect(r.success).toBe(false);
     expect(r.error?.issues.map((i) => i.message)).toEqual([
       'Campo obbligatorio',
-      'Partita IVA non valida (11 cifre)',
+      'Partita IVA non valida: controlla le cifre',
     ]);
+    // F-404 (collaudo B-38): lunghezza sbagliata e cifra di controllo sbagliata, messaggi diversi.
+    expect(
+      schemaNuovaAzienda
+        .safeParse({ ragioneSociale: 'Bar', piva: '123' })
+        .error?.issues.map((i) => i.message),
+    ).toEqual(['La Partita IVA è fatta di 11 cifre']);
   });
 
   it('modifica parziale', () => {

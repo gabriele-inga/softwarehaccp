@@ -26,6 +26,16 @@ export const testiAccesso = {
     sessioneScaduta: 'La sessione è scaduta: accedi di nuovo per continuare.',
     datiTenuti:
       'Quello che stavi compilando è stato tenuto da parte su questo dispositivo: dopo l’accesso lo ritrovi (le registrazioni partono da sole, i moduli si riaprono con il testo scritto).',
+    // F-402 (B-17): blocco dei tentativi con il tempo vero e avviso prima del blocco.
+    bloccato_one: 'Troppi tentativi di accesso: per sicurezza puoi riprovare tra {{count}} minuto.',
+    bloccato_other:
+      'Troppi tentativi di accesso: per sicurezza puoi riprovare tra {{count}} minuti.',
+    bloccatoRecupero: 'Se non ricordi la password, reimpostala subito: ',
+    recuperaPassword: 'recupera la password',
+    tentativiRimasti_one:
+      'Ti resta {{count}} tentativo: poi l’accesso a questo account si blocca per {{minuti}} minuti.',
+    tentativiRimasti_other:
+      'Ti restano {{count}} tentativi: poi l’accesso a questo account si blocca per {{minuti}} minuti.',
   },
   registrazione: {
     titolo: 'Crea un account',
@@ -39,6 +49,9 @@ export const testiAccesso = {
     inCorso: 'Creazione in corso…',
     haiGiaAccount: 'Hai già un account?',
     vaiAccesso: 'Accedi',
+    // F-402 (B-13): stessa risposta del recupero password, senza dire se l'account esiste.
+    emailInviata:
+      'Ti abbiamo mandato un’email all’indirizzo indicato: apri il messaggio per continuare. Se non la trovi, controlla anche la posta indesiderata.',
   },
   recupero: {
     titolo: 'Recupera la password',
@@ -70,6 +83,8 @@ export const testiAccesso = {
     titolo: 'Conferma dell’indirizzo email',
     inCorso: 'Verifica in corso…',
     completata: 'Indirizzo email confermato. Grazie!',
+    // F-402 (B-29): link aperto di nuovo dopo la conferma.
+    giaConfermata: 'Il tuo indirizzo email era già confermato: non serve fare altro.',
     mancaCollegamento: 'Collegamento incompleto: apri di nuovo il link ricevuto via email.',
     vaiInizio: 'Vai all’inizio',
   },
@@ -199,7 +214,7 @@ export const testiAccesso = {
     titolo: 'Chi sei?',
     titoloAbbina: 'Abbina questo dispositivo',
     abbinaIntro:
-      'Inserisci il codice mostrato all’Amministratore in Altro › Dispositivi condivisi. Il codice vale una sola volta e per poco tempo.',
+      'Inserisci il codice mostrato all’Amministratore in Impostazioni › Dispositivi condivisi (sul telefono Menu › Dispositivi condivisi). Il codice vale una sola volta e per poco tempo.',
     codice: 'Codice di abbinamento',
     // Collaudo M-11: errori sul campo del codice.
     codiceObbligatorio: 'Scrivi il codice di abbinamento.',

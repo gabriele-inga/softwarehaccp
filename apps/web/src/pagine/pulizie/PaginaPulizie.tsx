@@ -15,6 +15,13 @@ import { SoloSeConsentita } from '../../componenti/SoloSeConsentita.js';
 
 const rotta = getRouteApi('/t/$tenantId/pulizie');
 
+const ora = (iso: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+
 type Voce = VocePulizie;
 const nomeProdotto = (v: Voce) => v.prodottoAnagrafica?.nome ?? v.prodotto;
 
@@ -158,6 +165,14 @@ function Pulizie() {
 
   const aperti = new Set(oggi.data?.daFare.filter((c) => c.inCorso).map((c) => c.puntoId) ?? []);
   const daFare = (piano.data?.voci ?? []).filter((v) => v.attivo && aperti.has(v.puntoId));
+  // F-404 (collaudo B-25): quelle di oggi la cui finestra non è ancora aperta. Prima la pagina
+  // diceva «nessuna da fare» mentre «Controlli di oggi» le mostrava come «più tardi».
+  const vociAttive = new Map(
+    (piano.data?.voci ?? []).filter((v) => v.attivo).map((v) => [v.puntoId, v]),
+  );
+  const piuTardi = (oggi.data?.daFare ?? [])
+    .filter((c) => !c.inCorso && !aperti.has(c.puntoId) && vociAttive.has(c.puntoId))
+    .sort((a, b) => a.finestraInizio.localeCompare(b.finestraInizio));
   const pulizie = daFare.filter((v) => v.attivita === 'pulizia');
   const sanificazioni = daFare.filter((v) => v.attivita === 'sanificazione');
 
@@ -180,7 +195,9 @@ function Pulizie() {
           lettura dei registri), altrimenti la pagina restava vuota senza spiegazioni. */}
       {piano.error || oggi.error ? <AvvisoErrore errore={piano.error ?? oggi.error} /> : null}
       {piano.isSuccess && oggi.isSuccess && daFare.length === 0 ? (
-        <p className="text-neutro-600">{t('nessunaDaFare')}</p>
+        <p className="text-neutro-600">
+          {piuTardi.length > 0 ? t('nessunaOraPiuTardi') : t('nessunaDaFare')}
+        </p>
       ) : null}
       {sede ? (
         // F-270: pulizie e sanificazioni affiancate su desktop.
@@ -200,6 +217,31 @@ function Pulizie() {
             titolo={t('gruppoSanificazioni')}
           />
         </div>
+      ) : null}
+      {piuTardi.length > 0 ? (
+        <section
+          aria-labelledby="pulizie-piu-tardi"
+          className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
+        >
+          <h2 id="pulizie-piu-tardi" className="text-titolo-sezione">
+            {t('piuTardi', { count: piuTardi.length })}
+          </h2>
+          <ul className="flex flex-col divide-y divide-bordo">
+            {piuTardi.map((c) => (
+              <li key={c.controlloId} className="flex flex-wrap justify-between gap-x-3 py-2">
+                <span className="font-medium">
+                  {vociAttive.get(c.puntoId)?.superficie ?? c.nome}
+                </span>
+                <span className="text-sm text-neutro-600 tabular-nums">
+                  {t('finestraPiuTardi', {
+                    inizio: ora(c.finestraInizio),
+                    fine: ora(c.finestraFine),
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </ContenitorePagina>
   );

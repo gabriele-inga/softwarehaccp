@@ -13,8 +13,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { metadatiRichiesta } from '../richiesta.js';
-import { contesto, contestoDb, richiedi } from '../tenant/ambito.js';
-import { contenutoFirmabile, firmaEntita, hashCanonico, riautentica } from './servizio.js';
+import { contesto, contestoDb } from '../tenant/ambito.js';
+import { contenutoLeggibile, firmaEntita, hashCanonico, riautentica } from './servizio.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 
@@ -77,9 +77,7 @@ export function rotteFirme(istanza: FastifyInstance, { db }: { db: Db }): void {
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const f = await leggiFirma(tx, req.params.firmaId);
         if (!f) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-        const c = await contenutoFirmabile(tx, f.entitaTipo as EntitaFirmabile, f.entitaId);
-        if (!c) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-        richiedi(ctx, c.funzionalita, 'lettura', c.sedeId);
+        const c = await contenutoLeggibile(tx, ctx, f.entitaTipo as EntitaFirmabile, f.entitaId);
         const hashAttuale = hashCanonico(c.contenuto);
         return {
           valida: hashAttuale === f.hashContenuto,

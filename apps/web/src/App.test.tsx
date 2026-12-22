@@ -85,6 +85,30 @@ const etichette = (nav: HTMLElement) =>
     .map((l) => l.textContent);
 
 describe('Shell dell’azienda', () => {
+  it('F-402: indirizzo di un’azienda non accessibile ⇒ messaggio e ritorno alla propria', async () => {
+    rispondi();
+    const base = fetchFinto.getMockImplementation();
+    fetchFinto.mockImplementation((url, init) =>
+      String(url).includes(`/t/${B}/`)
+        ? Promise.resolve(
+            new Response(
+              JSON.stringify({
+                errore: { codice: 'NON_TROVATO', messaggio: 'Risorsa non trovata' },
+              }),
+              { status: 404, headers: { 'content-type': 'application/json' } },
+            ),
+          )
+        : (base?.(url, init) ?? Promise.reject(new TypeError('non previsto'))),
+    );
+    await apriPagina(`/t/${B}/registri`);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Non hai accesso a questa azienda' }),
+    ).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Torna alla tua azienda' }).getAttribute('href')).toBe(
+      '/',
+    );
+  });
+
   it('intestazione con l’azienda e pagina iniziale', async () => {
     rispondi();
     await apriPagina(`/t/${A}`);

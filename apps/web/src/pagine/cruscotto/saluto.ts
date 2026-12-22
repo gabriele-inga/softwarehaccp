@@ -30,6 +30,8 @@ export interface NumeriDelGiorno {
   mancati?: number | undefined;
   /** Non conformità aperte. */
   nc?: number | undefined;
+  /** F-404: la sede non ha nessun controllo (azienda nuova, punti da creare o da completare). */
+  senzaControlli?: boolean | undefined;
 }
 
 /** «a», «a e b», «a, b e c». */
@@ -44,7 +46,9 @@ function elenco(parti: readonly string[]): string {
  */
 export function fraseDelGiorno(t: TFunction<'dashboard'>, numeri: NumeriDelGiorno): string | null {
   const parti: string[] = [];
-  if (numeri.daFare !== undefined) {
+  if (numeri.senzaControlli) {
+    parti.push(t('frase.senzaControlli'));
+  } else if (numeri.daFare !== undefined) {
     parti.push(
       numeri.daFare > 0 ? t('frase.daFare', { count: numeri.daFare }) : t('frase.daFareNessuno'),
     );

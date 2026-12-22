@@ -5,6 +5,7 @@
  * I contatori sono in memoria del processo (una sola istanza dell'api, docs/04): un riavvio li
  * azzera. Tutti i numeri sono parametri tecnici di sicurezza, non valori HACCP.
  */
+import { BLOCCO_ACCESSI_ACCOUNT } from '@haccp/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { inviaErrore } from './errori.js';
 
@@ -74,7 +75,10 @@ export const LIMITI_PER_IP: Record<string, Limite> = {
   '/api/v1/dispositivi/login-pin': { massimo: 60, finestraSecondi: QUINDICI_MINUTI },
 };
 /** Login falliti per email prima del blocco temporaneo dell'account (anche se inesistente). */
-export const BLOCCO_ACCOUNT: Limite = { massimo: 10, finestraSecondi: QUINDICI_MINUTI };
+export const BLOCCO_ACCOUNT: Limite = {
+  massimo: BLOCCO_ACCESSI_ACCOUNT.tentativi,
+  finestraSecondi: BLOCCO_ACCESSI_ACCOUNT.minuti * 60,
+};
 /** Email di recupero per indirizzo (evita di inondare una casella). */
 export const RECUPERO_PER_EMAIL: Limite = { massimo: 3, finestraSecondi: UN_ORA };
 

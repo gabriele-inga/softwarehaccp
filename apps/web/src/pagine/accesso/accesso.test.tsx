@@ -1,5 +1,5 @@
 /** Pagine di accesso (F-010): login ok / errore generico / reset completato e affini. */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
@@ -164,6 +164,47 @@ describe('accedi', () => {
     expect(router.state.location.pathname).toBe('/accedi');
   });
 
+  it('F-402: dopo alcuni errori avvisa dei tentativi rimasti; il blocco dice quanto attendere', async () => {
+    fetchFinto.mockImplementation(() => Promise.resolve(errore(401, 'CREDENZIALI_NON_VALIDE')));
+    await apriPagina('/accedi');
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'sbagliata');
+    const prova = async (n: number) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+      await waitFor(() => {
+        expect(chiamate('/auth/login')).toHaveLength(n);
+      });
+    };
+    for (let n = 1; n <= 4; n++) await prova(n);
+    expect(screen.queryByText(/Ti restano/)).toBeNull();
+    await prova(5);
+    expect(
+      await screen.findByText(
+        'Ti restano 5 tentativi: poi l’accesso a questo account si blocca per 15 minuti.',
+      ),
+    ).toBeDefined();
+
+    fetchFinto.mockImplementation(() =>
+      Promise.resolve(
+        json(
+          {
+            errore: {
+              codice: 'ACCOUNT_BLOCCATO',
+              messaggio: 'x',
+              dettagli: { riprovaTraSecondi: 661 },
+            },
+          },
+          429,
+        ),
+      ),
+    );
+    await prova(6);
+    const avviso = await screen.findByRole('alert');
+    expect(avviso.textContent).toContain('puoi riprovare tra 12 minuti');
+    expect(within(avviso).getByRole('link', { name: 'recupera la password' })).toBeDefined();
+    expect(screen.queryByText(/Ti restano/)).toBeNull();
+  });
+
   it('campi vuoti ⇒ errori accanto ai campi, nessuna chiamata', async () => {
     await apriPagina('/accedi');
     fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
@@ -213,6 +254,18 @@ describe('registrati', () => {
       email: 'anna@esempio.it',
       password: 'una-password-lunga-1',
     });
+  });
+
+  it('F-402: email già registrata ⇒ messaggio neutro, si resta fuori', async () => {
+    fetchFinto.mockImplementation(() => Promise.resolve(json({ esito: 'email_inviata' }, 201)));
+    const { router } = await apriPagina('/registrati');
+    compila('Nome', 'Anna');
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Crea account' }));
+    expect(await screen.findByText(/Ti abbiamo mandato un’email/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Crea account' })).toBeNull();
+    expect(router.state.location.pathname).toBe('/registrati');
   });
 });
 
@@ -285,7 +338,7 @@ describe('nuova password', () => {
 
 describe('verifica email', () => {
   it('conferma l’indirizzo all’apertura del link', async () => {
-    fetchFinto.mockResolvedValue(vuota());
+    fetchFinto.mockResolvedValue(json({ giaConfermata: false }));
     await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
     expect(
       (await screen.findByText('Indirizzo email confermato. Grazie!')).textContent,
@@ -293,6 +346,13 @@ describe('verifica email', () => {
     expect(chiamate('/auth/email/verifica')).toEqual([
       { metodo: 'POST', corpo: { token: 'eyJhbGciOiJIUzI1NiJ9.abc.def' } },
     ]);
+  });
+
+  it('F-402: link riaperto dopo la conferma ⇒ «era già confermato»', async () => {
+    fetchFinto.mockResolvedValue(json({ giaConfermata: true }));
+    await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
+    expect(await screen.findByText(/era già confermato/)).toBeDefined();
+    expect(screen.queryByText('Indirizzo email confermato. Grazie!')).toBeNull();
   });
 
   it('link non valido ⇒ messaggio di errore', async () => {

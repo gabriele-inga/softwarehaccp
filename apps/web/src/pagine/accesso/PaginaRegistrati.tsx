@@ -1,7 +1,7 @@
 import {
   PASSWORD_MIN,
   schemaRegistrazione,
-  schemaRispostaUtente,
+  schemaRispostaRegistrazione,
   type DatiRegistrazione,
 } from '@haccp/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { chiaviQuery } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import {
+  AvvisoOk,
   erroriLocali,
   erroriServer,
   InviaModulo,
@@ -33,8 +34,10 @@ export function PaginaRegistrati() {
 
   const registra = useMutation({
     mutationFn: (dati: DatiRegistrazione) =>
-      api.post('/auth/registrazione', dati, schemaRispostaUtente),
-    onSuccess: async () => {
+      api.post('/auth/registrazione', dati, schemaRispostaRegistrazione),
+    onSuccess: async (risposta) => {
+      // F-402 (B-13): email già registrata ⇒ nessuna sessione, si resta qui con il messaggio.
+      if ('esito' in risposta) return;
       // `all` come dopo l'accesso: la risposta «nessuna sessione» può essere già in memoria.
       await queryClient.invalidateQueries({ queryKey: chiaviQuery.me, refetchType: 'all' });
       router.history.push(ritorno ?? '/');
@@ -55,6 +58,20 @@ export function PaginaRegistrati() {
   }
 
   const errori = { ...erroriServer(registra.error), ...campi };
+  if (registra.data && 'esito' in registra.data) {
+    return (
+      <RiquadroAccesso titolo={t('titolo')}>
+        <AvvisoOk>{t('emailInviata')}</AvvisoOk>
+        <Link
+          to="/accedi"
+          search={{ ritorno }}
+          className="min-h-tocco content-center font-medium text-accento underline"
+        >
+          {t('vaiAccesso')}
+        </Link>
+      </RiquadroAccesso>
+    );
+  }
   return (
     <RiquadroAccesso titolo={t('titolo')} introduzione={t('introduzione')}>
       {registra.error ? <AvvisoErrore errore={registra.error} /> : null}

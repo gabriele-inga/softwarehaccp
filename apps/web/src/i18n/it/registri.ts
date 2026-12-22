@@ -25,7 +25,20 @@ export const testiRegistri = {
     registraMancato: 'Registra in ritardo {{nome}}',
     vedi: 'Vedi la registrazione di {{nome}}',
     nessunaConfigurazione:
-      'Nessun controllo pianificato: il consulente HACCP deve configurare i punti di controllo della sede.',
+      'Nessun controllo pianificato in questa sede: i punti di controllo non hanno ancora una frequenza.',
+    // F-404 (collaudo B-11): sede senza controlli, con che cosa fare.
+    senzaPunti: {
+      titolo:
+        'In questa sede non ci sono ancora punti di controllo: per questo non c’è niente da fare.',
+      spiegazione:
+        'Un punto di controllo è una cosa da controllare con regolarità: un frigorifero, una pulizia, il ricevimento della merce. Crea il primo e scegli quando va fatto. Se hai un consulente HACCP potete farlo insieme.',
+      completa:
+        'Apri i punti di controllo e indica quando va fatto ogni controllo (la frequenza). Se hai un consulente HACCP potete farlo insieme.',
+      chiedi:
+        'Chiedi al titolare o al consulente HACCP di creare i punti di controllo: dopo, i controlli da fare compariranno qui.',
+      crea: 'Crea il primo punto di controllo',
+      apri: 'Completa i punti di controllo',
+    },
   },
   compila: {
     tardivoTitolo: 'Controllo mancato: inserimento tardivo',
@@ -45,7 +58,8 @@ export const testiRegistri = {
     planimetriaAlt: 'Planimetria con le postazioni di monitoraggio',
     scegliFornitore: 'Scegli il fornitore…',
     fornitoreNonAttivo: 'Fornitore non più attivo',
-    nessunFornitore: 'Nessun fornitore in anagrafica: chiedi di aggiungerlo in Altro › Fornitori.',
+    nessunFornitore:
+      'Nessun fornitore in anagrafica: chiedi di aggiungerlo in Impostazioni › Fornitori (sul telefono Menu › Fornitori).',
     // F-223: collegamento a un lotto ricevuto o a una preparazione della sede.
     scegliLotto: 'Nessun collegamento',
     gruppoLotti: 'Lotti in giacenza',

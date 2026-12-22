@@ -38,6 +38,7 @@ import { PaginaOggiSede } from './pagine/PaginaOggi.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
 import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
 // ── corsia A ──
+import { ricercaAvvio } from './pagine/avvio/ricerca.js'; // F-404
 import { ricercaDocumenti } from './pagine/documenti/ricerca.js'; // F-263
 import {
   ricercaClientiSpedizioni,
@@ -185,6 +186,7 @@ const PaginaFornitore = daArea('impostazioni', 'PaginaFornitore');
 const PaginaPlanimetrie = daArea('impostazioni', 'PaginaPlanimetrie');
 const PaginaQualificaFornitori = daArea('impostazioni', 'PaginaQualificaFornitori');
 const PaginaIspettore = daArea('pubbliche', 'PaginaIspettore');
+const PaginaRiceviMerce = daArea('produzione', 'PaginaRiceviMerce'); // F-404
 
 // ── fine corsia A ──
 // Le pagine della corsia B sono ancora importate in modo statico (blocco qui sopra): quando
@@ -429,7 +431,12 @@ const impostazioniDispositivi = createRoute({
   validateSearch: ricercaElenco, // F-270
 });
 // F-025: avvio guidato di una nuova azienda.
-const avvio = createRoute({ getParentRoute: () => tenant, path: '/avvio', component: PaginaAvvio });
+const avvio = createRoute({
+  getParentRoute: () => tenant,
+  path: '/avvio',
+  validateSearch: ricercaAvvio, // F-404 (corsia A): passo nell'indirizzo
+  component: PaginaAvvio,
+});
 const impostazioniAddetti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/addetti',
@@ -632,6 +639,12 @@ const pulizie = createRoute({
   component: PaginaPulizie,
 });
 // ── corsia A ──
+// F-404 (collaudo B-04): «Ricevi merce» apre il modulo del ricevimento della sede corrente.
+const riceviMerce = createRoute({
+  getParentRoute: () => tenant,
+  path: '/ricevi-merce',
+  component: PaginaRiceviMerce,
+});
 // F-174: manuale HACCP della sede corrente.
 const manualeHaccp = createRoute({
   getParentRoute: () => tenant,
@@ -1130,6 +1143,7 @@ const alberoRotte = radice.addChildren([
     impostazioniGravita,
     impostazioniPersone,
     // ── corsia A ──
+    riceviMerce,
     manualeHaccp,
     storicoPulizie,
     datiLegali,

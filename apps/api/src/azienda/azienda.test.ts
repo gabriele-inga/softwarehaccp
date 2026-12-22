@@ -93,7 +93,7 @@ describe('creazione azienda', () => {
       errore: {
         codice: 'VALIDAZIONE',
         dettagli: {
-          piva: ['Partita IVA non valida (11 cifre)'],
+          piva: ['Partita IVA non valida: controlla le cifre'],
           codiceFiscale: ['Codice fiscale non valido'],
         },
       },

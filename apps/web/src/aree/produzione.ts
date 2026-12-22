@@ -20,7 +20,7 @@ export { PaginaClientiSpedizioni } from '../pagine/spedizioni/PaginaClientiSpedi
 export { PaginaSpedizioni } from '../pagine/spedizioni/PaginaSpedizioni.js';
 // Pagine nuove: in fondo al blocco della propria corsia, come in `router.tsx`.
 // ── corsia A ──
-
+export { PaginaRiceviMerce } from '../pagine/lotti/PaginaRiceviMerce.js'; // F-404
 // ── fine corsia A ──
 // ── corsia B ──
 
