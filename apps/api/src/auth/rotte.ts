@@ -1,5 +1,6 @@
 import {
   auditAccesso,
+  hashPasswordUtente,
   leggiSessioneDispositivo,
   membershipAttive,
   giroInizialeDaFare,
@@ -10,8 +11,11 @@ import {
 } from '@haccp/db';
 import {
   ATTESA_REINVIO_VERIFICA_SECONDI,
+  MESSAGGI_PASSWORD,
+  passwordContieneEmail,
   schemaCambioPassword,
   schemaErrore,
+  schemaEsitoVerificaEmail,
   schemaLogin,
   schemaNomeUtente,
   schemaNuovaPassword,
@@ -20,6 +24,7 @@ import {
   schemaVerificaEmail,
   schemaRispostaLogin,
   schemaRispostaMe,
+  schemaRispostaRegistrazione,
   schemaRispostaUtente,
 } from '@haccp/shared';
 import { APIError } from 'better-auth/api';
@@ -32,6 +37,7 @@ import { metadatiRichiesta } from '../richiesta.js';
 import { CODICE_UTENTE_NON_ATTIVO, type AccodaEmail, type Auth } from './auth.js';
 import { avviaSfidaCodiceEmail, rotteCodiceEmail } from './codice-email/rotte.js';
 import { aggiungiCookie } from './cookie.js';
+import { verificaPassword } from './password.js';
 
 export interface DipendenzeAuth {
   db: Db;
@@ -83,6 +89,18 @@ function emailTentata(corpo: unknown): string | null {
   return typeof corpo.email === 'string' ? corpo.email : null;
 }
 
+/** Email nel contenuto (non ancora verificato) del link di conferma, un JWT di Better Auth. */
+function emailDelLink(token: string): string | null {
+  try {
+    const contenuto: unknown = JSON.parse(
+      Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'),
+    );
+    return z.object({ email: z.string() }).safeParse(contenuto).data?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Traduce gli errori di Better Auth nel formato di docs/06; il resto diventa un 500. */
 function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
   if (!(e instanceof APIError)) throw e;
@@ -91,14 +109,6 @@ function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
     return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
   }
   switch (codice) {
-    case 'USER_ALREADY_EXISTS':
-    case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
-      return inviaErrore(
-        reply,
-        409,
-        'EMAIL_GIA_REGISTRATA',
-        'Esiste già un account con questa email',
-      );
     case 'PASSWORD_TOO_SHORT':
     case 'PASSWORD_TOO_LONG':
       return inviaErrore(reply, 400, 'VALIDAZIONE', 'Password non valida');
@@ -168,6 +178,26 @@ export function rotteAuth(
   rotteCodiceEmail(istanza, dipendenze, completaAccesso);
 
   /**
+   * F-402 (B-12, B-40): regole della nuova password che dipendono dall'account: non contiene
+   * l'indirizzo email e non è quella attuale. 400 `VALIDAZIONE` sul campo, come lo schema.
+   */
+  async function controllaNuovaPassword(
+    utente: { id: string; email: string },
+    password: string,
+    campo: string,
+  ): Promise<void> {
+    const rifiuta = (messaggio: string) =>
+      new ErroreApi(400, 'VALIDAZIONE', messaggio, { [campo]: [messaggio] });
+    if (passwordContieneEmail(password, utente.email)) {
+      throw rifiuta(MESSAGGI_PASSWORD.contieneEmail);
+    }
+    const hash = await hashPasswordUtente(db, utente.id);
+    if (hash && (await verificaPassword({ hash, password }))) {
+      throw rifiuta(MESSAGGI_PASSWORD.ugualeAPrima);
+    }
+  }
+
+  /**
    * F-264: sessione di chi cambia il proprio account. Sul tablet condiviso (accesso con il PIN,
    * F-022) non si può: il cambio della password aprirebbe lì una sessione personale completa.
    */
@@ -189,9 +219,10 @@ export function rotteAuth(
     {
       schema: {
         tags: ['auth'],
-        summary: 'Registrazione con email e password (apre la sessione)',
+        summary:
+          'Registrazione con email e password (apre la sessione); email già registrata: risposta neutra',
         body: schemaRegistrazione,
-        response: { 201: schemaRispostaUtente, 400: schemaErrore, 409: schemaErrore },
+        response: { 201: schemaRispostaRegistrazione, 400: schemaErrore },
       },
     },
     async (req, reply) => {
@@ -204,6 +235,14 @@ export function rotteAuth(
           returnHeaders: true,
         });
       } catch (e) {
+        const codice = codiceAuth(e);
+        if (
+          codice === 'USER_ALREADY_EXISTS' ||
+          codice === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
+        ) {
+          await avvisaAccountEsistente(email);
+          return reply.code(201).send({ esito: 'email_inviata' as const });
+        }
         return erroreAuth(reply, e);
       }
       const { headers, response } = risultato;
@@ -306,6 +345,16 @@ export function rotteAuth(
       },
     },
     async (req, reply) => {
+      // Prima di consumare il link: una password rifiutata non lo brucia. Un link non valido o
+      // scaduto lo segnala Better Auth (400 `COLLEGAMENTO_NON_VALIDO`).
+      const contesto = await auth.$context;
+      const verifica = await contesto.internalAdapter.findVerificationValue(
+        `reset-password:${req.body.token}`,
+      );
+      if (verifica && verifica.expiresAt > new Date()) {
+        const utente = await contesto.internalAdapter.findUserById(verifica.value);
+        if (utente) await controllaNuovaPassword(utente, req.body.password, 'password');
+      }
       try {
         await auth.api.resetPassword({
           body: { token: req.body.token, newPassword: req.body.password },
@@ -337,6 +386,11 @@ export function rotteAuth(
     },
     async (req, reply) => {
       const { user } = await sessionePersonale(req);
+      // L'uguaglianza con la password attuale la controlla già lo schema.
+      if (passwordContieneEmail(req.body.nuova, user.email)) {
+        const messaggio = MESSAGGI_PASSWORD.contieneEmail;
+        throw new ErroreApi(400, 'VALIDAZIONE', messaggio, { nuova: [messaggio] });
+      }
       let risultato;
       try {
         risultato = await auth.api.changePassword({
@@ -379,10 +433,17 @@ export function rotteAuth(
         tags: ['auth'],
         summary: "Conferma l'indirizzo email con il link ricevuto",
         body: schemaVerificaEmail,
-        response: { 204: z.null().describe('Email verificata'), 400: schemaErrore },
+        response: { 200: schemaEsitoVerificaEmail, 400: schemaErrore },
       },
     },
     async (req, reply) => {
+      // F-402 (B-29): il link vale finché non scade e Better Auth risponde allo stesso modo anche
+      // se l'indirizzo era già confermato. Lo stato si legge prima, dall'email del link; la firma
+      // e la scadenza le verifica `verifyEmail` (un link manomesso resta un errore).
+      const email = emailDelLink(req.body.token);
+      const prima = email
+        ? await (await auth.$context).internalAdapter.findUserByEmail(email)
+        : null;
       try {
         await auth.api.verifyEmail({
           query: { token: req.body.token },
@@ -391,9 +452,28 @@ export function rotteAuth(
       } catch (e) {
         return erroreAuth(reply, e);
       }
-      return reply.code(204).send(null);
+      return reply.send({ giaConfermata: prima?.user.emailVerified === true });
     },
   );
+
+  // F-402 (B-13): al più un avviso «hai già un account» per utente ogni ora (in memoria, per
+  // istanza): ripetere la registrazione non inonda la casella del titolare.
+  const ultimoAvviso = new Map<string, number>();
+  async function avvisaAccountEsistente(email: string): Promise<void> {
+    const trovato = await (await auth.$context).internalAdapter.findUserByEmail(email);
+    if (!trovato) return;
+    const adesso = Date.now();
+    const ora = 3600 * 1000;
+    const precedente = ultimoAvviso.get(trovato.user.id);
+    if (precedente !== undefined && adesso - precedente < ora) return;
+    for (const [id, quando] of ultimoAvviso) if (adesso - quando >= ora) ultimoAvviso.delete(id);
+    ultimoAvviso.set(trovato.user.id, adesso);
+    await dipendenze.accodaEmail({
+      modello: 'account_esistente',
+      destinatario: { tipo: 'utente', utenteId: trovato.user.id },
+      parametri: {},
+    });
+  }
 
   // F-129. Una richiesta per utente ogni ATTESA_REINVIO_VERIFICA_SECONDI. Il limite è in memoria
   // (per istanza): il rate limit condiviso tra istanze arriva con F-082.

@@ -68,6 +68,10 @@ describe('inviti', () => {
     const luca = await registra(indirizzo);
     const accetta = await pubblico('POST', `/inviti/${token}/accetta`, luca);
     expect(accetta.json()).toEqual({ tenantId: t.slice(3) });
+    // F-402 (B-30): l'invito è arrivato a questa email: l'indirizzo risulta confermato.
+    const [verificata] = await admin<{ email_verificata: boolean }[]>`
+      select email_verificata from utente where email = ${indirizzo.toLowerCase()}`;
+    expect(verificata?.email_verificata).toBe(true);
     // Membro della sola sede 1.
     const sedi = (await chiama('GET', `${t}/sedi`, luca)).json<{ sedi: { id: string }[] }>();
     expect(sedi.sedi.map((s) => s.id)).toEqual([s1]);

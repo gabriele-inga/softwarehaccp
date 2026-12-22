@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import {
   audit,
+  elencoCategorie,
   firmaAppenaApposta,
   hashPasswordUtente,
   inserisciFirma,
@@ -16,6 +17,8 @@ import {
   leggiProcedura,
   leggiRiesame,
   leggiVersioneDocumento,
+  leggiVersionePiano,
+  versioniProcedura,
   type Db,
   type RigaFirma,
   type RigaProcedura,
@@ -31,6 +34,7 @@ import {
 } from '@haccp/shared';
 import { verificaPassword } from '../auth/password.js';
 import { ErroreApi } from '../errori.js';
+import { versioneLeggibile } from '../piano/in-vigore.js';
 import { snapshotPiano } from '../piano/snapshot.js';
 import { contestoAudit, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 
@@ -139,6 +143,55 @@ export function contenutoRiesame(r: RigaRiesame) {
   };
 }
 
+/**
+ * F-402 (B-14): le regole di riga della lettura, oltre al permesso del modulo. Chi non può
+ * leggere l'entità riceve 404 come nella lettura: la firma non rivela che esiste.
+ * - documento: il Dipendente solo nelle categorie visibili ai dipendenti (documenti/rotte.ts);
+ * - versione del piano e procedura: il Dipendente solo la versione in vigore (F-332).
+ */
+async function entitaLeggibile(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  tipo: EntitaFirmabile,
+  id: string,
+): Promise<boolean> {
+  if (ctx.ruolo !== 'dipendente') return true;
+  switch (tipo) {
+    case 'documento_versione': {
+      const v = await leggiVersioneDocumento(tx, id);
+      const d = v ? await leggiDocumento(tx, v.documentoId) : null;
+      if (!d) return false;
+      const categorie = await elencoCategorie(tx);
+      return categorie.some((c) => c.id === d.categoriaId && c.visibileDipendenti);
+    }
+    case 'piano_versione': {
+      const v = await leggiVersionePiano(tx, id);
+      return v !== null && versioneLeggibile(ctx, v);
+    }
+    case 'procedura':
+      return (await versioniProcedura(tx, id)).length > 0;
+    case 'non_conformita':
+    case 'riesame_piano':
+      return true;
+  }
+}
+
+/** Contenuto firmabile e leggibile da chi chiede (permesso del modulo e regole di riga). */
+export async function contenutoLeggibile(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  tipo: EntitaFirmabile,
+  id: string,
+) {
+  const c = await contenutoFirmabile(tx, tipo, id);
+  if (!c) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+  richiedi(ctx, c.funzionalita, 'lettura', c.sedeId);
+  if (!(await entitaLeggibile(tx, ctx, tipo, id))) {
+    throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+  }
+  return c;
+}
+
 /** La password è quella dell'utente? Altrimenti 403 `RIAUTENTICAZIONE_FALLITA`. */
 export async function riautentica(db: Db, utenteId: string, password: string): Promise<void> {
   const hash = await hashPasswordUtente(db, utenteId);
@@ -166,9 +219,10 @@ export async function firmaEntita(
   ctx: ContestoRichiesta,
   d: DatiFirma,
 ): Promise<RigaFirma> {
-  const c = await contenutoFirmabile(tx, d.entitaTipo, d.entitaId);
-  if (!c) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-  richiedi(ctx, c.funzionalita, 'lettura', c.sedeId);
+  const c = await contenutoLeggibile(tx, ctx, d.entitaTipo, d.entitaId);
+  // F-402 (B-14): ogni azione di firma (approva, rifiuta, chiude una NC, conferma un riesame)
+  // è un'approvazione: serve il flag `A` del modulo sulla sede, come nelle rotte che la usano.
+  richiedi(ctx, c.funzionalita, 'approvazione', c.sedeId);
   if (d.immagineFileId) {
     const f = await leggiFile(tx, d.immagineFileId);
     if (f?.stato !== 'caricato' || f.mime !== 'image/png') {

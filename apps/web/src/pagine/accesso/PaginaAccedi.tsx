@@ -1,4 +1,5 @@
 import {
+  BLOCCO_ACCESSI_ACCOUNT,
   CODICE_EMAIL,
   schemaCodiceEmail,
   schemaLogin,
@@ -7,7 +8,7 @@ import {
   type DatiLogin,
   type RispostaLogin,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Avviso, Pulsante } from '@haccp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -31,6 +32,36 @@ import { mostraSchermataAvvio } from '../../schermata-avvio.js';
 
 const rotta = getRouteApi(PERCORSO_ACCESSO);
 
+/** Dall'avviso sui tentativi rimasti in poi (prima del blocco dell'account). */
+const AVVISO_DA_TENTATIVI_RIMASTI = 5;
+
+/** Attesa in secondi di un 429 (`dettagli.riprovaTraSecondi` dell'api); null se non è un 429. */
+function attesaSecondi(e: unknown): number | null {
+  if (!(e instanceof ErroreApi) || e.stato !== 429) return null;
+  const d = e.dettagli as { riprovaTraSecondi?: unknown } | undefined;
+  return typeof d?.riprovaTraSecondi === 'number' ? d.riprovaTraSecondi : 0;
+}
+
+/**
+ * F-402 (B-17): blocco dei tentativi con il tempo vero (in minuti, per eccesso) e la proposta di
+ * reimpostare la password.
+ */
+function AvvisoBlocco({ secondi }: { secondi: number }) {
+  const { t } = useTranslation('accesso');
+  const minuti = Math.max(1, Math.ceil(secondi / 60));
+  return (
+    <Avviso tono="critico" role="alert">
+      <p>{t('bloccato', { count: minuti })}</p>
+      <p>
+        {t('bloccatoRecupero')}
+        <Link to="/recupero-password" className="font-medium text-accento underline">
+          {t('recuperaPassword')}
+        </Link>
+      </p>
+    </Avviso>
+  );
+}
+
 export function PaginaAccedi() {
   const { t } = useTranslation('accesso');
   const { ritorno } = rotta.useSearch();
@@ -39,6 +70,9 @@ export function PaginaAccedi() {
   const [campi, setCampi] = useState<ErroriCampi>({});
   // F-236: password corretta, serve il codice inviato per email.
   const [serveCodice, setServeCodice] = useState(false);
+  // F-402: login sbagliati di fila da questa pagina, per email (il server conta anche gli altri
+  // dispositivi: è un avviso, non il conteggio esatto).
+  const [sbagliati, setSbagliati] = useState<{ email: string; n: number }>({ email: '', n: 0 });
 
   async function entrato(esito: RispostaLogin) {
     if (esito.esito === 'codice_richiesto') {
@@ -59,8 +93,18 @@ export function PaginaAccedi() {
 
   const accedi = useMutation({
     mutationFn: (dati: DatiLogin) => api.post('/auth/login', dati, schemaRispostaLogin),
-    onSuccess: entrato,
+    onSuccess: async (esito) => {
+      setSbagliati({ email: '', n: 0 });
+      await entrato(esito);
+    },
+    onError: (e, dati) => {
+      if (e instanceof ErroreApi && e.codice === 'CREDENZIALI_NON_VALIDE') {
+        setSbagliati((p) => ({ email: dati.email, n: p.email === dati.email ? p.n + 1 : 1 }));
+      }
+    },
   });
+  const rimasti = BLOCCO_ACCESSI_ACCOUNT.tentativi - sbagliati.n;
+  const attesaAccesso = attesaSecondi(accedi.error);
   // Sfida scaduta, troppi tentativi o invii, verifica bloccata: si riparte da email e password.
   const ricomincia = (e: unknown) => {
     if (
@@ -171,7 +215,16 @@ export function PaginaAccedi() {
 
   return (
     <RiquadroAccesso key="password" titolo={t('titolo')} introduzione={t('introduzione')}>
-      {accedi.error ? <AvvisoErrore errore={accedi.error} /> : null}
+      {attesaAccesso !== null ? (
+        <AvvisoBlocco secondi={attesaAccesso} />
+      ) : accedi.error ? (
+        <AvvisoErrore errore={accedi.error} />
+      ) : null}
+      {attesaAccesso === null && rimasti > 0 && rimasti <= AVVISO_DA_TENTATIVI_RIMASTI ? (
+        <Avviso tono="attenzione" role="status">
+          <p>{t('tentativiRimasti', { count: rimasti, minuti: BLOCCO_ACCESSI_ACCOUNT.minuti })}</p>
+        </Avviso>
+      ) : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
       {reinvia.error ? <AvvisoErrore errore={reinvia.error} /> : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-4">
