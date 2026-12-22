@@ -1,3 +1,5 @@
+import { notifyManager } from '@tanstack/react-query';
+
 /** Il contenuto della pagina dentro il guscio. */
 export const ID_CONTENUTO = 'contenuto';
 
@@ -58,9 +60,14 @@ export function senzaSalti(cambia: () => void): void {
   });
   osserva.observe(radice, { childList: true, subtree: true, characterData: true });
   cambia();
-  requestAnimationFrame(() => {
+  // TanStack Query avvisa la pagina più tardi, con un timer: mettendosi in fila dopo quell'avviso si
+  // smette a ridisegno avvenuto. I soli fotogrammi in Firefox possono scattare prima. I due che
+  // seguono lasciano finire i ridisegni che ne nascono.
+  notifyManager.schedule(() => {
     requestAnimationFrame(() => {
-      osserva.disconnect();
+      requestAnimationFrame(() => {
+        osserva.disconnect();
+      });
     });
   });
 }
