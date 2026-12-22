@@ -83,6 +83,20 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       },
     }),
   },
+  // F-402 (B-13): registrazione tentata con l'indirizzo di un account esistente. La pagina di
+  // registrazione risponde allo stesso modo con o senza account; il titolare lo sa da qui.
+  account_esistente: {
+    parametri: z.object({}).strict(),
+    componi: () => ({
+      oggetto: `Hai già un account su ${NOME_PRODOTTO}`,
+      titolo: 'Hai già un account',
+      paragrafi: [
+        `Qualcuno ha provato a creare un account su ${NOME_PRODOTTO} con questo indirizzo email, che ha già un account. Non abbiamo creato niente.`,
+        'Se eri tu, accedi con la tua password; se non la ricordi, dalla pagina di accesso scegli «Password dimenticata?». Se non eri tu, puoi ignorare questa email: il tuo account non è cambiato.',
+      ],
+      azione: { etichetta: 'Accedi', percorso: '/accedi' },
+    }),
+  },
   // F-236: codice monouso della verifica in due passaggi. Niente link (il codice si digita nella
   // pagina di accesso già aperta) e niente codice nell'oggetto (visibile nelle anteprime).
   codice_accesso: {

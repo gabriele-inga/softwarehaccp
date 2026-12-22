@@ -49,6 +49,14 @@ describe('modelli email', () => {
     }
   });
 
+  it('F-402: avviso al titolare di un account esistente, con il link per accedere', () => {
+    const e = componiEmail('account_esistente', {}, URL_BASE);
+    expect(e.oggetto).toBe(`Hai già un account su ${NOME_PRODOTTO}`);
+    expect(e.testo).toContain('Password dimenticata?');
+    expect(e.html).toContain(`href="${URL_BASE}/accedi"`);
+    expect(() => componiEmail('account_esistente', { token: 'x' }, URL_BASE)).toThrow();
+  });
+
   it('F-236: codice di accesso nel corpo, mai nell’oggetto, senza link', () => {
     const e = componiEmail('codice_accesso', { codice: '048213' }, URL_BASE);
     expect(e.oggetto).toBe(`Codice di accesso a ${NOME_PRODOTTO}`);

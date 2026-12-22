@@ -14,7 +14,7 @@
 ## Auth e sessione
 | Metodo | Path | Descrizione | Perm. |
 |---|---|---|---|
-| POST | `/auth/registrazione` | Nuovo utente (email, password, nome) | pubblico, rate limit |
+| POST | `/auth/registrazione` | Nuovo utente (email, password, nome) → 201 `{utente}` con la sessione. F-402: email già registrata ⇒ 201 `{esito: "email_inviata"}` senza sessione e un'email «hai già un account» al titolare (al più una l'ora); niente più 409 | pubblico, rate limit |
 | GET | `/health` (fuori da `/api/v1`) | F-015: il processo risponde ⇒ `{stato: "ok"}` | pubblico |
 | GET | `/ready` (fuori da `/api/v1`) | F-015: DB (`select 1`, max 2 s) e storage (bucket S3 o cartella locale) raggiungibili ⇒ 200 `{stato: "pronto", controlli: {db, storage}}`, altrimenti 503 `non_pronto` (motivo solo nel log). Ogni risposta ha l'header `x-request-id` (quello del proxy se ben formato) | pubblico |
 | GET | `/info/legali` | F-083: `{subResponsabili[{nome, servizio, paese}]}` dalla variabile `SUB_RESPONSABILI` dell'api (JSON; vuoto se assente), mostrato nell'informativa privacy segnaposto | pubblico |

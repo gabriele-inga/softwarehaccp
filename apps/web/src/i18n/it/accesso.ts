@@ -45,6 +45,9 @@ export const testiAccesso = {
     inCorso: 'Creazione in corso…',
     haiGiaAccount: 'Hai già un account?',
     vaiAccesso: 'Accedi',
+    // F-402 (B-13): stessa risposta del recupero password, senza dire se l'account esiste.
+    emailInviata:
+      'Ti abbiamo mandato un’email all’indirizzo indicato: apri il messaggio per continuare. Se non la trovi, controlla anche la posta indesiderata.',
   },
   recupero: {
     titolo: 'Recupera la password',

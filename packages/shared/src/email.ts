@@ -13,6 +13,8 @@ export const MODELLI_EMAIL = [
   'allarme_disco',
   'verifica_email',
   'reset_password',
+  // F-402 (B-13): qualcuno ha provato a registrarsi con l'indirizzo di un account esistente.
+  'account_esistente',
   // F-236: codice monouso della verifica in due passaggi al login.
   'codice_accesso',
   'invito',

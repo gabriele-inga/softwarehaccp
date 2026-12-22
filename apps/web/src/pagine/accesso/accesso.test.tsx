@@ -255,6 +255,18 @@ describe('registrati', () => {
       password: 'una-password-lunga-1',
     });
   });
+
+  it('F-402: email già registrata ⇒ messaggio neutro, si resta fuori', async () => {
+    fetchFinto.mockImplementation(() => Promise.resolve(json({ esito: 'email_inviata' }, 201)));
+    const { router } = await apriPagina('/registrati');
+    compila('Nome', 'Anna');
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Crea account' }));
+    expect(await screen.findByText(/Ti abbiamo mandato un’email/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Crea account' })).toBeNull();
+    expect(router.state.location.pathname).toBe('/registrati');
+  });
 });
 
 describe('recupero password', () => {

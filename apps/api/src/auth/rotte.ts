@@ -24,6 +24,7 @@ import {
   schemaVerificaEmail,
   schemaRispostaLogin,
   schemaRispostaMe,
+  schemaRispostaRegistrazione,
   schemaRispostaUtente,
 } from '@haccp/shared';
 import { APIError } from 'better-auth/api';
@@ -108,14 +109,6 @@ function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
     return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
   }
   switch (codice) {
-    case 'USER_ALREADY_EXISTS':
-    case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
-      return inviaErrore(
-        reply,
-        409,
-        'EMAIL_GIA_REGISTRATA',
-        'Esiste già un account con questa email',
-      );
     case 'PASSWORD_TOO_SHORT':
     case 'PASSWORD_TOO_LONG':
       return inviaErrore(reply, 400, 'VALIDAZIONE', 'Password non valida');
@@ -226,9 +219,10 @@ export function rotteAuth(
     {
       schema: {
         tags: ['auth'],
-        summary: 'Registrazione con email e password (apre la sessione)',
+        summary:
+          'Registrazione con email e password (apre la sessione); email già registrata: risposta neutra',
         body: schemaRegistrazione,
-        response: { 201: schemaRispostaUtente, 400: schemaErrore, 409: schemaErrore },
+        response: { 201: schemaRispostaRegistrazione, 400: schemaErrore },
       },
     },
     async (req, reply) => {
@@ -241,6 +235,14 @@ export function rotteAuth(
           returnHeaders: true,
         });
       } catch (e) {
+        const codice = codiceAuth(e);
+        if (
+          codice === 'USER_ALREADY_EXISTS' ||
+          codice === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
+        ) {
+          await avvisaAccountEsistente(email);
+          return reply.code(201).send({ esito: 'email_inviata' as const });
+        }
         return erroreAuth(reply, e);
       }
       const { headers, response } = risultato;
@@ -453,6 +455,25 @@ export function rotteAuth(
       return reply.send({ giaConfermata: prima?.user.emailVerified === true });
     },
   );
+
+  // F-402 (B-13): al più un avviso «hai già un account» per utente ogni ora (in memoria, per
+  // istanza): ripetere la registrazione non inonda la casella del titolare.
+  const ultimoAvviso = new Map<string, number>();
+  async function avvisaAccountEsistente(email: string): Promise<void> {
+    const trovato = await (await auth.$context).internalAdapter.findUserByEmail(email);
+    if (!trovato) return;
+    const adesso = Date.now();
+    const ora = 3600 * 1000;
+    const precedente = ultimoAvviso.get(trovato.user.id);
+    if (precedente !== undefined && adesso - precedente < ora) return;
+    for (const [id, quando] of ultimoAvviso) if (adesso - quando >= ora) ultimoAvviso.delete(id);
+    ultimoAvviso.set(trovato.user.id, adesso);
+    await dipendenze.accodaEmail({
+      modello: 'account_esistente',
+      destinatario: { tipo: 'utente', utenteId: trovato.user.id },
+      parametri: {},
+    });
+  }
 
   // F-129. Una richiesta per utente ogni ATTESA_REINVIO_VERIFICA_SECONDI. Il limite è in memoria
   // (per istanza): il rate limit condiviso tra istanze arriva con F-082.
