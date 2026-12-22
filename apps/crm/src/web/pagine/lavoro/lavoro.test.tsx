@@ -25,7 +25,7 @@ import { gruppoDi, leggiFiltriPromemoria, quandoScade } from './filtri-promemori
 import { GestioneEtichette } from './GestioneEtichette.js';
 import { Note } from './Note.js';
 import { PromemoriaAzienda } from './Promemoria.js';
-import { AggiungiReferente, AzioniReferente, telefonoValido } from './Referenti.js';
+import { AggiungiReferente, ElencoReferenti, telefonoValido } from './Referenti.js';
 
 const OGGI = '2026-12-21';
 const NOTE = `/api/aziende/${ID}/note`;
@@ -301,11 +301,43 @@ describe('promemoria', () => {
     expect(leggiFiltriPromemoria({ vista: 'oggi', chi: `${ID}<b>` })).toEqual({});
   });
 
+  /** «Salva» si accende quando si sa chi è entrato: il promemoria di partenza è suo. */
+  const salvaAcceso = () =>
+    waitFor(() => {
+      const salva = screen.getByRole<HTMLButtonElement>('button', { name: t.comune.salva });
+      expect(salva.disabled).toBe(false);
+    });
+
+  it('nuovo: finché non si sa chi è entrato «Salva» è spento, e non dice che sta salvando', async () => {
+    const { servizio, queryClient } = await nellaScheda([]);
+    let arriva: () => void = () => undefined;
+    const sessione = new Promise<{ corpo: typeof SESSIONE }>((fatto) => {
+      arriva = () => {
+        fatto({ corpo: SESSIONE });
+      };
+    });
+    servizio.imposta('GET /api/sessione', () => sessione);
+    queryClient.removeQueries({ queryKey: chiaviQuery.sessione });
+    premi(t.promemoria.nuovo);
+    scrivi(t.promemoria.cheCosa, 'Mandare il listino');
+    const salva = screen.getByRole<HTMLButtonElement>('button', { name: t.comune.salva });
+    expect(salva.disabled).toBe(true);
+    expect(screen.queryByText(t.comune.salvataggio)).toBeNull();
+    // Anche con Invio non parte niente.
+    fireEvent.submit(salva.closest('form') as HTMLFormElement);
+    expect(servizio.verso(CREA)).toHaveLength(0);
+    act(() => {
+      arriva();
+    });
+    await salvaAcceso();
+  });
+
   it('nuovo: parte da domani e da chi è entrato, e poi si rilegge', async () => {
     const { servizio } = await nellaScheda([]);
     premi(t.promemoria.nuovo);
     await screen.findByRole('option', { name: 'Operatore Due' });
     expect(screen.queryByRole('option', { name: /Operatore Tre/ })).toBeNull();
+    await salvaAcceso();
     premi(t.comune.salva);
     expect(screen.getByRole('alert').textContent).toBe(testi.campi.obbligatorio);
     scrivi(t.promemoria.cheCosa, ' Mandare il listino ');
@@ -456,10 +488,11 @@ describe('promemoria', () => {
     servizio.imposta('PUT /api/promemoria/p1', { corpo: promemoria() });
     servizio.imposta(COMPLETA, completato());
     const modifica = t.promemoria.di(t.comune.modifica, 'Richiamare il titolare');
-    const gesti = [
-      () => {
+    const gesti: (() => void | Promise<void>)[] = [
+      async () => {
         premi(t.promemoria.nuovo);
         scrivi(t.promemoria.cheCosa, 'Mandare il listino');
+        await salvaAcceso();
         premi(t.comune.salva);
       },
       () => {
@@ -480,7 +513,7 @@ describe('promemoria', () => {
     for (const gesto of gesti) {
       pagina.queryClient.setQueryData(chiaviQuery.aziende, {});
       expect(daRileggere(pagina)).toBe(false);
-      gesto();
+      await gesto();
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).toBeNull();
       });
@@ -711,7 +744,7 @@ describe('dati commerciali, referenti ed etichette', () => {
       'PUT /api/referenti/r1': { corpo: referente({ ruolo: null }) },
       'DELETE /api/referenti/r1': { stato: 204 },
     });
-    const pagina = conScheda(<AzioniReferente aziendaId={ID} referente={referente()} />);
+    const pagina = conScheda(<ElencoReferenti aziendaId={ID} referenti={[referente()]} />);
     const di = (azione: string) => t.promemoria.di(azione, 'Referente Uno');
     fireEvent.click(await screen.findByRole('button', { name: di(t.comune.modifica) }));
     scrivi(t.referenti.ruolo, '');

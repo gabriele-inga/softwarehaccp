@@ -1,4 +1,5 @@
 import {
+  Avviso,
   Badge,
   CampoTesto,
   ContenitorePagina,
@@ -92,7 +93,7 @@ function Dettagli({ riga }: { riga: RigaRegistro }) {
 
 const Cosa = ({ riga }: { riga: RigaRegistro }) => (
   <>
-    {nomeAzione(riga.azione)}
+    {nomeAzione(riga.azione, riga.dettagli)}
     <Dettagli riga={riga} />
   </>
 );
@@ -146,7 +147,7 @@ function RigaStretta({ riga }: { riga: RigaRegistro }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
       <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0 font-semibold">{nomeAzione(riga.azione)}</span>
+        <span className="min-w-0 font-semibold">{nomeAzione(riga.azione, riga.dettagli)}</span>
         <span className="flex shrink-0">
           <Esito esito={riga.esito} />
         </span>
@@ -231,7 +232,7 @@ function Filtri({
   onCambia: (filtri: FiltriRegistro) => void;
 }) {
   const operatori = useQuery(queryOperatori).data?.operatori ?? [];
-  const { gruppo, chi: scelto, dal, al, azienda } = filtri;
+  const { gruppo, chi: scelto, dal, al, azienda, automatiche } = filtri;
   // `leggiFiltri` toglie ciò che è vuoto o non ammesso.
   const con = (scelta: Record<string, string | undefined>) => {
     onCambia(leggiFiltri({ ...filtri, ...scelta }));
@@ -271,6 +272,17 @@ function Filtri({
                 {o.attivo ? o.nome : t.nonAttivo(o.nome)}
               </option>
             ))}
+          </Selezione>
+        </Campo>
+        <Campo nome={t.automatiche.nome}>
+          <Selezione
+            value={automatiche ?? 'mostra'}
+            onChange={(e) => {
+              con({ automatiche: e.target.value });
+            }}
+          >
+            <option value="mostra">{t.automatiche.mostra}</option>
+            <option value="nascondi">{t.automatiche.nascondi}</option>
           </Selezione>
         </Campo>
         <SceltaDate
@@ -321,6 +333,9 @@ export function PaginaRegistro() {
   const filtri = leggiFiltri(rotta.useSearch());
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const vai = (nuovi: FiltriRegistro) => {
+    void navigate({ to: '/registro', search: nuovi, resetScroll: false });
+  };
   const query = queryRegistro(filtri);
   const operatori = useQuery(queryOperatori).data?.operatori;
   const registro = useInfiniteQuery(query);
@@ -348,13 +363,22 @@ export function PaginaRegistro() {
           </Pulsante>
         }
       />
-      <Filtri
-        filtri={filtri}
-        nomeAzienda={nomeAzienda}
-        onCambia={(nuovi) => {
-          void navigate({ to: '/registro', search: nuovi, resetScroll: false });
-        }}
-      />
+      <Filtri filtri={filtri} nomeAzienda={nomeAzienda} onCambia={vai} />
+      {filtri.automatiche === 'nascondi' ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Avviso tono="info" className="flex-1">
+            <p>{t.automatiche.nascosti}</p>
+          </Avviso>
+          <Pulsante
+            variante="secondario"
+            onClick={() => {
+              vai(leggiFiltri({ ...filtri, automatiche: undefined }));
+            }}
+          >
+            {t.automatiche.mostrali}
+          </Pulsante>
+        </div>
+      ) : null}
       <section aria-label={t.elenco} className="flex flex-col gap-3">
         <div role="status">
           <h2 className="text-titolo-scheda tabular-nums">

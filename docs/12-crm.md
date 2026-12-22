@@ -407,7 +407,8 @@ Nota sul primo passo: risponde allo stesso modo qualunque cosa riceva, quindi **
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/sessione` | sessione | — | `operatore` (`id`, `nome`), scadenze, `codiciRecuperoRimasti` (solo il numero), `riepilogoCalcolatoIl`, `riepilogoVecchio` | — (eccezione motivata: è la richiesta di controllo della pagina) |
+| GET | `/api/sessione` | sessione | — | `operatore` (`id`, `nome`), scadenze, `codiciRecuperoRimasti` (solo il numero), `riepilogoCalcolatoIl`, `riepilogoVecchio`, `novita` (il numero da cui parte il segnale) | — (eccezione motivata: è la richiesta di controllo della pagina) |
+| GET | `/api/novita` | sessione | `dopo` (numero, facoltativo) | `numero`, `tutto`, `parti` (`parte`: `scheda`, `note`, `promemoria`, `etichette`; `aziendaId`) | — (eccezione motivata: non dà dati) |
 | POST | `/api/uscita` | sessione | — | 204 | `accesso.uscita` |
 | POST | `/api/uscita-ovunque` | sessione | — | 204 | `sessioni.chiuse_tutte` |
 | GET | `/api/sessioni` | sessione | — | Le proprie sessioni: inizio, ultima attività, indirizzo, browser, quale è quella in uso | `sessioni.consultate` |
@@ -475,7 +476,7 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/registro` | sessione | `dal`, `al`, `operatoreId`, `gruppo` (`accessi`, `sicurezza`, `consultazioni`, `modifiche`, `esportazioni`, `comandi`, `sistema`), `aziendaId`, `primaDi` | 50 righe dalla più recente e se ce ne sono altre; si scorre con il progressivo dell'ultima riga vista. `dettagli` solo da un elenco chiuso per azione, mai sessione né impronte. Il nome dell'azienda manca se non esiste più; un accesso con email sconosciuta sta in `accessi`, le azioni non previste in `sistema` | `registro.consultato` |
+| GET | `/api/registro` | sessione | `dal`, `al`, `operatoreId`, `gruppo` (`accessi`, `sicurezza`, `consultazioni`, `modifiche`, `esportazioni`, `comandi`, `sistema`), `aziendaId`, `automatiche` (`mostra`, di partenza, o `nascondi`), `primaDi` | 50 righe dalla più recente e se ce ne sono altre; si scorre con il progressivo dell'ultima riga vista. `dettagli` solo da un elenco chiuso per azione, mai sessione né impronte. Il nome dell'azienda manca se non esiste più; un accesso con email sconosciuta sta in `accessi`, le azioni non previste in `sistema` | `registro.consultato` |
 | GET | `/api/registro/verifica` | sessione | — | Catena integra sì/no, righe, primo anello rotto, esito del confronto con l'ancora (`torna`, `non_torna`, `assente`, `scomparsa`, `illeggibile`, `non_configurata`); non la scrive. Una al minuto in tutto | `registro.verificato` |
 | POST | `/api/riepiloghi/ricalcola` | sessione | — | 202; al massimo una volta ogni 5 minuti | `riepiloghi.ricalcolo_chiesto` |
 
@@ -490,6 +491,12 @@ Regole comuni:
 ---
 
 **Precisazioni nate con il servizio (F-343).** «Resta dentro» è `POST /api/sessione/rinnova` (204, registrato come `sessione.rinnovata`): è l'unica richiesta senza azione dell'operatore che rinnova l'inattività. Il corpo d'errore è `{ errore: { codice, messaggio } }`; oltre ai codici già detti esistono `COLLEGAMENTO_NON_VALIDO` (404), `PASSWORD_NON_ACCETTATA` (400), `NIENTE_DA_CONFERMARE` (409), `OCCUPATO` (503 con `Retry-After`, tetto alle verifiche contemporanee), `HOST_NON_AMMESSO` (400), `RICHIESTA_NON_AMMESSA` (403). `crm:sblocca` toglie tutti i blocchi in corso, senza `--email`: il ruolo dei comandi non conosce il segreto con cui si calcola la chiave del blocco. Dopo una password sbagliata al primo passo, il codice sbagliato del secondo passo non si conta una seconda volta.
+
+**Aggiornamento automatico tra i due operatori (F-358).**
+
+- `GET /api/novita` dice solo quali parti rileggere, mai i dati. `tutto: true` se `dopo` manca, è più alto dell'ultimo numero, è indietro di oltre 1.000 righe o se le parti sono più di 50. Non rinnova la sessione.
+- Le riletture che la pagina fa da sola portano l'intestazione `x-crm-automatica: 1`, ammessa solo su `GET /api/aziende/:id`, `GET /api/aziende/:id/note`, `GET /api/promemoria`, `POST /api/aziende/cerca` e `GET /api/etichette`. Altrove, o con un altro valore: 400 `AUTOMATICA_NON_AMMESSA`; senza sessione resta 401. Con l'intestazione la sessione non si rinnova.
+- Nel registro quelle letture hanno `automatica: true` nei dettagli, e il raggruppamento di 5 minuti le conta a parte dai gesti dell'operatore. Il filtro `automatiche=nascondi` toglie solo quelle, mai una modifica, e resta scritto in `registro.consultato`.
 
 ## 5. Cambio di stato, piano ed eccezioni
 
@@ -689,6 +696,8 @@ Così S-10 è rispettato **e** il primo passo non fa da oracolo sulla password. 
 | I due passi dell'accesso, per indirizzo | 30 in 15 minuti | In memoria |
 | Rotte di attivazione, per indirizzo | 10 all'ora | In memoria |
 | Esportazioni, per operatore | 10 all'ora | In memoria |
+| Segnale `GET /api/novita`, per sessione | 60 al minuto | In memoria |
+| Riletture automatiche, per sessione (a parte dai gesti, che non le consumano) | 60 al minuto | In memoria |
 
 Risposta 429 con `Retry-After`. L'indirizzo è quello della connessione; `X-Forwarded-For` vale solo se è configurato un proxy fidato (con il tunnel non c'è).
 

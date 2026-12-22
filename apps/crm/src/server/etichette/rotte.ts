@@ -54,7 +54,12 @@ export function rotteEtichette(app: FastifyInstance, d: Dipendenze): void {
         where ae.etichetta_id = e.id) as aziende
       from crm.etichetta e order by pg_catalog.lower(e.nome), e.id`;
     await letture.registra(
-      { sessioneId: s.id, rotta: 'GET /api/etichette', adesso: d.orologio() },
+      {
+        sessioneId: s.id,
+        rotta: 'GET /api/etichette',
+        adesso: d.orologio(),
+        automatica: req.automatica,
+      },
       () =>
         registra(d.sql, req, {
           azione: 'etichette.consultate',

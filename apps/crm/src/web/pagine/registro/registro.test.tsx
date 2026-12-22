@@ -296,6 +296,27 @@ describe('registro', () => {
     expect(s.verso(`${R}?aziendaId=${ID}`)).toHaveLength(1);
   });
 
+  it('F-358: gli aggiornamenti automatici si vedono; nasconderli si dice e si annulla', async () => {
+    const s = servizio({
+      [R]: registro([voce(2, { dettagli: { automatica: true } }), voce(1)]),
+      [`${R}?automatiche=nascondi`]: registro([voce(1)]),
+    });
+    const { router } = apri('/registro');
+    expect((await righe())[0]?.textContent).toContain('La pagina si è aggiornata da sola: scheda');
+    expect(screen.queryByText(t.automatiche.nascosti)).toBeNull();
+    scrivi(t.automatiche.nome, 'nascondi');
+    await screen.findByText(t.automatiche.nascosti);
+    await waitFor(() => {
+      expect(s.verso(`${R}?automatiche=nascondi`)).toHaveLength(1);
+    });
+    expect(router.state.location.search).toEqual({ automatiche: 'nascondi' });
+    premi(t.automatiche.mostrali);
+    await waitFor(() => {
+      expect(router.state.location.href).toBe('/registro');
+    });
+    expect(screen.queryByText(t.automatiche.nascosti)).toBeNull();
+  });
+
   it('se gli operatori non arrivano il registro funziona lo stesso', async () => {
     servizio({
       'GET /api/operatori': { stato: 503 },

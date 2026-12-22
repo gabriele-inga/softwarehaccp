@@ -130,6 +130,7 @@ export function rotteNote(app: FastifyInstance, d: Dipendenze): void {
         rotta: 'GET /api/aziende/:id/note',
         parametri: [id, primaDi ?? null],
         adesso: d.orologio(),
+        automatica: req.automatica,
       },
       () =>
         registra(d.sql, req, {

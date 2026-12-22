@@ -12,7 +12,24 @@ import { PER_PAGINA, type Ricerca } from '../pagine/clienti/ricerca.js';
 import { giorniPrima } from '../pagine/clienti/testi-riga.js';
 import type { FiltriRegistro } from '../pagine/registro/filtri-registro.js';
 import { chiamate, type Finestra, type PeriodoUtilizzo } from './chiamate.js';
+import type { Lettura } from './client.js';
 import { eNonAutenticato, ritentabile } from './errori.js';
+import { unisciElenco, unisciScheda, type Annuncio, type InSospeso } from './novita.js';
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    queryMeta: {
+      senzaRitornoAllAccesso?: boolean;
+      /**
+       * Solo per ciò che la pagina può rileggere da sola (F-358): la stessa lettura, fatta come dice
+       * `aggiornamento.ts`, a partire dai dati che si vedono.
+       */
+      rileggi?: (come: Lettura, prima: unknown) => Promise<unknown>;
+      /** Che cosa dei dati nuovi entra in quelli che si vedono. Se manca, tutto. */
+      unisci?: (prima: unknown, dopo: unknown) => { dati: unknown; daAggiornare: boolean };
+    };
+  }
+}
 
 const TENTATIVI_MASSIMI = 2;
 
@@ -82,6 +99,8 @@ export const chiaviQuery = {
   attivita: (id: string) => ['attivita', id] as const,
   operatori: ['operatori'] as const,
   registro: ['registro'] as const,
+  inSospeso: ['in-sospeso'] as const,
+  annuncio: ['annuncio'] as const,
 };
 
 /**
@@ -128,21 +147,25 @@ export function dimenticaRecupero(queryClient: QueryClient): void {
  * Una pagina dell'elenco delle aziende. Mentre arriva quella nuova restano le righe di prima. Ogni
  * richiesta va nel registro e rinnova la sessione: parte solo quando cambia ciò che si guarda.
  */
-export const queryAziende = ({ pagina = 1, ...ricerca }: Ricerca, cerca: string) =>
-  queryOptions({
+export const queryAziende = ({ pagina = 1, ...ricerca }: Ricerca, cerca: string) => {
+  const leggi = (come: Lettura) =>
+    chiamate.cercaAziende(
+      { ...ricerca, ...(cerca ? { cerca } : {}), pagina, perPagina: PER_PAGINA },
+      come,
+    );
+  return queryOptions({
     queryKey: [...chiaviQuery.aziende, ricerca, pagina, cerca] as const,
-    queryFn: ({ signal }) =>
-      chiamate.cercaAziende(
-        { ...ricerca, ...(cerca ? { cerca } : {}), pagina, perPagina: PER_PAGINA },
-        signal,
-      ),
+    queryFn: ({ signal }) => leggi({ segnale: signal }),
+    meta: { rileggi: leggi, unisci: unisciElenco },
     placeholderData: keepPreviousData,
   });
+};
 
 /** Le etichette per il filtro. Se il servizio non le dà, il filtro non c'è: il resto funziona. */
 export const queryEtichette = queryOptions({
   queryKey: chiaviQuery.etichette,
-  queryFn: ({ signal }) => chiamate.etichette(signal),
+  queryFn: ({ signal }) => chiamate.etichette({ segnale: signal }),
+  meta: { rileggi: chiamate.etichette },
 });
 
 /**
@@ -165,12 +188,28 @@ export const queryUltimoElenco = queryOptions<Ricerca>({
   gcTime: Infinity,
 });
 
+/**
+ * Ciò che è cambiato e non si è aggiornato da solo: si rilegge premendo «Aggiorna» (F-358). Come
+ * l'annuncio per i lettori di schermo sta solo in memoria: lo scrive `aggiornamento.ts`.
+ */
+export const queryInSospeso = queryOptions<InSospeso>({
+  queryKey: chiaviQuery.inSospeso,
+  queryFn: skipToken,
+  staleTime: Infinity,
+});
+export const queryAnnuncio = queryOptions<Annuncio>({
+  queryKey: chiaviQuery.annuncio,
+  queryFn: skipToken,
+  staleTime: Infinity,
+});
+
 // ── Scheda ──
 
 export const queryScheda = (id: string) =>
   queryOptions({
     queryKey: chiaviQuery.scheda(id),
-    queryFn: ({ signal }) => chiamate.scheda(id, signal),
+    queryFn: ({ signal }) => chiamate.scheda(id, { segnale: signal }),
+    meta: { rileggi: (come) => chiamate.scheda(id, come), unisci: unisciScheda },
   });
 
 export const queryUtilizzo = (id: string, periodo: PeriodoUtilizzo) =>

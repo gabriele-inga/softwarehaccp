@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Dipendenze } from '../contesto.js';
 import { ECCEZIONI_MOSTRABILI } from '../eccezioni.js';
 import { ErroreCrm, nonAutenticato } from '../errori.js';
+import { ultimoNumero } from '../novita/novita.js';
 import { ORA_MS, secondiA, piu } from '../orologio.js';
 import { LettureRecenti, registra } from '../registro.js';
 import { leggi, schemaId, schemaVuoto } from '../schemi.js';
@@ -90,6 +91,8 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
       avvisoAccessoFallito: fallito !== undefined,
       // Solo quanti: i codici non si possono rileggere (P-002).
       codiciRecuperoRimasti: recupero?.rimasti ?? 0,
+      // Da dove parte il segnale delle novità: si legge prima dei dati, così niente va perso (F-358).
+      novita: await ultimoNumero(d.sql),
     };
   });
 

@@ -19,6 +19,9 @@ export const cambi = {
   fatto: 'Cambio fatto.',
   daA: (da: string, a: string) => `${da} → ${a}`,
 
+  /** Un altro operatore ha cambiato qualcosa mentre il pannello è aperto. */
+  cambiatoIntanto: (stato: string, piano: string) =>
+    `Mentre il pannello era aperto qualcosa è cambiato. Adesso l’azienda è: ${stato}, piano ${piano}. Qui vedi com’era quando hai aperto: per ripartire da adesso chiudi e riapri.`,
   adesso: (valore: string) => `Adesso: ${valore}`,
   cheCosaFare: 'Che cosa vuoi fare',
   nuovoPiano: 'Nuovo piano',

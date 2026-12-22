@@ -19,7 +19,7 @@ import {
 import { ID, referente, scheda } from '../../test/scheda.js';
 import { Note } from './Note.js';
 import { PromemoriaAzienda } from './Promemoria.js';
-import { AzioniReferente } from './Referenti.js';
+import { ElencoReferenti } from './Referenti.js';
 
 const t = lavoro.conflitto;
 const c = lavoro.comune;
@@ -412,7 +412,7 @@ describe('referenti', () => {
   });
   const apri = async (azione: string) => {
     const servizio = servizioFinto({ ...RISPOSTE, [LEGGI]: dellAltro });
-    const { queryClient } = monta(<AzioniReferente aziendaId={ID} referente={referente()} />);
+    const { queryClient } = monta(<ElencoReferenti aziendaId={ID} referenti={[referente()]} />);
     queryClient.setQueryData(queryScheda(ID).queryKey, scheda({ referenti: [referente()] }).corpo);
     const nome = lavoro.promemoria.di(azione, 'Referente Uno');
     fireEvent.click(await screen.findByRole('button', { name: nome }));

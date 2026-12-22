@@ -14,7 +14,13 @@ import { LettureRecenti, registra } from '../registro.js';
 import { giorno, leggi } from '../schemi.js';
 import { sessioneDi } from '../sessione/rotte.js';
 import { confrontaAncora } from './ancore.js';
-import { azioniDelGruppo, dettagliMostrabili, GRUPPI, type GruppoRegistro } from './voci.js';
+import {
+  AZIONI_AUTOMATICHE,
+  azioniDelGruppo,
+  dettagliMostrabili,
+  GRUPPI,
+  type GruppoRegistro,
+} from './voci.js';
 
 const RIGHE_PER_VOLTA = 50;
 const GIORNI_MASSIMI = 366;
@@ -27,6 +33,8 @@ export const schemaRegistro = z.strictObject({
   operatoreId: z.uuid().optional(),
   gruppo: z.enum(GRUPPI).optional(),
   aziendaId: z.uuid().optional(),
+  /** Letture rifatte dalla pagina da sola (F-358): di partenza si vedono. */
+  automatiche: z.enum(['mostra', 'nascondi']).default('mostra'),
   primaDi: z
     .string()
     .regex(/^[1-9][0-9]{0,14}$/)
@@ -83,6 +91,12 @@ export function rotteRegistro(app: FastifyInstance, d: Dipendenze): void {
         ${f.operatoreId ? sql`and r.operatore_id = ${f.operatoreId}` : sql``}
         ${f.aziendaId ? sql`and r.azienda_id = ${f.aziendaId}` : sql``}
         ${f.gruppo ? delGruppo(f.gruppo) : sql``}
+        ${
+          f.automatiche === 'nascondi'
+            ? sql`and not (r.azione = any(${[...AZIONI_AUTOMATICHE]})
+                and r.dettagli @> '{"automatica": true}'::jsonb)`
+            : sql``
+        }
       order by r.progressivo desc limit ${RIGHE_PER_VOLTA + 1}`;
     const righe = trovate.slice(0, RIGHE_PER_VOLTA);
     const nomi = await nomiAziende(sql, [
@@ -101,6 +115,7 @@ export function rotteRegistro(app: FastifyInstance, d: Dipendenze): void {
             ...(f.al ? { al: f.al } : {}),
             ...(f.gruppo ? { gruppo: f.gruppo } : {}),
             ...(f.operatoreId ? { operatore: f.operatoreId } : {}),
+            ...(f.automatiche === 'nascondi' ? { automatiche: f.automatiche } : {}),
             righe: righe.length,
           },
         }),

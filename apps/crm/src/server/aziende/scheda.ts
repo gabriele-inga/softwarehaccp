@@ -187,7 +187,13 @@ export function rotteScheda(app: FastifyInstance, d: Dipendenze): void {
       };
     });
     await letture.registra(
-      { sessioneId: s.id, rotta: 'GET /api/aziende/:id', parametri: id, adesso },
+      {
+        sessioneId: s.id,
+        rotta: 'GET /api/aziende/:id',
+        parametri: id,
+        adesso,
+        automatica: req.automatica,
+      },
       () =>
         registra(d.sql, req, {
           azione: 'azienda.aperta',

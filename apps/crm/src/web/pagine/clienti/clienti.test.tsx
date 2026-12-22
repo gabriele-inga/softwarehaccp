@@ -186,7 +186,8 @@ describe('elenco dei clienti', () => {
     );
     apri('/');
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe(testi.comune.caricamento);
+      const elenco = within(screen.getByRole('region', { name: t.elenco }));
+      expect(elenco.getByRole('status').textContent).toBe(testi.comune.caricamento);
     });
   });
 });

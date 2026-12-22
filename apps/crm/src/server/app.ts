@@ -5,7 +5,8 @@
  * L'ordine dei controlli su ogni richiesta, prima di validazione e database dei dati:
  * 1. `Host` uguale a quello configurato (S-26), anche sulle rotte pubbliche;
  * 2. per le modifiche: `Origin` del CRM, intestazione anti-CSRF e corpo JSON (S-25, S-28);
- * 3. sessione valida, tranne che per l'elenco fisso `ROTTE_PUBBLICHE` (S-23, S-24).
+ * 3. sessione valida, tranne che per l'elenco fisso `ROTTE_PUBBLICHE` (S-23, S-24);
+ * 4. se la pagina dichiara una lettura automatica: rotta in elenco e limite per sessione (F-358).
  * Una rotta nuova nasce protetta: non deve dichiarare niente.
  */
 import fastifyCookie from '@fastify/cookie';
@@ -19,17 +20,24 @@ import { rotteCambi } from './cambi/rotte.js';
 import type { ConfigCrm } from './config.js';
 import type { Dipendenze } from './contesto.js';
 import { rotteEtichette } from './etichette/rotte.js';
-import { gestoreErrori, gestoreNonTrovato, inviaErrore } from './errori.js';
+import { gestoreErrori, gestoreNonTrovato, inviaErrore, troppiTentativi } from './errori.js';
 import { intestazioniSicurezza } from './intestazioni.js';
 import { rotteCommerciale } from './lavoro/commerciale.js';
 import { rotteNote } from './lavoro/note.js';
 import { rottePromemoria } from './lavoro/promemoria.js';
-import { Limitatore } from './limiti.js';
+import { Limitatore, LIMITE_LETTURE_AUTOMATICHE } from './limiti.js';
+import { rotteNovita } from './novita/rotte.js';
 import { orologioDiSistema, type Orologio } from './orologio.js';
 import { creaPassword, type Password } from './password.js';
 import { rotteProfilo } from './profilo/rotte.js';
 import { rotteRegistro } from './registro/rotte.js';
-import { ePubblica, eSottoApi, ROTTE_AUTOMATICHE } from './rotte-pubbliche.js';
+import {
+  ePubblica,
+  eSottoApi,
+  INTESTAZIONE_AUTOMATICA,
+  LETTURE_AUTOMATICHE,
+  ROTTE_AUTOMATICHE,
+} from './rotte-pubbliche.js';
 import { rotteSessione } from './sessione/rotte.js';
 import { caricaSessione } from './sessioni.js';
 import { CARTELLA_WEB, rotteStatiche } from './statici.js';
@@ -130,6 +138,7 @@ export function creaApp(o: OpzioniApp): FastifyInstance {
   app.decorate('avvisi', avvisi);
   app.decorate('pianificatore', pianificatore);
   app.decorateRequest('sessione', null);
+  app.decorateRequest('automatica', false);
   app.addHook('onRoute', (rotta) => {
     for (const metodo of [rotta.method].flat()) {
       elencoRotte.push({ metodo, percorso: rotta.url });
@@ -172,17 +181,38 @@ export function creaApp(o: OpzioniApp): FastifyInstance {
         }
       }
       const percorso = req.url.split('?')[0] ?? '';
-      if (ePubblica(req.method, req.routeOptions.url, percorso)) return;
       const chiave = `${req.method} ${req.routeOptions.url ?? ''}`;
-      req.sessione = await caricaSessione(d, req, { rinnova: !ROTTE_AUTOMATICHE.includes(chiave) });
+      const dichiarata = req.headers[INTESTAZIONE_AUTOMATICA.nome];
+      const nonAmmessa =
+        dichiarata !== undefined &&
+        (dichiarata !== INTESTAZIONE_AUTOMATICA.valore || !LETTURE_AUTOMATICHE.includes(chiave));
+      const rifiuta = () =>
+        inviaErrore(reply, 400, 'AUTOMATICA_NON_AMMESSA', 'Richiesta non ammessa');
+      if (ePubblica(req.method, req.routeOptions.url, percorso)) {
+        return nonAmmessa ? rifiuta() : undefined;
+      }
+      // Con l'intestazione, anche sbagliata, la richiesta non è un gesto: non rinnova (C-1).
+      req.sessione = await caricaSessione(d, req, {
+        rinnova: dichiarata === undefined && !ROTTE_AUTOMATICHE.includes(chiave),
+      });
       if (!req.sessione) {
         return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      }
+      if (nonAmmessa) return rifiuta();
+      if (dichiarata !== undefined) {
+        const attesa = limitatore.consuma(
+          `automatiche:${req.sessione.id}`,
+          LIMITE_LETTURE_AUTOMATICHE,
+        );
+        if (attesa !== null) throw troppiTentativi(attesa);
+        req.automatica = true;
       }
     });
 
     rotteAccesso(a, d);
     rotteAttivazione(a, d);
     rotteSessione(a, d);
+    rotteNovita(a, d);
     rotteProfilo(a, d);
     rotteAziende(a, d);
     rotteEtichette(a, d);

@@ -16,6 +16,7 @@ import { EtichettaAzienda } from '../../componenti/EtichettaAzienda.js';
 import { CampoScelta, Conferma, PannelloModulo } from '../../componenti/Modulo.js';
 import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
+import { CambiatoIntanto } from './conflitto.js';
 
 const t = lavoro.etichette;
 const c = lavoro.comune;
@@ -25,9 +26,12 @@ const coloreNoto = (colore: string | undefined): ColoreEtichetta =>
 
 function ModuloEtichetta({
   etichetta,
+  adesso,
   onChiudi,
 }: {
   etichetta?: EtichettaUsata;
+  /** Com'è nell'elenco dietro, che si aggiorna da solo. */
+  adesso?: EtichettaUsata | undefined;
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
@@ -64,6 +68,13 @@ function ModuloEtichetta({
         else onChiudi();
       }}
     >
+      {etichetta &&
+      adesso &&
+      (adesso.nome !== etichetta.nome || adesso.colore !== etichetta.colore) ? (
+        <CambiatoIntanto conseguenza={lavoro.conflitto.intantoTutto}>
+          <EtichettaAzienda etichetta={adesso} />
+        </CambiatoIntanto>
+      ) : null}
       <Campo
         etichetta={t.nome}
         data-autofocus=""
@@ -98,19 +109,44 @@ function ModuloEtichetta({
   );
 }
 
-function RigaEtichetta({ etichetta: e }: { etichetta: EtichettaUsata }) {
+function EliminaEtichetta({
+  etichetta: e,
+  onChiudi,
+}: {
+  etichetta: EtichettaUsata;
+  onChiudi: () => void;
+}) {
   const client = useQueryClient();
-  const [aperto, setAperto] = useState<'modifica' | 'elimina' | null>(null);
-  const chiudi = () => {
-    setAperto(null);
-  };
   const elimina = useMutation({
     mutationFn: () => chiamateLavoro.eliminaEtichetta(e.id),
     onSuccess: () => {
       rileggiEtichette(client);
-      chiudi();
+      onChiudi();
     },
   });
+  return (
+    <Conferma
+      titolo={t.eliminaTitolo(e.nome)}
+      testo={t.eliminaTesto(e.aziende)}
+      inCorso={elimina.isPending}
+      errore={elimina.error}
+      onChiudi={onChiudi}
+      onConferma={() => {
+        elimina.mutate();
+      }}
+    />
+  );
+}
+
+type Azione = 'modifica' | 'elimina';
+
+function RigaEtichetta({
+  etichetta: e,
+  onApri,
+}: {
+  etichetta: EtichettaUsata;
+  onApri: (azione: Azione) => void;
+}) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 max-md:basis-full">
@@ -122,7 +158,7 @@ function RigaEtichetta({ etichetta: e }: { etichetta: EtichettaUsata }) {
           variante="fantasma"
           aria-label={lavoro.promemoria.di(c.modifica, e.nome)}
           onClick={() => {
-            setAperto('modifica');
+            onApri('modifica');
           }}
         >
           {c.modifica}
@@ -131,25 +167,12 @@ function RigaEtichetta({ etichetta: e }: { etichetta: EtichettaUsata }) {
           variante="fantasma"
           aria-label={lavoro.promemoria.di(c.elimina, e.nome)}
           onClick={() => {
-            setAperto('elimina');
+            onApri('elimina');
           }}
         >
           {c.elimina}
         </Pulsante>
       </span>
-      {aperto === 'modifica' ? <ModuloEtichetta etichetta={e} onChiudi={chiudi} /> : null}
-      {aperto === 'elimina' ? (
-        <Conferma
-          titolo={t.eliminaTitolo(e.nome)}
-          testo={t.eliminaTesto(e.aziende)}
-          inCorso={elimina.isPending}
-          errore={elimina.error}
-          onChiudi={chiudi}
-          onConferma={() => {
-            elimina.mutate();
-          }}
-        />
-      ) : null}
     </li>
   );
 }
@@ -158,6 +181,11 @@ function RigaEtichetta({ etichetta: e }: { etichetta: EtichettaUsata }) {
 export function GestioneEtichette() {
   const etichette = useQuery(queryEtichetteUsate);
   const [nuova, setNuova] = useState(false);
+  /** Fuori dalle righe: se l'etichetta sparisce dall'elenco, il modulo resta. */
+  const [aperta, setAperta] = useState<{ azione: Azione; etichetta: EtichettaUsata } | null>(null);
+  const chiudi = () => {
+    setAperta(null);
+  };
   const elenco = etichette.data?.etichette;
   return (
     <Scheda spaziatura="nessuno" className="gap-0 overflow-hidden">
@@ -199,9 +227,25 @@ export function GestioneEtichette() {
       {elenco && elenco.length > 0 ? (
         <ElencoRighe aria-label={t.elenco} className="border-t border-bordo">
           {elenco.map((e) => (
-            <RigaEtichetta key={e.id} etichetta={e} />
+            <RigaEtichetta
+              key={e.id}
+              etichetta={e}
+              onApri={(azione) => {
+                setAperta({ azione, etichetta: e });
+              }}
+            />
           ))}
         </ElencoRighe>
+      ) : null}
+      {aperta?.azione === 'modifica' ? (
+        <ModuloEtichetta
+          etichetta={aperta.etichetta}
+          adesso={elenco?.find((e) => e.id === aperta.etichetta.id)}
+          onChiudi={chiudi}
+        />
+      ) : null}
+      {aperta?.azione === 'elimina' ? (
+        <EliminaEtichetta etichetta={aperta.etichetta} onChiudi={chiudi} />
       ) : null}
       {nuova ? (
         <ModuloEtichetta

@@ -9,7 +9,11 @@ const t = it.registro;
 const testo = (nomi: Record<string, string>, chiave: unknown): string | undefined =>
   typeof chiave === 'string' && Object.hasOwn(nomi, chiave) ? nomi[chiave] : undefined;
 
-export const nomeAzione = (azione: string): string => testo(t.azioni, azione) ?? t.altraAzione;
+/** Una lettura che la pagina ha rifatto da sola non è un gesto di chi era dentro: lo si dice. */
+export const nomeAzione = (azione: string, d: RigaRegistro['dettagli'] = null): string =>
+  d?.automatica === true
+    ? t.daSola(testo(t.riletture, azione))
+    : (testo(t.azioni, azione) ?? t.altraAzione);
 
 /** Chi ha fatto l'azione: un operatore, un comando sul server o il servizio stesso. */
 export function chi(riga: Pick<RigaRegistro, 'attore' | 'operatore' | 'azione'>): string {
@@ -188,6 +192,7 @@ export function dettagli(
     ricerca === true ? f.conRicerca : undefined,
     seNumero(d.altreSessioniChiuse ?? d.sessioniChiuse ?? d.chiuse, f.sessioniChiuse),
     d.tutte === true ? f.diTutti : undefined,
+    d.automatiche === 'nascondi' ? f.senzaAutomatiche : undefined,
     seNumero(d.tolti, f.blocchiTolti),
     d.integra === false ? f.nonIntegro : undefined,
     confronto(d.confronto ?? d.ancora),

@@ -1,4 +1,4 @@
-import { IntestazioneScheda, Pulsante, Scheda, Selezione } from '@haccp/ui';
+import { Avviso, IntestazioneScheda, Pulsante, Scheda, Selezione } from '@haccp/ui';
 import { useState, type ReactNode } from 'react';
 import {
   chiamateCambi,
@@ -33,6 +33,8 @@ const { stati, piani, funzioni } = it.azienda;
 
 interface Pannello {
   scheda: SchedaAzienda;
+  /** Che cosa è cambiato intanto, da dire sopra i pulsanti. */
+  intanto: string | undefined;
   onChiudi: () => void;
   /** Il cambio è riuscito: la frase da dire nella scheda. */
   onFatto: (frase: string) => void;
@@ -40,6 +42,7 @@ interface Pannello {
 
 /** Il pannello di un cambio. Senza una scelta non c'è niente da confermare. */
 function Attorno({
+  intanto,
   titolo,
   adesso,
   cambio,
@@ -50,6 +53,7 @@ function Attorno({
   onChiudi,
   children,
 }: {
+  intanto: string | undefined;
   titolo: string;
   adesso?: string;
   cambio: Cambio;
@@ -67,7 +71,17 @@ function Attorno({
       titolo={titolo}
       nonSalvato={(perdeLaScelta && scelto) || cambio.sporco}
       inCorso={cambio.inCorso}
-      avviso={<AvvisoCambio testo={manca && !scelto ? t.scegliPrima : cambio.avviso} />}
+      avviso={
+        <>
+          {/* Sopra i pulsanti: in cima, scrivendo il motivo, resterebbe fuori vista. */}
+          {intanto === undefined ? null : (
+            <Avviso tono="attenzione">
+              <p>{intanto}</p>
+            </Avviso>
+          )}
+          <AvvisoCambio testo={manca && !scelto ? t.scegliPrima : cambio.avviso} />
+        </>
+      }
       salva={salva}
       critico={critico}
       attesa={t.attesa}
@@ -83,7 +97,7 @@ function Attorno({
   );
 }
 
-function CambiaStato({ scheda, onChiudi, onFatto }: Pannello) {
+function CambiaStato({ scheda, intanto, onChiudi, onFatto }: Pannello) {
   const { id, stato, nomeConferma } = scheda.azienda;
   const [presa, setPresa] = useState<{ da: Stato; a: Stato }>();
   const [causale, setCausale] = useState<string>();
@@ -111,6 +125,7 @@ function CambiaStato({ scheda, onChiudi, onFatto }: Pannello) {
   });
   return (
     <Attorno
+      intanto={intanto}
       titolo={t.cambiaStato}
       adesso={stati[stato]}
       cambio={cambio}
@@ -163,7 +178,7 @@ function CambiaStato({ scheda, onChiudi, onFatto }: Pannello) {
   );
 }
 
-function CambiaPiano({ scheda, onChiudi, onFatto }: Pannello) {
+function CambiaPiano({ scheda, intanto, onChiudi, onFatto }: Pannello) {
   const { id, piano, eccezioni, nomeConferma } = scheda.azienda;
   const [presa, setPresa] = useState<{ da: Piano; a: Piano }>();
   const [causale, setCausale] = useState('cambio_piano');
@@ -185,6 +200,7 @@ function CambiaPiano({ scheda, onChiudi, onFatto }: Pannello) {
   });
   return (
     <Attorno
+      intanto={intanto}
       titolo={t.cambiaPiano}
       adesso={piani[piano]}
       cambio={cambio}
@@ -244,7 +260,7 @@ const VALORI = { piano: null, si: true, no: false } as const;
 const comeScelta = (v: boolean | undefined): SceltaFunzione =>
   v === undefined ? 'piano' : v ? 'si' : 'no';
 
-function CambiaFunzioni({ scheda, onChiudi, onFatto }: Pannello) {
+function CambiaFunzioni({ scheda, intanto, onChiudi, onFatto }: Pannello) {
   const { id, piano, eccezioni, nomeConferma } = scheda.azienda;
   const [scelte, setScelte] = useState<Record<string, SceltaFunzione>>({});
   const [causale, setCausale] = useState('cambio_funzioni');
@@ -275,6 +291,7 @@ function CambiaFunzioni({ scheda, onChiudi, onFatto }: Pannello) {
   });
   return (
     <Attorno
+      intanto={intanto}
       titolo={t.cambiaFunzioni}
       adesso={it.clienti.conPiano(piani[piano])}
       cambio={cambio}
@@ -341,10 +358,28 @@ const PANNELLI = { stato: CambiaStato, piano: CambiaPiano, funzioni: CambiaFunzi
 type Quale = keyof typeof PANNELLI;
 
 /** Stato, piano e funzioni dell'azienda, con i tre cambi (F-353). */
-export function StatoEPiano({ scheda }: { scheda: SchedaAzienda }) {
+export function StatoEPiano({
+  scheda,
+  lettaIl,
+}: {
+  scheda: SchedaAzienda;
+  /** L'istante dell'ultima lettura voluta: un aggiornamento automatico non lo cambia. */
+  lettaIl: number;
+}) {
   const [aperto, setAperto] = useState<Quale>();
   const [fatto, setFatto] = useState<string>();
+  /**
+   * Il pannello lavora sui valori letti all'apertura e manda quelli: cambiano solo con una lettura
+   * voluta, come quella che chiede lui stesso dopo un rifiuto. Mai da soli mentre si sceglie.
+   */
+  const [vista, setVista] = useState({ scheda, lettaIl });
+  if (vista.lettaIl !== lettaIl) setVista({ scheda, lettaIl });
   const { stato, piano, eccezioni } = scheda.azienda;
+  const prima = vista.scheda.azienda;
+  const intanto =
+    prima.stato === stato && prima.piano === piano && prima.eccezioni === eccezioni
+      ? undefined
+      : t.cambiatoIntanto(stati[stato], piani[piano]);
   const diverse = Object.entries(eccezioni);
   const Aperto = aperto && PANNELLI[aperto];
   const pulsante = (quale: Quale, testo: string) => (
@@ -353,6 +388,7 @@ export function StatoEPiano({ scheda }: { scheda: SchedaAzienda }) {
       className="self-start"
       onClick={() => {
         setFatto(undefined);
+        setVista({ scheda, lettaIl });
         setAperto(quale);
       }}
     >
@@ -394,7 +430,8 @@ export function StatoEPiano({ scheda }: { scheda: SchedaAzienda }) {
       </Parte>
       {Aperto ? (
         <Aperto
-          scheda={scheda}
+          scheda={vista.scheda}
+          intanto={intanto}
           onChiudi={() => {
             setAperto(undefined);
           }}

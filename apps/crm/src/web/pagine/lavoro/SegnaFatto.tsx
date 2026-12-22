@@ -77,8 +77,7 @@ export function SegnaFatto({
   });
 
   const chiudi = () => {
-    // Dopo un errore non si sa che cosa è arrivato: si rilegge. Farlo prima toglierebbe la riga,
-    // e con lei questo pannello con il testo scritto.
+    // Dopo un errore non si sa che cosa è arrivato: si rilegge.
     if (salva.isError || chiuso.current) {
       rileggiPromemoria(client);
       rileggiNote(client, promemoria.azienda.id);

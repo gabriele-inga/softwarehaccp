@@ -1,7 +1,7 @@
 /** Lavoro commerciale (F-350): forme delle risposte, chiamate e letture condivise. */
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { infiniteQueryOptions, queryOptions, type InfiniteData } from '@tanstack/react-query';
 import * as z from 'zod/mini';
-import { richiesta } from './client.js';
+import { richiesta, type Lettura } from './client.js';
 import { schemaScheda, type Referente, type SchedaAzienda } from './schemi.js';
 
 export const TIPI_NOTA = ['telefonata', 'email', 'demo', 'accordo', 'altro'] as const;
@@ -111,10 +111,10 @@ const parametri = (valori: Record<string, string | undefined>): string => {
  * era già stata fatta: si rilegge.
  */
 export const chiamateLavoro = {
-  note: (aziendaId: string, primaDi: string | undefined, segnale?: AbortSignal) =>
+  note: (aziendaId: string, primaDi: string | undefined, come?: Lettura) =>
     richiesta(`${azienda(aziendaId)}/note${parametri({ primaDi })}`, {
       schema: schemaNote,
-      segnale,
+      ...come,
     }),
   creaNota: (aziendaId: string, dati: TestoNota & { chiave: string }) =>
     richiesta(`${azienda(aziendaId)}/note`, { metodo: 'POST', corpo: dati, schema: schemaNota }),
@@ -123,10 +123,10 @@ export const chiamateLavoro = {
   eliminaNota: (id: string, dati: Vista) =>
     richiesta(uno('note', id), { metodo: 'DELETE', corpo: dati }),
 
-  promemoria: ({ vista, assegnatarioId, aziendaId }: FiltriPromemoria, segnale?: AbortSignal) =>
+  promemoria: ({ vista, assegnatarioId, aziendaId }: FiltriPromemoria, come?: Lettura) =>
     richiesta(`/promemoria${parametri({ vista, assegnatarioId, aziendaId })}`, {
       schema: schemaElencoPromemoria,
-      segnale,
+      ...come,
     }),
   creaPromemoria: (aziendaId: string, dati: DatiPromemoria & { chiave: string }) =>
     richiesta(`${azienda(aziendaId)}/promemoria`, {
@@ -178,10 +178,10 @@ export const chiamateLavoro = {
   eliminaReferente: (id: string, dati: Vista) =>
     richiesta(uno('referenti', id), { metodo: 'DELETE', corpo: dati }),
 
-  etichette: (segnale?: AbortSignal) =>
+  etichette: (come?: Lettura) =>
     richiesta('/etichette', {
       schema: z.object({ etichette: z.array(schemaEtichettaUsata) }),
-      segnale,
+      ...come,
     }),
   creaEtichetta: (dati: DatiEtichetta) =>
     richiesta('/etichette', { metodo: 'POST', corpo: dati, schema: schemaEtichettaUsata }),
@@ -204,6 +204,25 @@ export async function cercaNota(aziendaId: string, id: string): Promise<Nota | u
   }
 }
 
+/** Gli stessi pezzi già mostrati, dal primo: chi legge non perde le note precedenti. */
+async function stessiPezzi(
+  aziendaId: string,
+  come: Lettura,
+  prima: InfiniteData<PezzoNote>,
+): Promise<InfiniteData<PezzoNote>> {
+  const pages: PezzoNote[] = [];
+  const pageParams: (string | undefined)[] = [];
+  let primaDi: string | undefined;
+  while (pages.length < prima.pages.length) {
+    const pezzo = await chiamateLavoro.note(aziendaId, primaDi, come);
+    pages.push(pezzo);
+    pageParams.push(primaDi);
+    primaDi = pezzo.note.at(-1)?.id;
+    if (!pezzo.altre || primaDi === undefined) break;
+  }
+  return { pages, pageParams };
+}
+
 export const chiaviLavoro = {
   note: (aziendaId: string) => ['note', aziendaId] as const,
   promemoria: ['promemoria'] as const,
@@ -214,7 +233,11 @@ export const chiaviLavoro = {
 export const queryNote = (aziendaId: string) =>
   infiniteQueryOptions({
     queryKey: chiaviLavoro.note(aziendaId),
-    queryFn: ({ pageParam, signal }) => chiamateLavoro.note(aziendaId, pageParam, signal),
+    queryFn: ({ pageParam, signal }) =>
+      chiamateLavoro.note(aziendaId, pageParam, { segnale: signal }),
+    meta: {
+      rileggi: (come, prima) => stessiPezzi(aziendaId, come, prima as InfiniteData<PezzoNote>),
+    },
     initialPageParam: undefined as string | undefined,
     // Dall'ultima nota ancora in pagina: vale anche dopo averne eliminate o aggiunte.
     getNextPageParam: ({ altre }, pezzi) =>
@@ -224,10 +247,12 @@ export const queryNote = (aziendaId: string) =>
 export const queryPromemoria = (filtri: FiltriPromemoria) =>
   queryOptions({
     queryKey: [...chiaviLavoro.promemoria, filtri] as const,
-    queryFn: ({ signal }) => chiamateLavoro.promemoria(filtri, signal),
+    queryFn: ({ signal }) => chiamateLavoro.promemoria(filtri, { segnale: signal }),
+    meta: { rileggi: (come) => chiamateLavoro.promemoria(filtri, come) },
   });
 
 export const queryEtichetteUsate = queryOptions({
   queryKey: chiaviLavoro.etichetteUsate,
-  queryFn: ({ signal }) => chiamateLavoro.etichette(signal),
+  queryFn: ({ signal }) => chiamateLavoro.etichette({ segnale: signal }),
+  meta: { rileggi: chiamateLavoro.etichette },
 });

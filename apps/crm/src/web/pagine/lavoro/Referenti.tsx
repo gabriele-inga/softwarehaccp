@@ -11,6 +11,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { Casella, Conferma, PannelloModulo } from '../../componenti/Modulo.js';
 import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
+import { Contatto } from '../scheda/PrimaDiChiamare.js';
 import {
   AvvisoConflitto,
   CampiAttuali,
@@ -177,10 +178,12 @@ const referenteAttuale = (r: Referente) => (
 function ModificaReferente({
   aziendaId,
   referente,
+  adesso,
   onChiudi,
 }: {
   aziendaId: string;
   referente: Referente;
+  adesso: Referente | undefined;
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
@@ -222,6 +225,8 @@ function ModificaReferente({
     >
       <AvvisoConflitto
         fase={salva.fase}
+        visto={visto}
+        adesso={adesso}
         inCorso={salva.inCorso}
         cambiato={conflitto.referente.cambiato}
         sparito={conflitto.referente.sparito}
@@ -313,18 +318,16 @@ export function AggiungiReferente({ aziendaId, primo }: { aziendaId: string; pri
   );
 }
 
+type Azione = 'modifica' | 'elimina';
+
 /** «Modifica» ed «Elimina» sotto un referente. */
-export function AzioniReferente({
-  aziendaId,
+function AzioniReferente({
   referente,
+  onApri,
 }: {
-  aziendaId: string;
   referente: Referente;
+  onApri: (azione: Azione) => void;
 }) {
-  const [aperto, setAperto] = useState<'modifica' | 'elimina' | null>(null);
-  const chiudi = () => {
-    setAperto(null);
-  };
   return (
     <div className="flex flex-wrap gap-2">
       <Pulsante
@@ -332,7 +335,7 @@ export function AzioniReferente({
         dimensione="compatto"
         aria-label={lavoro.promemoria.di(c.modifica, referente.nome)}
         onClick={() => {
-          setAperto('modifica');
+          onApri('modifica');
         }}
       >
         {c.modifica}
@@ -342,17 +345,64 @@ export function AzioniReferente({
         dimensione="compatto"
         aria-label={lavoro.promemoria.di(c.elimina, referente.nome)}
         onClick={() => {
-          setAperto('elimina');
+          onApri('elimina');
         }}
       >
         {c.elimina}
       </Pulsante>
-      {aperto === 'modifica' ? (
-        <ModificaReferente aziendaId={aziendaId} referente={referente} onChiudi={chiudi} />
-      ) : null}
-      {aperto === 'elimina' ? (
-        <EliminaReferente aziendaId={aziendaId} referente={referente} onChiudi={chiudi} />
-      ) : null}
     </div>
+  );
+}
+
+/** I referenti di un'azienda: il primo ha già telefono ed email in «Prima di chiamare». */
+export function ElencoReferenti({
+  aziendaId,
+  referenti,
+}: {
+  aziendaId: string;
+  referenti: readonly Referente[];
+}) {
+  /** Fuori dalle righe: se il referente sparisce dall'elenco, il modulo e i campi restano. */
+  const [aperto, setAperto] = useState<{ azione: Azione; referente: Referente } | null>(null);
+  const chiudi = () => {
+    setAperto(null);
+  };
+  return (
+    <>
+      {referenti.length === 0 ? null : (
+        <ul aria-label={t.titolo} className="flex flex-col gap-5">
+          {referenti.map((r, n) => (
+            <li key={r.id} className="flex flex-col gap-2">
+              {n === 0 ? (
+                <p className="min-w-0 [overflow-wrap:anywhere]">
+                  <span className="text-base font-semibold">{r.nome}</span>
+                  <span className="block text-sm text-neutro-600">{t.inAlto}</span>
+                </p>
+              ) : (
+                <Contatto referente={r} secondario />
+              )}
+              <AzioniReferente
+                referente={r}
+                onApri={(azione) => {
+                  setAperto({ azione, referente: r });
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <AggiungiReferente aziendaId={aziendaId} primo={referenti.length === 0} />
+      {aperto?.azione === 'modifica' ? (
+        <ModificaReferente
+          aziendaId={aziendaId}
+          referente={aperto.referente}
+          adesso={referenti.find((r) => r.id === aperto.referente.id)}
+          onChiudi={chiudi}
+        />
+      ) : null}
+      {aperto?.azione === 'elimina' ? (
+        <EliminaReferente aziendaId={aziendaId} referente={aperto.referente} onChiudi={chiudi} />
+      ) : null}
+    </>
   );
 }

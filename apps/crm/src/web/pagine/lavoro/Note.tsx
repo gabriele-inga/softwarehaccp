@@ -170,10 +170,12 @@ const notaAttuale = (nota: Nota) => (
 function ModificaNota({
   aziendaId,
   nota,
+  adesso,
   onChiudi,
 }: {
   aziendaId: string;
   nota: Nota;
+  adesso: Nota | undefined;
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
@@ -236,6 +238,8 @@ function ModificaNota({
     >
       <AvvisoConflitto
         fase={salva.fase}
+        visto={partenza}
+        adesso={adesso}
         inCorso={salva.inCorso}
         cambiato={conflitto.nota.cambiata}
         sparito={conflitto.nota.sparita}
@@ -309,11 +313,9 @@ function EliminaNota({
   );
 }
 
-function RigaNota({ aziendaId, nota }: { aziendaId: string; nota: Nota }) {
-  const [aperto, setAperto] = useState<'modifica' | 'elimina' | null>(null);
-  const chiudi = () => {
-    setAperto(null);
-  };
+type Azione = 'modifica' | 'elimina';
+
+function RigaNota({ nota, onApri }: { nota: Nota; onApri: (azione: Azione) => void }) {
   const tipo = tipoNoto(nota.tipo);
   const Icona = ICONE[tipo];
   return (
@@ -331,7 +333,7 @@ function RigaNota({ aziendaId, nota }: { aziendaId: string; nota: Nota }) {
           variante="fantasma"
           dimensione="compatto"
           onClick={() => {
-            setAperto('modifica');
+            onApri('modifica');
           }}
         >
           {c.modifica}
@@ -340,18 +342,12 @@ function RigaNota({ aziendaId, nota }: { aziendaId: string; nota: Nota }) {
           variante="fantasma"
           dimensione="compatto"
           onClick={() => {
-            setAperto('elimina');
+            onApri('elimina');
           }}
         >
           {c.elimina}
         </Pulsante>
       </div>
-      {aperto === 'modifica' ? (
-        <ModificaNota aziendaId={aziendaId} nota={nota} onChiudi={chiudi} />
-      ) : null}
-      {aperto === 'elimina' ? (
-        <EliminaNota aziendaId={aziendaId} nota={nota} onChiudi={chiudi} />
-      ) : null}
     </li>
   );
 }
@@ -360,6 +356,11 @@ function RigaNota({ aziendaId, nota }: { aziendaId: string; nota: Nota }) {
 export function Note({ aziendaId }: { aziendaId: string }) {
   const note = useInfiniteQuery(queryNote(aziendaId));
   const tutte = note.data?.pages.flatMap((p) => p.note);
+  /** Fuori dalle righe: se la nota sparisce dall'elenco, il modulo e il testo scritto restano. */
+  const [aperta, setAperta] = useState<{ azione: Azione; nota: Nota } | null>(null);
+  const chiudi = () => {
+    setAperta(null);
+  };
   return (
     <Scheda className="gap-4">
       <IntestazioneScheda titolo={t.titolo} />
@@ -387,7 +388,13 @@ export function Note({ aziendaId }: { aziendaId: string }) {
         <>
           <ElencoRighe aria-label={t.elenco} className="border-t border-bordo">
             {tutte.map((n) => (
-              <RigaNota key={n.id} aziendaId={aziendaId} nota={n} />
+              <RigaNota
+                key={n.id}
+                nota={n}
+                onApri={(azione) => {
+                  setAperta({ azione, nota: n });
+                }}
+              />
             ))}
           </ElencoRighe>
           {/* «Non c'è altro» si dice solo a chi ha chiesto le precedenti. */}
@@ -402,6 +409,17 @@ export function Note({ aziendaId }: { aziendaId: string }) {
           )}
         </>
       )}
+      {aperta?.azione === 'modifica' ? (
+        <ModificaNota
+          aziendaId={aziendaId}
+          nota={aperta.nota}
+          adesso={tutte?.find((n) => n.id === aperta.nota.id)}
+          onChiudi={chiudi}
+        />
+      ) : null}
+      {aperta?.azione === 'elimina' ? (
+        <EliminaNota aziendaId={aziendaId} nota={aperta.nota} onChiudi={chiudi} />
+      ) : null}
     </Scheda>
   );
 }

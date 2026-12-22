@@ -139,7 +139,8 @@ export function NuovoPromemoria({
     <PannelloModulo
       titolo={t.nuovo}
       nonSalvato={dati.titolo.trim() !== ''}
-      inCorso={crea.isPending || io === null}
+      pronto={io !== null}
+      inCorso={crea.isPending}
       errore={crea.error}
       onChiudi={onChiudi}
       onInvia={() => {
@@ -224,9 +225,11 @@ function TogliPromemoria({
 
 export function ModificaPromemoria({
   promemoria,
+  adesso,
   onChiudi,
 }: {
   promemoria: Promemoria;
+  adesso: Promemoria | undefined;
   onChiudi: () => void;
 }) {
   const client = useQueryClient();
@@ -279,6 +282,8 @@ export function ModificaPromemoria({
       >
         <AvvisoConflitto
           fase={salva.fase}
+          visto={p}
+          adesso={adesso}
           inCorso={salva.inCorso}
           cambiato={conflitto.promemoria.cambiato}
           sparito={conflitto.promemoria.chiusoConTesto}

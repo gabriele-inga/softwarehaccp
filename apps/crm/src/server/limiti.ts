@@ -1,6 +1,7 @@
 /**
- * F-343: limiti per indirizzo, in memoria (docs/12-crm.md §6.6, S-20). Una sola istanza del
- * servizio: bastano. Il blocco per account invece sta nel database (`accesso/blocco.ts`).
+ * F-343: limiti per indirizzo o per sessione, in memoria (docs/12-crm.md §6.6, S-20). Una sola
+ * istanza del servizio: bastano. Il blocco per account invece sta nel database
+ * (`accesso/blocco.ts`).
  */
 import type { Orologio } from './orologio.js';
 
@@ -40,6 +41,10 @@ const UN_ORA = 60 * 60;
 export const LIMITE_ATTIVAZIONE: Limite = { massimo: 10, finestraSecondi: UN_ORA };
 /** Avvisi di blocco in tutto, qualunque sia l'account (C-10). */
 export const TETTO_AVVISI_BLOCCO: Limite = { massimo: 5, finestraSecondi: UN_ORA };
+
+/** Per sessione: segnale delle novità e riletture automatiche, contati a parte (F-358). */
+export const LIMITE_NOVITA: Limite = { massimo: 60, finestraSecondi: 60 };
+export const LIMITE_LETTURE_AUTOMATICHE: Limite = { massimo: 60, finestraSecondi: 60 };
 
 /** I due passi dell'accesso, per indirizzo: la soglia viene dalla configurazione. */
 export const limiteAccesso = (massimo: number): Limite => ({

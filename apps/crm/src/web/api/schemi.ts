@@ -25,8 +25,24 @@ export const schemaSessione = z.object({
   avvisoAccessoFallito: z.boolean(),
   /** P-002: codici di recupero non ancora usati. */
   codiciRecuperoRimasti: z.int().check(z.gte(0)),
+  /** L'ultimo numero del registro: da qui parte il segnale delle novità (F-358). */
+  novita: z.int().check(z.gte(0)),
 });
 export type Sessione = z.infer<typeof schemaSessione>;
+
+/** `GET /api/novita`: solo quali parti rileggere, mai nomi, testi o chi ha cambiato. */
+export const schemaNovita = z.object({
+  numero: z.int().check(z.gte(0)),
+  /** Non si sa che cosa è cambiato: si rilegge tutto ciò che si vede. */
+  tutto: z.boolean(),
+  parti: z.array(
+    z.object({
+      parte: z.enum(['scheda', 'note', 'promemoria', 'etichette']),
+      aziendaId: z.nullable(z.string()),
+    }),
+  ),
+});
+export type Novita = z.infer<typeof schemaNovita>;
 
 /** `GET /api/sessioni`. */
 export const schemaSessioni = z.object({

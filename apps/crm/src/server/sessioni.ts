@@ -49,6 +49,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Presente su ogni rotta non pubblica: lo garantisce il controllo globale. */
     sessione: SessioneAttiva | null;
+    /** Lettura rifatta dalla pagina da sola (F-358): lo decide solo il controllo globale. */
+    automatica: boolean;
   }
 }
 

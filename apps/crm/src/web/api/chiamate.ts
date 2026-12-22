@@ -1,12 +1,13 @@
 /** Le chiamate al servizio usate da accesso, attivazione, guscio e impostazioni (§4). */
 import type { Ricerca } from '../pagine/clienti/ricerca.js';
 import type { FiltriRegistro } from '../pagine/registro/filtri-registro.js';
-import { richiesta, richiestaFile } from './client.js';
+import { richiesta, richiestaFile, type Lettura } from './client.js';
 import {
   schemaAttivita,
   schemaCodiciRecupero,
   schemaElencoAziende,
   schemaEtichette,
+  schemaNovita,
   schemaOperatori,
   schemaPreparaAttivazione,
   schemaRegistro,
@@ -78,6 +79,9 @@ export const chiamate = {
 
   // ── Sessione ──
   sessione: (segnale?: AbortSignal) => richiesta('/sessione', { schema: schemaSessione, segnale }),
+  /** Che cosa è cambiato dopo il numero `dopo`. Non rinnova la sessione e non dà dati (F-358). */
+  novita: (dopo: number, segnale?: AbortSignal) =>
+    richiesta(`/novita${parametri({ dopo })}`, { schema: schemaNovita, segnale }),
   /**
    * «Resta dentro»: 204, rinnova l'inattività e va nel registro (`sessione.rinnovata`). La lettura
    * di `/sessione` invece non rinnova niente (§10.1).
@@ -91,24 +95,19 @@ export const chiamate = {
 
   // ── Aziende ──
   /** Sola lettura: è una `POST` perché il testo cercato non deve stare in un indirizzo (S-34). */
-  cercaAziende: (
-    dati: RicercaAziende & { pagina: number; perPagina: number },
-    segnale?: AbortSignal,
-  ) =>
+  cercaAziende: (dati: RicercaAziende & { pagina: number; perPagina: number }, come?: Lettura) =>
     richiesta('/aziende/cerca', {
       metodo: 'POST',
       corpo: dati,
       schema: schemaElencoAziende,
-      segnale,
+      ...come,
     }),
-  etichette: (segnale?: AbortSignal) =>
-    richiesta('/etichette', { schema: schemaEtichette, segnale }),
+  etichette: (come?: Lettura) => richiesta('/etichette', { schema: schemaEtichette, ...come }),
   /** Il CSV con le stesse aziende dell'elenco, tutte le pagine. Vuole un codice nuovo dell'app. */
   esportaAziende: (dati: RicercaAziende & { codice: string }) =>
     richiestaFile('/aziende/esporta', dati),
 
-  scheda: (id: string, segnale?: AbortSignal) =>
-    richiesta(azienda(id), { schema: schemaScheda, segnale }),
+  scheda: (id: string, come?: Lettura) => richiesta(azienda(id), { schema: schemaScheda, ...come }),
   utilizzo: (id: string, periodo: PeriodoUtilizzo, segnale?: AbortSignal) =>
     richiesta(`${azienda(id)}/utilizzo${parametri({ periodo })}`, {
       schema: schemaUtilizzo,
@@ -139,6 +138,7 @@ export const chiamate = {
         operatoreId: filtri.chi,
         gruppo: filtri.gruppo,
         aziendaId: filtri.azienda,
+        automatiche: filtri.automatiche,
         primaDi,
       })}`,
       { schema: schemaRegistro, segnale },

@@ -10,12 +10,13 @@ import {
   Selezione,
 } from '@haccp/ui';
 import { useBlocker } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { PERCORSO_ACCESSO } from '../accesso.js';
 import { it } from '../i18n/it.js';
 import { lavoro } from '../i18n/lavoro.js';
 import { CLASSE_FINESTRA_STRETTA } from '../sessione/AvvisoScadenza.js';
 import { ErroreLavoro } from './ErroreLavoro.js';
+import { useFocusAllaChiusura } from './useFocusAllaChiusura.js';
 
 interface Attorno {
   etichetta: string;
@@ -115,6 +116,7 @@ export function Casella({
 export function PannelloModulo({
   titolo,
   nonSalvato,
+  pronto = true,
   inCorso,
   errore,
   avviso,
@@ -127,6 +129,8 @@ export function PannelloModulo({
 }: {
   titolo: string;
   nonSalvato: boolean;
+  /** Falso finché manca un dato per poter salvare: il pulsante è spento, ma niente è in invio. */
+  pronto?: boolean;
   inCorso: boolean;
   errore?: unknown;
   avviso?: ReactNode;
@@ -144,7 +148,7 @@ export function PannelloModulo({
   children: ReactNode;
 }) {
   const inAttesa = inCorso ? attesa : undefined;
-  const modulo = useRef<HTMLFormElement>(null);
+  const modulo = useFocusAllaChiusura<HTMLFormElement>();
   const resta = inAttesa !== undefined;
   useEffect(() => {
     const finestra = modulo.current?.closest('dialog');
@@ -158,7 +162,7 @@ export function PannelloModulo({
     return () => {
       finestra.removeEventListener('close', riapri);
     };
-  }, [resta]);
+  }, [resta, modulo]);
   return (
     <PannelloLaterale
       aperto
@@ -175,7 +179,7 @@ export function PannelloModulo({
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!inCorso && salva !== null) onInvia();
+          if (pronto && !inCorso && salva !== null) onInvia();
         }}
       >
         <CorpoPannello>{children}</CorpoPannello>
@@ -195,7 +199,11 @@ export function PannelloModulo({
           }
         >
           {salva === null ? null : (
-            <Pulsante type="submit" variante={critico ? 'critico' : 'primario'} disabled={inCorso}>
+            <Pulsante
+              type="submit"
+              variante={critico ? 'critico' : 'primario'}
+              disabled={inCorso || !pronto}
+            >
               {inCorso ? (attesa?.pulsante ?? lavoro.comune.salvataggio) : salva}
             </Pulsante>
           )}
@@ -229,6 +237,7 @@ export function Conferma({
   onConferma: () => void;
   onChiudi: () => void;
 }) {
+  const corpo = useFocusAllaChiusura<HTMLDivElement>();
   return (
     <Dialogo
       aperto
@@ -248,7 +257,7 @@ export function Conferma({
         </>
       }
     >
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
+      <div ref={corpo} className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4">
         {avviso ?? <p className="text-sm">{testo}</p>}
         {errore ? <ErroreLavoro errore={errore} /> : null}
       </div>

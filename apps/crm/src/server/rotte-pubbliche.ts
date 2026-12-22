@@ -27,4 +27,23 @@ export function ePubblica(metodo: string, rotta: string | undefined, percorso: s
 }
 
 /** Richieste che la pagina fa da sola: non rinnovano l'inattività della sessione (C-1). */
-export const ROTTE_AUTOMATICHE: readonly string[] = ['GET /api/sessione', 'HEAD /api/sessione'];
+export const ROTTE_AUTOMATICHE: readonly string[] = [
+  'GET /api/sessione',
+  'HEAD /api/sessione',
+  'GET /api/novita',
+  'HEAD /api/novita',
+];
+
+/**
+ * F-358: letture che la pagina può rifare da sola quando un altro ha cambiato qualcosa. Lo dichiara
+ * con questa intestazione: la sessione non si rinnova e la riga del registro lo dice. Su ogni altra
+ * rotta, o con un altro valore, la richiesta è rifiutata.
+ */
+export const INTESTAZIONE_AUTOMATICA = { nome: 'x-crm-automatica', valore: '1' } as const;
+export const LETTURE_AUTOMATICHE: readonly string[] = [
+  'GET /api/aziende/:id',
+  'GET /api/aziende/:id/note',
+  'GET /api/promemoria',
+  'POST /api/aziende/cerca',
+  'GET /api/etichette',
+];

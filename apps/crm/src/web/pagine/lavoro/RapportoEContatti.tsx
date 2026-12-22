@@ -5,11 +5,10 @@ import { Voce } from '../../componenti/Voce.js';
 import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
 import { giorno } from '../clienti/testi-riga.js';
-import { Contatto } from '../scheda/PrimaDiChiamare.js';
 import { Parte } from '../scheda/DatiAzienda.js';
 import { ModificaCommerciale } from './Commerciale.js';
 import { EtichetteDellAzienda } from './EtichetteAzienda.js';
-import { AggiungiReferente, AzioniReferente } from './Referenti.js';
+import { ElencoReferenti } from './Referenti.js';
 
 const t = lavoro.commerciale;
 
@@ -44,27 +43,7 @@ export function RapportoEContatti({
         </dl>
         <ModificaCommerciale scheda={scheda} />
         <Parte titolo={lavoro.referenti.titolo}>
-          {referenti.length === 0 ? null : (
-            <ul aria-label={lavoro.referenti.titolo} className="flex flex-col gap-5">
-              {referenti.map((r, n) => (
-                // Chi cambia posto resta lo stesso elemento: il suo modulo aperto non si chiude.
-                <li key={r.id} className="flex flex-col gap-2">
-                  {n === 0 ? (
-                    <p className="min-w-0 [overflow-wrap:anywhere]">
-                      <span className="text-base font-semibold">{r.nome}</span>
-                      <span className="block text-sm text-neutro-600">
-                        {lavoro.referenti.inAlto}
-                      </span>
-                    </p>
-                  ) : (
-                    <Contatto referente={r} secondario />
-                  )}
-                  <AzioniReferente aziendaId={azienda.id} referente={r} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <AggiungiReferente aziendaId={azienda.id} primo={referenti.length === 0} />
+          <ElencoReferenti aziendaId={azienda.id} referenti={referenti} />
         </Parte>
         <Parte titolo={lavoro.etichette.titolo}>
           <EtichetteDellAzienda aziendaId={azienda.id} etichette={etichette} />

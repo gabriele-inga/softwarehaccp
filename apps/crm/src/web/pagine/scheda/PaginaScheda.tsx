@@ -217,7 +217,7 @@ function Contenuto({ id }: { id: string }) {
             <div className="flex min-w-0 flex-col gap-4">
               {dueColonne ? avvio : null}
               <RapportoEContatti ref={rapporto} scheda={dati} />
-              <StatoEPiano scheda={dati} />
+              <StatoEPiano scheda={dati} lettaIl={scheda.dataUpdatedAt} />
               <DatiAzienda scheda={dati} />
             </div>
           </div>

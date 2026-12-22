@@ -60,7 +60,13 @@ export function rotteAziende(app: FastifyInstance, d: Dipendenze): void {
     // In memoria solo l'impronta dei parametri, mai il testo cercato.
     const impronta = sha256(JSON.stringify([filtri, pagina, perPagina]));
     await letture.registra(
-      { sessioneId: s.id, rotta: 'POST /api/aziende/cerca', parametri: impronta, adesso },
+      {
+        sessioneId: s.id,
+        rotta: 'POST /api/aziende/cerca',
+        parametri: impronta,
+        adesso,
+        automatica: req.automatica,
+      },
       () =>
         registra(d.sql, req, {
           azione: 'elenco.consultato',

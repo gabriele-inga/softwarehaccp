@@ -38,6 +38,8 @@ interface VoceMostrata {
   dettagli: readonly string[];
 }
 
+/** Letture che la pagina può rifare da sola (F-358): di queste si mostra se è stata lei. */
+const AUTOMATICA = 'automatica';
 const DA_COMANDO = ['lanciatoDa', 'processoUtente'];
 const CAMBIO = ['prima', 'dopo', 'causale', 'motivo'];
 /** Causali dei cambi, uguali a quelle di `crm_azioni.passaggi()`: una prova le confronta. */
@@ -74,21 +76,24 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
   'profilo.codici_rigenerati': { gruppo: 'sicurezza', dettagli: ['altreSessioniChiuse'] },
   'profilo.conferma_errata': { gruppo: 'sicurezza', dettagli: ['azione', 'sessioneChiusa'] },
 
-  'elenco.consultato': { gruppo: 'consultazioni', dettagli: ['filtri', 'pagina', 'righe'] },
-  'azienda.aperta': { gruppo: 'consultazioni', dettagli: [] },
+  'elenco.consultato': {
+    gruppo: 'consultazioni',
+    dettagli: ['filtri', 'pagina', 'righe', AUTOMATICA],
+  },
+  'azienda.aperta': { gruppo: 'consultazioni', dettagli: [AUTOMATICA] },
   'azienda.utilizzo_consultato': { gruppo: 'consultazioni', dettagli: ['periodo'] },
   'azienda.attivita_consultata': {
     gruppo: 'consultazioni',
     dettagli: ['dal', 'al', 'modulo', 'giorni'],
   },
-  'note.consultate': { gruppo: 'consultazioni', dettagli: ['righe'] },
-  'promemoria.consultati': { gruppo: 'consultazioni', dettagli: ['vista', 'righe'] },
-  'etichette.consultate': { gruppo: 'consultazioni', dettagli: ['righe'] },
+  'note.consultate': { gruppo: 'consultazioni', dettagli: ['righe', AUTOMATICA] },
+  'promemoria.consultati': { gruppo: 'consultazioni', dettagli: ['vista', 'righe', AUTOMATICA] },
+  'etichette.consultate': { gruppo: 'consultazioni', dettagli: ['righe', AUTOMATICA] },
   'operatori.consultati': { gruppo: 'consultazioni', dettagli: ['righe'] },
   'sessioni.consultate': { gruppo: 'consultazioni', dettagli: ['righe'] },
   'registro.consultato': {
     gruppo: 'consultazioni',
-    dettagli: ['dal', 'al', 'gruppo', 'righe'],
+    dettagli: ['dal', 'al', 'gruppo', 'automatiche', 'righe'],
   },
   'registro.verificato': {
     gruppo: 'consultazioni',
@@ -161,6 +166,46 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
     gruppo: 'sistema',
     dettagli: ['motivo', 'primoAnelloRotto', 'ancora'],
   },
+};
+
+/** Le sole azioni che il filtro «nascondi gli aggiornamenti automatici» può togliere. */
+export const AZIONI_AUTOMATICHE: readonly string[] = Object.keys(AZIONI).filter((a) =>
+  AZIONI[a]?.dettagli.includes(AUTOMATICA),
+);
+
+/** Parti che la pagina rilegge quando un altro ha cambiato qualcosa (F-358). */
+export const PARTI_NOVITA = ['scheda', 'note', 'promemoria', 'etichette'] as const;
+export type ParteNovita = (typeof PARTI_NOVITA)[number];
+
+/**
+ * Azioni che contano come novità, con la parte da rileggere. Elenco chiuso: solo modifiche ai dati.
+ * Se contassero le consultazioni, ogni rilettura ne farebbe partire un'altra, senza fine.
+ */
+export const NOVITA: Readonly<Record<string, ParteNovita>> = {
+  'azienda.commerciale_modificata': 'scheda',
+  'azienda.stato_cambiato': 'scheda',
+  'azienda.piano_cambiato': 'scheda',
+  'azienda.eccezioni_cambiate': 'scheda',
+  'azienda.etichette_modificate': 'etichette',
+  'referente.creato': 'scheda',
+  'referente.modificato': 'scheda',
+  'referente.eliminato': 'scheda',
+  'nota.creata': 'note',
+  'nota.modificata': 'note',
+  'nota.eliminata': 'note',
+  'promemoria.creato': 'promemoria',
+  'promemoria.modificato': 'promemoria',
+  // Con un esito nasce anche una nota, che non ha una riga sua: la aggiunge `novitaDopo`.
+  'promemoria.completato': 'promemoria',
+  'promemoria.riaperto': 'promemoria',
+  'etichetta.creata': 'etichette',
+  'etichetta.modificata': 'etichette',
+  'etichetta.eliminata': 'etichette',
+};
+
+/** Azioni del gruppo «modifiche» che non sono novità, con il motivo: una prova le confronta. */
+export const NON_NOVITA: Readonly<Record<string, string>> = {
+  'riepiloghi.ricalcolo_chiesto': 'è una richiesta: non cambia dati',
 };
 
 export function dettagliMostrabili(

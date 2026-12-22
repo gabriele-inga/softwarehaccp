@@ -70,6 +70,11 @@ export const lavoro = {
       si: 'Sì',
       no: 'No',
     },
+    /** Nel modulo ancora aperto, prima di salvare. */
+    intanto: 'È cambiato mentre lo stavi modificando. Adesso è così:',
+    intantoVersione: 'Quello che hai scritto è ancora qui. Quando salvi, decidi tu quale tenere.',
+    intantoCampi: 'Se salvi, cambiano solo i campi che hai modificato tu: gli altri restano così.',
+    intantoTutto: 'Se salvi, il nome e il colore che vedi qui sotto prendono il posto di questi.',
     salvandoCampi:
       'Le tue modifiche non sono ancora salvate. Se salvi lo stesso, cambiano solo i campi che hai modificato tu: gli altri restano così.',
   },

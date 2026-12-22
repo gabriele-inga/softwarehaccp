@@ -2,6 +2,7 @@
 import { cleanup, configure, render, screen } from '@testing-library/react';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { afterEach, vi } from 'vitest';
+import type { Novita } from '../api/schemi.js';
 import { App, creaApp } from '../App.js';
 
 // Sotto carico (tutti i pacchetti in parallelo) il primo disegno può superare il secondo predefinito.
@@ -23,7 +24,8 @@ export interface ChiamataVista {
   intestazioni: Record<string, string>;
 }
 
-type Risponditore = RispostaFinta | ((chiamata: ChiamataVista) => RispostaFinta);
+type Risponditore =
+  RispostaFinta | ((chiamata: ChiamataVista) => RispostaFinta | Promise<RispostaFinta>);
 
 /** Una sessione valida e lontana dalla scadenza. */
 export const SESSIONE = {
@@ -33,6 +35,7 @@ export const SESSIONE = {
   riepilogoVecchio: false,
   avvisoAccessoFallito: false,
   codiciRecuperoRimasti: 10,
+  novita: 100,
 };
 
 export const NON_AUTENTICATO: RispostaFinta = {
@@ -46,7 +49,7 @@ export const NON_AUTENTICATO: RispostaFinta = {
  */
 export function servizioFinto(rotte: Record<string, Risponditore>) {
   const chiamate: ChiamataVista[] = [];
-  const finto = vi.fn((indirizzo: RequestInfo | URL, opzioni: RequestInit = {}) => {
+  const finto = vi.fn(async (indirizzo: RequestInfo | URL, opzioni: RequestInit = {}) => {
     const chiamata: ChiamataVista = {
       metodo: opzioni.method ?? 'GET',
       percorso: typeof indirizzo === 'string' ? indirizzo : indirizzo.toString(),
@@ -57,15 +60,13 @@ export function servizioFinto(rotte: Record<string, Risponditore>) {
     const trovata = rotte[`${chiamata.metodo} ${chiamata.percorso}`];
     const risposta: RispostaFinta =
       typeof trovata === 'function'
-        ? trovata(chiamata)
+        ? await trovata(chiamata)
         : (trovata ?? { stato: 500, corpo: { errore: { codice: 'ROTTA_NON_PREVISTA' } } });
     const stato = risposta.stato ?? 200;
-    return Promise.resolve(
-      new Response(stato === 204 ? null : JSON.stringify(risposta.corpo ?? {}), {
-        status: stato,
-        headers: { 'content-type': 'application/json', ...risposta.intestazioni },
-      }),
-    );
+    return new Response(stato === 204 ? null : JSON.stringify(risposta.corpo ?? {}), {
+      status: stato,
+      headers: { 'content-type': 'application/json', ...risposta.intestazioni },
+    });
   });
   vi.stubGlobal('fetch', finto);
   return {
@@ -76,6 +77,24 @@ export function servizioFinto(rotte: Record<string, Risponditore>) {
     imposta: (chiave: string, risposta: Risponditore) => {
       rotte[chiave] = risposta;
     },
+  };
+}
+
+/**
+ * Il segnale delle novità (F-358): un cambio solo dopo il numero della sessione, poi più niente.
+ * Senza `parti` non si sa che cosa è cambiato: si rilegge tutto ciò che si vede.
+ */
+export function novita(parti?: Novita['parti']): Record<string, RispostaFinta> {
+  const dopo = SESSIONE.novita;
+  const corpo = (numero: number, cambi: Partial<Novita>) => ({
+    corpo: { numero, tutto: false, parti: [], ...cambi } satisfies Novita,
+  });
+  return {
+    [`GET /api/novita?dopo=${String(dopo)}`]: corpo(
+      dopo + 1,
+      parti === undefined ? { tutto: true } : { parti },
+    ),
+    [`GET /api/novita?dopo=${String(dopo + 1)}`]: corpo(dopo + 1, {}),
   };
 }
 

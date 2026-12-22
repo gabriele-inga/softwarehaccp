@@ -27,6 +27,8 @@ export interface FiltriRegistro {
   al?: string;
   /** Id dell'azienda: ci si arriva dalla sua scheda. */
   azienda?: string;
+  /** Senza le letture che la pagina ha rifatto da sola (F-358). Se manca si vedono tutte. */
+  automatiche?: 'nascondi';
 }
 
 /** Un giorno che esiste davvero, `AAAA-MM-GG`. */
@@ -63,5 +65,6 @@ export function leggiFiltri(grezzi: Record<string, unknown>): FiltriRegistro {
     ...(chi ? { chi } : {}),
     ...(dal && al && errorePeriodo(dal, al) === null ? { dal, al } : {}),
     ...(azienda ? { azienda } : {}),
+    ...(grezzi.automatiche === 'nascondi' ? { automatiche: 'nascondi' } : {}),
   };
 }

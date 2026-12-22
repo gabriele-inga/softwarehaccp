@@ -113,4 +113,4 @@ Realizza la «console separata» di `docs/08` (punto 8). Servizio a parte in `ap
 | [ ] | F-355 | CRM: collaudo finale | M | M | F-354, F-358 | Prove end-to-end complete, numeri verificati con calcolo indipendente, attacco da fuori senza problemi bloccanti o gravi |
 | [x] | F-356 | CRM: note condivise e fine della prova | S | S | F-351, F-353 | I due operatori modificano ed eliminano ogni nota, con «modificata da»; se l'altro ha cambiato lo stesso testo si vede prima la sua versione; pulsante con la data a 21 giorni dall'iscrizione |
 | [x] | F-357 | CRM: prossimo promemoria nell'elenco | S | S | F-356 | Icona e scadenza sotto il nome dell'azienda, con la parola «scaduto» |
-| [ ] | F-358 | CRM: aggiornamento automatico tra i due operatori | M | S | F-356 | Un cambio dell'altro compare entro pochi secondi, senza toccare i testi a metà, senza allungare la sessione e con una riga riconoscibile nel registro |
+| [x] | F-358 | CRM: aggiornamento automatico tra i due operatori | M | S | F-356 | Un cambio dell'altro compare entro pochi secondi, senza toccare i testi a metà, senza allungare la sessione e con una riga riconoscibile nel registro |

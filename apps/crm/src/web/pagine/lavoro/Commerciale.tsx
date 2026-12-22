@@ -11,6 +11,7 @@ import { it } from '../../i18n/it.js';
 import { lavoro } from '../../i18n/lavoro.js';
 import { STATI_COMMERCIALI } from '../clienti/ricerca.js';
 import { giorniPrima, giorno } from '../clienti/testi-riga.js';
+import { CambiatoIntanto, CampiAttuali } from './conflitto.js';
 import { dataValida, differenze } from './ModuloPromemoria.js';
 import { SceltaOperatore } from './SceltaOperatore.js';
 
@@ -46,6 +47,7 @@ function Modulo({ scheda, onChiudi }: { scheda: SchedaAzienda; onChiudi: () => v
     fineProva: c.fineProva,
     assegnatarioId: c.assegnatario?.id ?? null,
   });
+  const [allApertura] = useState(c);
   const [dati, setDati] = useState(partenza);
   const cambia = (campi: Partial<DatiCommerciali>) => {
     setDati((d) => ({ ...d, ...campi }));
@@ -71,6 +73,17 @@ function Modulo({ scheda, onChiudi }: { scheda: SchedaAzienda; onChiudi: () => v
         else onChiudi();
       }}
     >
+      {c === allApertura ? null : (
+        <CambiatoIntanto conseguenza={lavoro.conflitto.intantoCampi}>
+          <CampiAttuali
+            campi={[
+              [t.stato, it.azienda.statiCommerciali[c.statoCommerciale]],
+              [t.fineProva, c.fineProva === null ? it.comune.nonIndicato : giorno(c.fineProva)],
+              [t.assegnatario, c.assegnatario?.nome ?? t.nessuno],
+            ]}
+          />
+        </CambiatoIntanto>
+      )}
       <CampoScelta
         etichetta={t.stato}
         data-autofocus=""

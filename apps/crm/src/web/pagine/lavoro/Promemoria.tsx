@@ -34,21 +34,48 @@ function Azienda({ azienda }: { azienda: VocePromemoria['azienda'] }) {
   );
 }
 
+/** Com'era il promemoria quando si è premuto il pulsante, e che cosa si vuole farne. */
+export interface PromemoriaAperto {
+  azione: 'fatto' | 'modifica';
+  promemoria: VocePromemoria;
+  oggi: string;
+}
+
+/** Sta fuori dalle righe: se la riga sparisce dall'elenco, il modulo e il testo scritto restano. */
+export function ModuloDelPromemoria({
+  aperto: { azione, promemoria, oggi },
+  elenco,
+  onChiudi,
+}: {
+  aperto: PromemoriaAperto;
+  /** Le righe com'è adesso: si aggiornano anche con il modulo aperto. */
+  elenco: readonly VocePromemoria[] | undefined;
+  onChiudi: () => void;
+}) {
+  return azione === 'fatto' ? (
+    <SegnaFatto promemoria={promemoria} oggi={oggi} onChiudi={onChiudi} />
+  ) : (
+    <ModificaPromemoria
+      promemoria={promemoria}
+      adesso={elenco?.find((p) => p.id === promemoria.id)}
+      onChiudi={onChiudi}
+    />
+  );
+}
+
 /** Una riga: che cosa, quando, di chi. `conAzienda` solo fuori dalla scheda dell'azienda. */
 export function RigaPromemoria({
   promemoria: p,
   oggi,
   conAzienda = false,
+  onApri,
 }: {
   promemoria: VocePromemoria;
   oggi: string;
   conAzienda?: boolean;
+  onApri: (aperto: PromemoriaAperto) => void;
 }) {
   const client = useQueryClient();
-  const [aperto, setAperto] = useState<'fatto' | 'modifica' | null>(null);
-  const chiudi = () => {
-    setAperto(null);
-  };
   const riapri = useMutation({
     mutationFn: () => chiamateLavoro.riapri(p.id),
     onSuccess: () => {
@@ -112,7 +139,7 @@ export function RigaPromemoria({
               className="max-md:flex-1"
               aria-label={t.di(t.segnaFatto, p.titolo)}
               onClick={() => {
-                setAperto('fatto');
+                onApri({ azione: 'fatto', promemoria: p, oggi });
               }}
             >
               <Check aria-hidden="true" className="size-5 md:size-4" />
@@ -122,7 +149,7 @@ export function RigaPromemoria({
               variante="fantasma"
               aria-label={t.di(lavoro.comune.modifica, p.titolo)}
               onClick={() => {
-                setAperto('modifica');
+                onApri({ azione: 'modifica', promemoria: p, oggi });
               }}
             >
               {lavoro.comune.modifica}
@@ -130,8 +157,6 @@ export function RigaPromemoria({
           </>
         )}
       </div>
-      {aperto === 'fatto' ? <SegnaFatto promemoria={p} oggi={oggi} onChiudi={chiudi} /> : null}
-      {aperto === 'modifica' ? <ModificaPromemoria promemoria={p} onChiudi={chiudi} /> : null}
     </li>
   );
 }
@@ -150,6 +175,7 @@ export function AttesaPromemoria() {
 export function PromemoriaAzienda({ aziendaId, oggi }: { aziendaId: string; oggi: string }) {
   const promemoria = useQuery(queryPromemoria({ aziendaId }));
   const [nuovo, setNuovo] = useState(false);
+  const [aperto, setAperto] = useState<PromemoriaAperto | null>(null);
   const dati = promemoria.data;
   return (
     <Scheda className="gap-4">
@@ -185,10 +211,19 @@ export function PromemoriaAzienda({ aziendaId, oggi }: { aziendaId: string; oggi
       ) : (
         <ElencoRighe aria-label={t.titolo} className="border-t border-bordo">
           {dati.promemoria.map((p) => (
-            <RigaPromemoria key={p.id} promemoria={p} oggi={dati.oggi} />
+            <RigaPromemoria key={p.id} promemoria={p} oggi={dati.oggi} onApri={setAperto} />
           ))}
         </ElencoRighe>
       )}
+      {aperto ? (
+        <ModuloDelPromemoria
+          aperto={aperto}
+          elenco={dati?.promemoria}
+          onChiudi={() => {
+            setAperto(null);
+          }}
+        />
+      ) : null}
       {nuovo ? (
         <NuovoPromemoria
           aziendaId={aziendaId}

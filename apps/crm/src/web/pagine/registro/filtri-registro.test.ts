@@ -7,6 +7,7 @@ import { VISTE_PROMEMORIA } from '../../../server/lavoro/promemoria.js';
 import {
   ATTORI,
   AZIONI,
+  AZIONI_AUTOMATICHE,
   CAUSALI,
   CONFRONTI,
   ESITI,
@@ -22,12 +23,20 @@ const ID = '00000000-0000-4000-8000-000000000001';
 
 describe('filtri del registro nell’indirizzo', () => {
   it('tiene i valori ammessi', () => {
-    const buoni = { gruppo: 'accessi', chi: ID, dal: '2026-01-01', al: '2026-12-31', azienda: ID };
+    const buoni = {
+      gruppo: 'accessi',
+      chi: ID,
+      dal: '2026-01-01',
+      al: '2026-12-31',
+      azienda: ID,
+      automatiche: 'nascondi',
+    };
     expect(leggiFiltri(buoni)).toEqual(buoni);
   });
 
   it.each([
     ['altro', { gruppo: 'aziende', nome: 'Trattoria', primaDi: '9' }],
+    ['automatiche: di partenza si vedono', { automatiche: 'mostra' }],
     ['prototipo', { gruppo: '__proto__', chi: 'constructor' }],
     ['id con coda', { chi: `${ID}x`, azienda: `${ID}${ID}` }],
     ['id ripetuto', { azienda: [ID, ID] }],
@@ -52,6 +61,20 @@ describe('frasi del registro', () => {
     expect(Object.keys(testi.registro.azioni).sort()).toEqual(Object.keys(AZIONI).sort());
   });
 
+  it('F-358: una lettura rifatta dalla pagina lo dice, e non sembra un’apertura', () => {
+    expect(Object.keys(testi.registro.riletture).sort()).toEqual([...AZIONI_AUTOMATICHE].sort());
+    for (const azione of AZIONI_AUTOMATICHE) {
+      expect(nomeAzione(azione, { automatica: true })).toMatch(
+        /^La pagina si è aggiornata da sola: /,
+      );
+      expect(nomeAzione(azione, {})).toBe(nomeAzione(azione));
+    }
+    expect(nomeAzione('azienda.aperta', { automatica: 'sì' })).toBe('Ha aperto la scheda');
+    expect(nomeAzione('nuova.azione', { automatica: true })).toBe(
+      'La pagina si è aggiornata da sola',
+    );
+  });
+
   it('gruppi, esiti, attori, motivi e confronti sono quelli del servizio', () => {
     expect([...GRUPPI]).toEqual([...DEL_SERVIZIO]);
     // «Altro» è per un esito che la pagina non conosce.
@@ -71,6 +94,8 @@ describe('frasi del registro', () => {
   /** Dettagli che il servizio manda e che nella riga non aiutano: una scelta, non una svista. */
   const NON_MOSTRATI = [
     'attivazioni',
+    // Cambia il nome dell'azione: vedi «una lettura rifatta dalla pagina».
+    'automatica',
     'colonne',
     'destinatari',
     'giorni',
@@ -129,6 +154,7 @@ describe('frasi del registro', () => {
       referenti: 2,
       causale: 'sospensione',
       azione: 'cambia_stato',
+      automatiche: 'nascondi',
     };
     const chiavi = [...new Set(Object.values(AZIONI).flatMap((a) => a.dettagli))];
     const mute = chiavi.filter(

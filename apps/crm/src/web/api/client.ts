@@ -10,16 +10,27 @@ export const BASE_API = '/api';
 /** Richiesta dal servizio su ogni modifica (S-25); sulle letture è innocua. */
 export const INTESTAZIONE_ANTI_CSRF = { nome: 'x-requested-with', valore: 'crm' } as const;
 
+/**
+ * La lettura la rifà la pagina da sola: il servizio non rinnova la sessione e lo scrive nel
+ * registro (F-358). Un gesto di chi usa il CRM non la manda mai.
+ */
+export const INTESTAZIONE_AUTOMATICA = { nome: 'x-crm-automatica', valore: '1' } as const;
+
 const schemaErrore = z.object({ errore: z.object({ codice: z.string() }) });
 
 export type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-export interface OpzioniRichiesta<T> {
+/** Come si fa una lettura. `automatica` si accende solo in `aggiornamento.ts`. */
+export interface Lettura {
+  segnale?: AbortSignal | undefined;
+  automatica?: true | undefined;
+}
+
+export interface OpzioniRichiesta<T> extends Lettura {
   metodo?: Metodo;
   corpo?: unknown;
   /** Schema della risposta: se c'è, la risposta viene validata. */
   schema?: z.ZodMiniType<T>;
-  segnale?: AbortSignal | undefined;
 }
 
 function secondiDiAttesa(risposta: Response): number | undefined {
@@ -47,12 +58,13 @@ async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
 /** Manda la richiesta; ogni risposta non riuscita diventa un `ErroreApi`. */
 async function manda(
   percorso: string,
-  { metodo = 'GET', corpo, segnale }: Omit<OpzioniRichiesta<unknown>, 'schema'>,
+  { metodo = 'GET', corpo, segnale, automatica }: Omit<OpzioniRichiesta<unknown>, 'schema'>,
   accetta: string,
 ): Promise<Response> {
   const headers: Record<string, string> = {
     accept: accetta,
     [INTESTAZIONE_ANTI_CSRF.nome]: INTESTAZIONE_ANTI_CSRF.valore,
+    ...(automatica ? { [INTESTAZIONE_AUTOMATICA.nome]: INTESTAZIONE_AUTOMATICA.valore } : {}),
   };
   // Le modifiche hanno sempre un corpo JSON, anche vuoto: il servizio lo richiede (S-25).
   const conCorpo = metodo !== 'GET';

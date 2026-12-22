@@ -72,6 +72,8 @@ const SENZA_RIGA: Record<string, string> = {
   'HEAD /api/sessione': 'come GET /api/sessione',
   'GET /api/opzioni': 'solo elenchi fissi, del codice e di crm_azioni.passaggi(): nessun dato',
   'HEAD /api/opzioni': 'come GET /api/opzioni',
+  'GET /api/novita': 'segnale automatico (S-75): solo un numero e che cosa rileggere, nessun dato',
+  'HEAD /api/novita': 'come GET /api/novita',
 };
 
 /** Prepara (senza contare le righe) e restituisce la chiamata da misurare. */

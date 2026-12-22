@@ -546,6 +546,23 @@ export const it = {
     chiHaGuardato: 'Chi ha guardato questa azienda',
   },
 
+  aggiornamento: {
+    novita: 'Ci sono novità.',
+    elenco: 'L’elenco è cambiato.',
+    registro: 'Ci sono righe nuove.',
+    aggiorna: 'Aggiorna',
+    /** Letta dai lettori di schermo dopo che qualcosa è cambiato da solo. */
+    fatto: (parti: readonly string[]) =>
+      `Aggiornato: ${[parti.slice(0, -1).join(', '), ...parti.slice(-1)].filter(Boolean).join(' e ')}.`,
+    parti: {
+      elenco: 'elenco dei clienti',
+      scheda: 'scheda dell’azienda',
+      note: 'note',
+      promemoria: 'promemoria',
+      etichette: 'etichette',
+    },
+  },
+
   registro: {
     titoloDocumento: 'Registro',
     titolo: 'Registro',
@@ -602,6 +619,25 @@ export const it = {
     senzaOperatore: 'Nessun operatore riconosciuto',
     esiti: { ok: 'Riuscito', negato: 'Negato', errore: 'Errore', altro: 'Altro esito' },
     altraAzione: 'Altra azione',
+    /** F-358: letture rifatte dalla pagina, senza che nessuno abbia premuto niente. */
+    daSola: (che: string | undefined) =>
+      che === undefined
+        ? 'La pagina si è aggiornata da sola'
+        : `La pagina si è aggiornata da sola: ${che}`,
+    riletture: {
+      'azienda.aperta': 'scheda',
+      'note.consultate': 'note',
+      'promemoria.consultati': 'promemoria',
+      'elenco.consultato': 'elenco dei clienti',
+      'etichette.consultate': 'etichette',
+    },
+    automatiche: {
+      nome: 'Aggiornamenti automatici',
+      mostra: 'Mostra',
+      nascondi: 'Nascondi',
+      nascosti: 'Gli aggiornamenti automatici sono nascosti.',
+      mostrali: 'Mostrali',
+    },
     azioni: {
       'accesso.riuscito': 'È entrato nel CRM',
       'accesso.fallito': 'Tentativo di accesso non riuscito',
@@ -681,6 +717,7 @@ export const it = {
       conRicerca: 'con un testo cercato',
       emailSconosciuta: 'email sconosciuta',
       diTutti: 'di tutti gli operatori',
+      senzaAutomatiche: 'senza gli aggiornamenti automatici',
       blocchiTolti: (n: number) => plurale(n, '1 blocco tolto', `${String(n)} blocchi tolti`),
       nonIntegro: 'il registro non è integro',
       senzaConferma: 'il confronto con la copia di controllo non è riuscito',

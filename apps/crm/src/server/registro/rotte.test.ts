@@ -216,6 +216,39 @@ describe('GET /api/registro', () => {
     }
   });
 
+  it('le letture fatte dalla pagina da sola si nascondono; una modifica mai (F-358)', async () => {
+    const mia = randomUUID();
+    await s.admin`insert into tenant (id, ragione_sociale) values (${mia}, 'Filtro Prova')`;
+    const visibili: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      await scrivi('azienda.aperta', { automatica: true }, mia);
+      // Gesti, e una modifica che per errore portasse lo stesso campo.
+      if (i % 2) await scrivi('azienda.aperta', {}, mia);
+      else await scrivi('nota.modificata', { automatica: true, campi: ['testo'] }, mia);
+      visibili.unshift(await ultimoProgressivo(s));
+    }
+    const numeri = (r: Risposta) => r.righe.map((x) => x.progressivo);
+    const q = `?aziendaId=${mia}&automatiche=nascondi`;
+    const prima = await leggi(q);
+    expect([numeri(prima), prima.altre]).toEqual([visibili.slice(0, 50), true]);
+    const seconda = await leggi(`${q}&primaDi=${String(visibili[49])}`);
+    expect(numeri(seconda)).toEqual(visibili.slice(50));
+    expect(seconda.altre).toBe(false);
+
+    // Di partenza si vedono, e la riga dice che è stata la pagina.
+    const tutte = await leggi(`?aziendaId=${mia}`);
+    expect(tutte.righe.filter((x) => x.dettagli.automatica === true).length).toBeGreaterThan(20);
+    // Il filtro lascia traccia nella riga della consultazione.
+    const consultate = (await leggi(`?aziendaId=${mia}&gruppo=consultazioni`)).righe.filter(
+      (x) => x.azione === 'registro.consultato',
+    );
+    expect(consultate.map((x) => x.dettagli.automatiche)).toEqual([
+      undefined,
+      'nascondi',
+      'nascondi',
+    ]);
+  });
+
   it('ingressi non validi: 400', async () => {
     for (const q of [
       'primaDi=0',
@@ -224,6 +257,8 @@ describe('GET /api/registro', () => {
       'primaDi=9999999999999999',
       "primaDi=1'--",
       'gruppo=tutti',
+      'automatiche=no',
+      'automatiche=',
       'operatoreId=1',
       'aziendaId=x',
       'dal=2027-02-30',

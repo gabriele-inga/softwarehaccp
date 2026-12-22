@@ -130,9 +130,31 @@ function InEvidenza({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * L'altro ha salvato mentre il modulo è aperto, e la pagina se n'è accorta da sola. Non prende il
+ * focus: chi scrive non va interrotto. A decidere si pensa quando si salva.
+ */
+export const CambiatoIntanto = ({
+  conseguenza,
+  children,
+}: {
+  conseguenza: string;
+  children: ReactNode;
+}) => (
+  <Avviso tono="attenzione" role="status">
+    <div className="flex flex-col gap-2">
+      <p>{t.intanto}</p>
+      <div className="font-normal">{children}</div>
+      <p>{conseguenza}</p>
+    </div>
+  </Avviso>
+);
+
 /** Che cosa è successo intanto, con la versione dell'altro. Niente se non è cambiato niente. */
 export function AvvisoConflitto<T extends { versione: number }>({
   fase,
+  visto,
+  adesso,
   inCorso,
   cambiato,
   sparito,
@@ -140,6 +162,9 @@ export function AvvisoConflitto<T extends { versione: number }>({
   mostra,
 }: {
   fase: Fase<T>;
+  /** Com'era all'apertura e com'è nell'elenco dietro, che si aggiorna da solo. */
+  visto?: T;
+  adesso?: T | undefined;
   inCorso: boolean;
   /** Che cosa è cambiato, in una frase. */
   cambiato: string;
@@ -164,10 +189,15 @@ export function AvvisoConflitto<T extends { versione: number }>({
       </InEvidenza>
     );
   }
-  return fase.tipo === 'daRileggere' && !inCorso ? (
-    <InEvidenza key="daRileggere">
-      <p>{t.daRileggere}</p>
-    </InEvidenza>
+  if (fase.tipo === 'daRileggere') {
+    return inCorso ? null : (
+      <InEvidenza key="daRileggere">
+        <p>{t.daRileggere}</p>
+      </InEvidenza>
+    );
+  }
+  return visto && adesso && adesso.versione !== visto.versione ? (
+    <CambiatoIntanto conseguenza={t.intantoVersione}>{mostra(adesso)}</CambiatoIntanto>
   ) : null;
 }
 

@@ -45,6 +45,7 @@ describe('sessione', () => {
       riepilogoVecchio: true,
       avvisoAccessoFallito: false,
       codiciRecuperoRimasti: 10,
+      novita: await ultimoProgressivo(s),
     });
   });
 

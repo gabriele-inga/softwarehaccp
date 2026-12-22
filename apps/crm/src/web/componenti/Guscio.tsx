@@ -8,10 +8,10 @@ import { chiamate } from '../api/chiamate.js';
 import { queryEntratoConRecupero, querySessione } from '../api/query.js';
 import { it } from '../i18n/it.js';
 import { AvvisoScadenza } from '../sessione/AvvisoScadenza.js';
+import { Aggiornamento } from './Aggiornamento.js';
 import { AvvisoErrore } from './AvvisoErrore.js';
 import { Marchio } from './Marchio.js';
-
-const ID_CONTENUTO = 'contenuto';
+import { ID_CONTENUTO } from './senzaSalti.js';
 
 const VOCI = [
   { to: '/', etichetta: it.guscio.clienti, Icona: Building2, esatta: true },
@@ -210,6 +210,7 @@ export function Guscio() {
       </div>
 
       <BarraInferiore />
+      <Aggiornamento />
       <AvvisoScadenza onEsci={esci} />
     </div>
   );

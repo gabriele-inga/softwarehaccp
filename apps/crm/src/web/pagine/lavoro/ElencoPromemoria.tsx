@@ -9,13 +9,19 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { queryPromemoria } from '../../api/lavoro.js';
 import { queryOperatori } from '../../api/query.js';
 import { ErroreConRiprova } from '../../componenti/Errore.js';
 import { CampoScelta } from '../../componenti/Modulo.js';
 import { lavoro } from '../../i18n/lavoro.js';
 import { perGruppo, type FiltriPagina } from './filtri-promemoria.js';
-import { AttesaPromemoria, RigaPromemoria } from './Promemoria.js';
+import {
+  AttesaPromemoria,
+  ModuloDelPromemoria,
+  RigaPromemoria,
+  type PromemoriaAperto,
+} from './Promemoria.js';
 
 const t = lavoro.promemoria;
 
@@ -29,6 +35,7 @@ export function ElencoPromemoria({
 }) {
   const elenco = useQuery(queryPromemoria({ vista, assegnatarioId: chi }));
   const operatori = useQuery(queryOperatori).data?.operatori;
+  const [aperto, setAperto] = useState<PromemoriaAperto | null>(null);
   const dati = elenco.data;
   const vuoto = dati?.promemoria.length === 0;
   return (
@@ -113,13 +120,28 @@ export function ElencoPromemoria({
               <h2 className="text-titolo-sezione">{titolo}</h2>
               <ElencoRighe aria-label={titolo} className="border-t border-bordo">
                 {voci.map((p) => (
-                  <RigaPromemoria key={p.id} promemoria={p} oggi={dati.oggi} conAzienda />
+                  <RigaPromemoria
+                    key={p.id}
+                    promemoria={p}
+                    oggi={dati.oggi}
+                    conAzienda
+                    onApri={setAperto}
+                  />
                 ))}
               </ElencoRighe>
             </Scheda>
           ))
         )}
       </div>
+      {aperto ? (
+        <ModuloDelPromemoria
+          aperto={aperto}
+          elenco={dati?.promemoria}
+          onChiudi={() => {
+            setAperto(null);
+          }}
+        />
+      ) : null}
     </ContenitorePagina>
   );
 }

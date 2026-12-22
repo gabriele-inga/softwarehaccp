@@ -150,7 +150,13 @@ export function rottePromemoria(app: FastifyInstance, d: Dipendenze): void {
     const righe = trovati.slice(0, MASSIMO_RIGHE);
     const nomi = await nomiAziende(sql, [...new Set(righe.map((p) => p.aziendaId))]);
     await letture.registra(
-      { sessioneId: s.id, rotta: 'GET /api/promemoria', parametri: f, adesso },
+      {
+        sessioneId: s.id,
+        rotta: 'GET /api/promemoria',
+        parametri: f,
+        adesso,
+        automatica: req.automatica,
+      },
       () =>
         registra(sql, req, {
           azione: 'promemoria.consultati',
