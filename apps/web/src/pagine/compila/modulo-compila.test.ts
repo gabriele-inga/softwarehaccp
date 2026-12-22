@@ -87,10 +87,13 @@ describe('valori e campi mancanti', () => {
       t: 3.5,
       ok: false,
     });
+    // F-400: «3,» vale 3; un testo che non è un numero («-») resta fuori dai valori.
     expect(valoriDaStato(campi, { t: '3,', m: ['a'], note: ' ciao ' })).toEqual({
+      t: 3,
       m: ['a'],
       note: 'ciao',
     });
+    expect(valoriDaStato(campi, { t: '-', m: ['a'] })).toEqual({ m: ['a'] });
   });
   it('segnala gli obbligatori mancanti', () => {
     expect(mancanti(campi, {})).toEqual(['t', 'ok']);
