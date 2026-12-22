@@ -3,7 +3,7 @@
  * interni: niente tracce, testo SQL, percorsi; il 404 non ripete il percorso (S-31).
  */
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
-import { BLOCCO_NON_OTTENUTO } from './attesa.js';
+import { BLOCCO_NON_OTTENUTO, ISTRUZIONE_ANNULLATA } from './attesa.js';
 import { ErroreOccupato } from './password.js';
 
 /** Errore previsto: il gestore lo traduce nel formato comune. */
@@ -62,7 +62,11 @@ export function gestoreErrori(
   const inAttesa = errore.code === BLOCCO_NON_OTTENUTO;
   // Non è normale: qualcuno tiene un blocco troppo a lungo. Nel log deve restare traccia.
   if (inAttesa) req.log.warn({ err: errore }, 'blocco del database non ottenuto in tempo');
-  if (inAttesa || errore instanceof ErroreOccupato) {
+  // La transazione è annullata per intero e si può riprovare. Nel log è un errore, distinto dal
+  // precedente: può essere una query troppo lenta, e non deve passare per un'attesa.
+  const annullata = errore.code === ISTRUZIONE_ANNULLATA;
+  if (annullata) req.log.error({ err: errore }, 'istruzione del database annullata');
+  if (inAttesa || annullata || errore instanceof ErroreOccupato) {
     reply.header('retry-after', '2');
     return inviaErrore(reply, 503, 'OCCUPATO', 'Servizio occupato: riprova tra poco');
   }

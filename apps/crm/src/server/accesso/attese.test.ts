@@ -135,6 +135,76 @@ describe('L-20: una transazione ferma non blocca il servizio', () => {
   );
 });
 
+describe('L-20 e L-42: istruzione annullata, uscite e rinnovo', () => {
+  const occupato = (r: Awaited<ReturnType<typeof s.chiedi>>) => {
+    expect(r.statusCode, r.body).toBe(503);
+    expect(r.headers['retry-after']).toBe('2');
+    expect(r.json()).toMatchObject({ errore: { codice: 'OCCUPATO' } });
+  };
+
+  it('una conferma in fila annullata dal database (57014): 503, e non conta come errore', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const cookie = await entra(s, op);
+    await gruppo.begin(async (tx) => {
+      await tx`select 1 from crm.operatore where id = ${op.id} for no key update`;
+      const inFila = s.chiedi('POST', '/api/aziende/esporta', {
+        cookie,
+        corpo: { codice: '000000' },
+      });
+      // Annullata mentre aspetta: è ciò che succede, di rado, quando il tempo finisce fra due attese.
+      await expect
+        .poll(
+          async () =>
+            (
+              await s.admin`select pg_cancel_backend(pid) from pg_stat_activity
+                where wait_event_type = 'Lock' and pid <> pg_backend_pid()
+                  and query like '%crm.operatore%for no key update%'`
+            ).length,
+          { timeout: 10_000 },
+        )
+        .toBe(1);
+      occupato(await inFila);
+    });
+    const [x] = await s.admin`
+      select max(conferme_fallite) as n from crm.sessione where operatore_id = ${op.id}`;
+    expect(x?.n).toBe(0);
+  });
+
+  it.each([
+    ['POST', '/api/uscita-ovunque', 'operatore'],
+    ['POST', '/api/uscita', 'sessione'],
+    ['POST', '/api/sessione/rinnova', 'sessione'],
+    ['DELETE', '/api/sessioni/:id', 'sessione'],
+  ] as const)(
+    '%s %s con la riga bloccata: 503 in pochi secondi, si resta dentro, poi riesce (L-42)',
+    async (metodo, percorso, riga) => {
+      const op = await creaOperatoreAttivato(s);
+      const cookie = await entra(s, op);
+      const [aperta] = await s.admin<{ id: string }[]>`
+        select id from crm.sessione where operatore_id = ${op.id} and chiusa_il is null`;
+      const id = aperta?.id ?? '';
+      const chiedi = () => s.chiedi(metodo, percorso.replace(':id', id), { cookie });
+      await gruppo.begin(async (tx) => {
+        if (riga === 'operatore') {
+          await tx`select 1 from crm.operatore where id = ${op.id} for no key update`;
+        } else {
+          await tx`select 1 from crm.sessione where id = ${id} for no key update`;
+        }
+        const inizio = performance.now();
+        const r = await chiedi();
+        occupato(r);
+        // Senza limite sarebbero i 15 secondi di `statement_timeout`.
+        expect(performance.now() - inizio).toBeLessThan(10_000);
+        // La pagina non deve credersi fuori: il cookie resta e la sessione è aperta.
+        expect(r.cookies).toEqual([]);
+        const [x] = await s.admin`select chiusa_il from crm.sessione where id = ${id}`;
+        expect(x?.chiusa_il).toBeNull();
+      });
+      expect((await chiedi()).statusCode).toBe(204);
+    },
+  );
+});
+
 describe('L-21: con le credenziali cambiate la vecchia password non serve più', () => {
   it('la sfida aperta prima del cambio password non vale più', async () => {
     const op = await creaOperatoreAttivato(s);

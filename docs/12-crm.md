@@ -490,7 +490,7 @@ Regole comuni:
 
 ---
 
-**Precisazioni nate con il servizio (F-343).** «Resta dentro» è `POST /api/sessione/rinnova` (204, registrato come `sessione.rinnovata`): è l'unica richiesta senza azione dell'operatore che rinnova l'inattività. Il corpo d'errore è `{ errore: { codice, messaggio } }`; oltre ai codici già detti esistono `COLLEGAMENTO_NON_VALIDO` (404), `PASSWORD_NON_ACCETTATA` (400), `NIENTE_DA_CONFERMARE` (409), `OCCUPATO` (503 con `Retry-After`, tetto alle verifiche contemporanee), `HOST_NON_AMMESSO` (400), `RICHIESTA_NON_AMMESSA` (403). `crm:sblocca` toglie tutti i blocchi in corso, senza `--email`: il ruolo dei comandi non conosce il segreto con cui si calcola la chiave del blocco. Dopo una password sbagliata al primo passo, il codice sbagliato del secondo passo non si conta una seconda volta.
+**Precisazioni nate con il servizio (F-343).** «Resta dentro» è `POST /api/sessione/rinnova` (204, registrato come `sessione.rinnovata`): è l'unica richiesta senza azione dell'operatore che rinnova l'inattività. Il corpo d'errore è `{ errore: { codice, messaggio } }`; oltre ai codici già detti esistono `COLLEGAMENTO_NON_VALIDO` (404), `PASSWORD_NON_ACCETTATA` (400), `NIENTE_DA_CONFERMARE` (409), `OCCUPATO` (503 con `Retry-After`: tetto alle verifiche contemporanee, blocco del database non ottenuto in tempo, istruzione annullata), `HOST_NON_AMMESSO` (400), `RICHIESTA_NON_AMMESSA` (403). `crm:sblocca` toglie tutti i blocchi in corso, senza `--email`: il ruolo dei comandi non conosce il segreto con cui si calcola la chiave del blocco. Dopo una password sbagliata al primo passo, il codice sbagliato del secondo passo non si conta una seconda volta.
 
 **Aggiornamento automatico tra i due operatori (F-358).**
 

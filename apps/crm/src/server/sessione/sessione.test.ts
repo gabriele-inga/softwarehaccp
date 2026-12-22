@@ -22,6 +22,8 @@ let op: OperatoreProva;
 beforeAll(async () => {
   s = await creaServizioProva({ env: { CRM_LIMITE_ACCESSI_INDIRIZZO: '300' } });
   op = await creaOperatoreAttivato(s, { nome: 'Bruno Prova' });
+  // Il database è di tutte le prove: un'altra può aver lasciato un calcolo dei riepiloghi.
+  await s.admin`truncate crm.calcolo`;
 });
 afterAll(async () => {
   await s.chiudi();

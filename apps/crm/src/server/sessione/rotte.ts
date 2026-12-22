@@ -6,6 +6,7 @@
 import { crm } from '@haccp/db';
 import { CONFIG_PIANI, PIANI, STATI_TENANT } from '@haccp/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { limitaAttesa } from '../attesa.js';
 import type { Dipendenze } from '../contesto.js';
 import { ECCEZIONI_MOSTRABILI } from '../eccezioni.js';
 import { ErroreCrm, nonAutenticato } from '../errori.js';
@@ -101,6 +102,7 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
     leggi(schemaVuoto, req.body);
     const adesso = d.orologio();
     await d.sql.begin(async (tx) => {
+      await limitaAttesa(tx);
       await rinnovaSessione(tx, s.id, adesso);
       await registra(tx, req, {
         azione: 'sessione.rinnovata',
@@ -115,6 +117,7 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
     const s = sessioneDi(req);
     leggi(schemaVuoto, req.body);
     await d.sql.begin(async (tx) => {
+      await limitaAttesa(tx);
       await chiudiSessione(tx, s.id, 'uscita', d.orologio());
       await registra(tx, req, {
         azione: 'accesso.uscita',
@@ -130,6 +133,7 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
     const s = sessioneDi(req);
     leggi(schemaVuoto, req.body);
     await d.sql.begin(async (tx) => {
+      await limitaAttesa(tx);
       const chiuse = await chiudiSessioniOperatore(
         tx,
         s.operatoreId,
@@ -186,6 +190,7 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
     const { id } = leggi(schemaId, req.params);
     leggi(schemaVuoto, req.body);
     const chiusa = await d.sql.begin(async (tx) => {
+      await limitaAttesa(tx);
       // Solo le proprie: la sessione di un altro operatore risulta «non trovata».
       const r = await tx`
         update crm.sessione set chiusa_il = ${d.orologio()}, motivo_chiusura = 'chiusa_da_operatore'
