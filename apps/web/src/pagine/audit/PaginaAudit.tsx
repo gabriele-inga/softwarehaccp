@@ -2,6 +2,7 @@ import type { VoceAudit } from '@haccp/shared';
 import {
   Avviso,
   CampoTesto,
+  classi,
   ContenitorePagina,
   CorpoPannello,
   IntestazionePagina,
@@ -28,6 +29,7 @@ import {
   TabellaElenco,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
+import { righeConfronto, testoValore, umanizza } from './leggibile.js';
 
 const rotta = getRouteApi('/t/$tenantId/audit');
 
@@ -39,9 +41,88 @@ const dataOra = (iso: string) =>
   });
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
+/** F-403 (B-36): nomi in italiano di azioni ed elementi; gli altri senza «_». */
+function useNomiAudit() {
+  const { t, i18n } = useTranslation('audit');
+  const azione = (k: string) =>
+    i18n.exists(`audit:nomiAzioni.${k}`)
+      ? t(`nomiAzioni.${k}` as 'nomiAzioni.crea')
+      : umanizza(k).toLowerCase();
+  const entita = (k: string) =>
+    i18n.exists(`audit:nomiEntita.${k}`)
+      ? t(`nomiEntita.${k}` as 'nomiEntita.sede')
+      : umanizza(k).toLowerCase();
+  const cosa = (v: VoceAudit) => `${azione(v.azione)} · ${entita(v.entitaTipo)}`;
+  return { azione, entita, cosa };
+}
+
+const maiuscola = (s: string) => s.charAt(0).toLocaleUpperCase('it') + s.slice(1);
+
+/** F-403 (B-36): prima e dopo riga per riga, i dati cambiati in evidenza. */
+function Confronto({ v }: { v: VoceAudit }) {
+  const { t } = useTranslation('audit');
+  const righe = righeConfronto(v.prima, v.dopo);
+  const siNo = { si: t('si'), no: t('no') };
+  const tecnico = (['prima', 'dopo'] as const).map((k) => (
+    <div key={k} className="min-w-0">
+      <dt className="text-neutro-600">{t(k)}</dt>
+      <dd>
+        <pre
+          className="overflow-x-auto rounded-md bg-superficie-tenue p-3 text-xs focus-visible:outline-2 focus-visible:outline-accento"
+          tabIndex={0}
+        >
+          {v[k] === null ? '—' : json(v[k])}
+        </pre>
+      </dd>
+    </div>
+  ));
+  if (!righe) return <>{tecnico}</>;
+  return (
+    <div className="flex min-w-0 flex-col gap-3 lg:col-span-2">
+      {righe.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-neutro-600">
+              <tr>
+                <th scope="col" className="py-1 pr-3 font-normal">
+                  {t('campo')}
+                </th>
+                <th scope="col" className="py-1 pr-3 font-normal">
+                  {t('prima')}
+                </th>
+                <th scope="col" className="py-1 font-normal">
+                  {t('dopo')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {righe.map((r) => (
+                <tr key={r.chiave} className="border-t border-bordo align-top">
+                  <th scope="row" className="py-1.5 pr-3 font-medium">
+                    {umanizza(r.chiave)}
+                  </th>
+                  <td className="py-1.5 pr-3 break-words">{testoValore(r.prima, siNo)}</td>
+                  <td className={classi('py-1.5 break-words', r.cambiato && 'font-semibold')}>
+                    {testoValore(r.dopo, siNo)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <details>
+        <summary className="cursor-pointer text-neutro-600">{t('datiCompleti')}</summary>
+        <dl className="mt-2 grid gap-4 lg:grid-cols-2">{tecnico}</dl>
+      </details>
+    </div>
+  );
+}
+
 /** Una voce del registro: chi, quando e che cosa è cambiato, prima e dopo fianco a fianco. */
 function DettaglioVoce({ v, onChiudi }: { v: VoceAudit; onChiudi: () => void }) {
   const { t } = useTranslation('audit');
+  const nomi = useNomiAudit();
   const testi = useTestiPannello();
   return (
     <PannelloLaterale
@@ -56,11 +137,11 @@ function DettaglioVoce({ v, onChiudi }: { v: VoceAudit; onChiudi: () => void }) 
         <dl className="grid gap-4 text-sm lg:grid-cols-2">
           <div>
             <dt className="text-neutro-600">{t('azione')}</dt>
-            <dd className="font-medium">{v.azione}</dd>
+            <dd className="font-medium">{maiuscola(nomi.azione(v.azione))}</dd>
           </div>
           <div>
             <dt className="text-neutro-600">{t('entita')}</dt>
-            <dd className="font-medium">{v.entitaTipo}</dd>
+            <dd className="font-medium">{maiuscola(nomi.entita(v.entitaTipo))}</dd>
           </div>
           {v.entitaId ? (
             <div className="lg:col-span-2">
@@ -74,19 +155,7 @@ function DettaglioVoce({ v, onChiudi }: { v: VoceAudit; onChiudi: () => void }) 
               <dd>{v.motivo}</dd>
             </div>
           ) : null}
-          {(['prima', 'dopo'] as const).map((k) => (
-            <div key={k} className="min-w-0">
-              <dt className="text-neutro-600">{t(k)}</dt>
-              <dd>
-                <pre
-                  className="overflow-x-auto rounded-md bg-superficie-tenue p-3 text-xs focus-visible:outline-2 focus-visible:outline-accento"
-                  tabIndex={0}
-                >
-                  {v[k] === null ? '—' : json(v[k])}
-                </pre>
-              </dd>
-            </div>
-          ))}
+          <Confronto v={v} />
         </dl>
       </CorpoPannello>
     </PannelloLaterale>
@@ -111,8 +180,13 @@ export function PaginaAudit() {
     setFiltri((f) => ({ ...f, [k]: v.trim() === '' ? undefined : v.trim() }));
   };
   const attivi = Object.values(filtri).filter(Boolean).length;
+  const nomi = useNomiAudit();
   const nomeDi = (v: VoceAudit) =>
-    t('apriVoce', { n: v.progressivo, azione: v.azione, entita: v.entitaTipo });
+    t('apriVoce', {
+      n: v.progressivo,
+      azione: nomi.azione(v.azione),
+      entita: nomi.entita(v.entitaTipo),
+    });
   const chi = (v: VoceAudit) => v.utente?.nome ?? t('sistema');
   /** Filtro di testo: vale quando si esce dal campo o con Invio, non a ogni lettera. */
   const testo = (k: 'azione' | 'entitaTipo') => ({
@@ -232,7 +306,7 @@ export function PaginaAudit() {
                     setAperta(v);
                   }}
                 >
-                  {`${v.azione} · ${v.entitaTipo}`}
+                  {maiuscola(nomi.cosa(v))}
                 </button>
               ),
             },
@@ -245,7 +319,7 @@ export function PaginaAudit() {
           ]}
           riga={(v) => (
             <ContenutoRiga
-              nome={`${v.azione} · ${v.entitaTipo}`}
+              nome={maiuscola(nomi.cosa(v))}
               dati={[dataOra(v.il), chi(v), t('numero', { n: v.progressivo })]}
             />
           )}

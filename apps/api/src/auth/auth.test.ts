@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
 
-const { app, admin, chiudi } = creaAppTest();
+const { app, admin, chiudi, email: accodate } = creaAppTest();
 afterAll(chiudi);
 
 const PASSWORD = 'una-password-lunga-1';
@@ -107,11 +107,26 @@ describe('registrazione', () => {
     expect(Object.keys(dettagli).sort()).toEqual(['email', 'nome']);
   });
 
-  it('email già registrata (anche con maiuscole diverse) → 409', async () => {
-    const { email } = await utenteRegistrato();
+  it('F-402: email già registrata (anche maiuscola) → 201 neutro, nessuna sessione, avviso al titolare', async () => {
+    const { id, email } = await utenteRegistrato();
+    const avvisi = () =>
+      accodate.filter(
+        (j) =>
+          j.modello === 'account_esistente' &&
+          j.destinatario.tipo === 'utente' &&
+          j.destinatario.utenteId === id,
+      ).length;
     const res = await registra({ email: email.toUpperCase(), password: PASSWORD, nome: 'Altro' });
-    expect(res.statusCode).toBe(409);
-    expect(res.json()).toMatchObject({ errore: { codice: 'EMAIL_GIA_REGISTRATA' } });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toEqual({ esito: 'email_inviata' });
+    expect(res.headers['set-cookie']).toBeUndefined();
+    expect(avvisi()).toBe(1);
+    // Di nuovo entro un'ora: stessa risposta, nessun secondo avviso.
+    const ancora = await registra({ email, password: 'altra-password-lunga-9', nome: 'Altro' });
+    expect(ancora.json()).toEqual({ esito: 'email_inviata' });
+    expect(avvisi()).toBe(1);
+    // L'account esistente non cambia: la password resta quella di prima.
+    expect((await login(email, PASSWORD)).statusCode).toBe(200);
   });
 });
 

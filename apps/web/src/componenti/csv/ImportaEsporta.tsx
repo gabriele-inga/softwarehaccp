@@ -31,12 +31,29 @@ export interface ImportaCsv {
   fileModello: string;
 }
 
+/** F-405 (GASTRO-08): il file è una cartella di lavoro Excel, non un CSV (anche se rinominato). */
+export class FileExcel extends Error {
+  constructor() {
+    super('File Excel, non CSV');
+    this.name = 'FileExcel';
+  }
+}
+
+/** Firme iniziali di .xlsx (archivio ZIP «PK\x03\x04») e del vecchio .xls (OLE2 «D0 CF 11 E0»). */
+const FIRME_EXCEL = [
+  [0x50, 0x4b, 0x03, 0x04],
+  [0xd0, 0xcf, 0x11, 0xe0],
+];
+
 /**
  * Excel in italiano salva «CSV» in Windows-1252: se il file non è UTF-8 valido lo si rilegge
- * così, invece di mostrare lettere accentate storpiate.
+ * così, invece di mostrare lettere accentate storpiate. Un file Excel vero (.xlsx o .xls, anche
+ * rinominato .csv) è rifiutato con `FileExcel`, perché letto come testo darebbe errori fuorvianti.
  */
 export async function leggiFileCsv(file: Blob): Promise<string> {
   const byte = await file.arrayBuffer();
+  const inizio = new Uint8Array(byte, 0, Math.min(4, byte.byteLength));
+  if (FIRME_EXCEL.some((f) => f.every((b, i) => inizio[i] === b))) throw new FileExcel();
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(byte);
   } catch {
@@ -127,7 +144,7 @@ function PannelloImporta({
   const testi = useTestiPannello();
   const idLimiti = useId();
   const [testo, setTesto] = useState<string | null>(null);
-  const [nonLeggibile, setNonLeggibile] = useState(false);
+  const [nonLeggibile, setNonLeggibile] = useState<'excel' | 'altro' | null>(null);
   const [sovrascrivi, setSovrascrivi] = useState(false);
   const richiesta = useImportaCsvTabella(tenantId, importa.percorso);
   const esito = richiesta.data;
@@ -169,11 +186,11 @@ function PannelloImporta({
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 richiesta.reset();
-                setNonLeggibile(false);
+                setNonLeggibile(null);
                 setTesto(null);
                 if (!f) return;
-                leggiFileCsv(f).then(setTesto, () => {
-                  setNonLeggibile(true);
+                leggiFileCsv(f).then(setTesto, (e: unknown) => {
+                  setNonLeggibile(e instanceof FileExcel ? 'excel' : 'altro');
                 });
               }}
             />
@@ -184,7 +201,7 @@ function PannelloImporta({
         </div>
         {nonLeggibile ? (
           <p role="alert" className="text-sm font-medium text-tono-critico">
-            {t('nonLeggibile')}
+            {t(nonLeggibile === 'excel' ? 'fileExcel' : 'nonLeggibile')}
           </p>
         ) : null}
         <div className="flex flex-col gap-1">

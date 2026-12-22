@@ -374,11 +374,19 @@ describe('archivio documenti', () => {
     expect((await dettaglio(responsabile)).approvabile).toBe(true);
     expect((await dettaglio(consulente)).approvabile).toBe(false);
     const v1 = await bozza();
+    // F-402: chi non ha il flag A non firma nemmeno (403), quindi non approva.
+    const firmaConsulente = await chiama('POST', `${t}/firme`, consulente, {
+      entitaTipo: 'documento_versione',
+      entitaId: v1,
+      azione: 'approva',
+      password: 'una-password-lunga-1',
+    });
+    expect(firmaConsulente.statusCode).toBe(403);
     expect(
       (
         await esito(consulente, v1, {
           esito: 'approvata',
-          firmaId: await firma(consulente, v1, 'approva'),
+          firmaId: '00000000-0000-4000-8000-000000000000',
         })
       ).statusCode,
     ).toBe(403);

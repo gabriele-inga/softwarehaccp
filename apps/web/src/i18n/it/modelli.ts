@@ -99,6 +99,13 @@ export const testiModelli = {
     incompleto: 'Configurazione incompleta',
     esempio: 'Valori di ESEMPIO – da definire dal consulente HACCP',
     esempioBreve: 'Valori di esempio',
+    // F-403 (B-09): punto senza limiti e conferma dei valori di esempio.
+    senzaLimiti: 'Nessun limite impostato',
+    confermaTitolo: 'Questi sono valori di ESEMPIO',
+    confermaTesto:
+      'Limiti e frequenza di questo punto sono solo un esempio. Controllali: se vanno bene per questa azienda, confermali così come sono. Se li cambi e salvi, non sono più di esempio.',
+    conferma: 'Confermo questi valori',
+    confermati: 'Valori confermati: non sono più segnati come esempio.',
     disattivato: 'Disattivato',
     nuovo: 'Nuovo punto di controllo',
     // F-270: elenco con barra strumenti, modulo nel pannello.

@@ -67,7 +67,9 @@ describe('pdf del piano', () => {
     expect(d.html).toContain('f'.repeat(64));
     expect(d.html).not.toContain('>BOZZA<');
     expect(d.html).toContain('CCP CCP1 · Ricevimento');
-    expect(d.html).toContain('gravita: 3');
+    // F-403 (B-21): senza matrice, nomi leggibili e non le chiavi interne.
+    expect(d.html).toContain('Gravità: 3<br>Probabilità: 2');
+    expect(d.html).not.toContain('gravita: 3');
     expect(d.html).toContain('<li>Reg. (CE) 852/2004</li>');
     expect(d.html).toContain('Storico delle revisioni');
     expect(d.html).toContain('Sezione da completare.');
@@ -240,5 +242,39 @@ describe('pdf del piano', () => {
     expect(pdfPiano({ azienda: 'T' }, dati({}), new Date()).html).not.toContain(
       'Descrizione dei prodotti',
     );
+  });
+
+  it('F-403: valutazione con le etichette della matrice e il valore', () => {
+    const matrice = {
+      assi: [
+        {
+          chiave: 'gravita',
+          etichetta: 'Gravità',
+          livelli: [
+            { valore: 2, etichetta: 'Media' },
+            { valore: 3, etichetta: 'Alta' },
+          ],
+        },
+        {
+          chiave: 'probabilita',
+          etichetta: 'Probabilità',
+          livelli: [
+            { valore: 1, etichetta: 'Bassa' },
+            { valore: 2, etichetta: 'Media' },
+          ],
+        },
+      ],
+      operazione: 'prodotto' as const,
+      // ESEMPIO – valore dimostrativo
+      soglie: [
+        { da: 1, etichetta: 'Basso (esempio)' },
+        { da: 6, etichetta: 'Alto (esempio)' },
+      ],
+    };
+    const d = pdfPiano({ azienda: 'T' }, dati({ matrice }), new Date());
+    expect(d.html).toContain(
+      'Gravità: Alta<br>Probabilità: Media<br><strong>Valore 6 · Alto (esempio)</strong>',
+    );
+    expect(d.html).toContain('matrice del rischio in uso alla data di stampa');
   });
 });

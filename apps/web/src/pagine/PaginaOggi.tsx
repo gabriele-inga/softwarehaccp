@@ -20,6 +20,7 @@ import { queryPianoPulizie } from '../api/pulizie.js';
 import { queryOggi } from '../api/registrazioni.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { SoloSeConsentita } from '../componenti/SoloSeConsentita.js';
 import { useDesktop } from '../componenti/useDesktop.js';
 import { Benvenuto } from './cruscotto/Benvenuto.js';
 import { SenzaControlli, senzaControlli } from './cruscotto/SenzaControlli.js';
@@ -295,5 +296,10 @@ export function PaginaOggi({
 export function PaginaOggiSede() {
   const { tenantId } = rottaOggi.useParams();
   const { sede } = useSedeCorrente(tenantId);
-  return sede ? <PaginaOggi tenantId={tenantId} sedeId={sede.id} /> : null;
+  // F-403 (B-23): chi non può registrare (es. il consulente) legge perché, invece di un 403.
+  return sede ? (
+    <SoloSeConsentita tenantId={tenantId} pagina="/t/$tenantId/oggi">
+      <PaginaOggi tenantId={tenantId} sedeId={sede.id} />
+    </SoloSeConsentita>
+  ) : null;
 }

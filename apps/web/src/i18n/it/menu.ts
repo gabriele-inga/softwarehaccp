@@ -104,6 +104,15 @@ export const testiMenu = {
       esci: 'Esci',
       uscita: 'Uscita in corso…',
     },
+    // F-403 (B-23): pagina aperta dall'indirizzo senza i permessi per usarla.
+    nonConsentita: {
+      titolo: 'Pagina non disponibile',
+      testo: 'In questa azienda i tuoi permessi non comprendono questa pagina.',
+      testoRuolo: 'In questa azienda sei {{ruolo}}: i tuoi permessi non comprendono questa pagina.',
+      chiedi:
+        'Se ti serve, chiedi a chi gestisce le persone dell’azienda di cambiare i tuoi permessi.',
+      torna: 'Torna alla pagina iniziale',
+    },
     ruoli: {
       admin: 'Amministratore',
       responsabile_haccp: 'Responsabile HACCP',

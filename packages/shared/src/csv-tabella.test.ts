@@ -42,6 +42,12 @@ describe('analizzaCsvTabella (F-279)', () => {
     expect(righe[0]?.presenti).toEqual(['ragioneSociale', 'partitaIva', 'citta', 'email']);
   });
 
+  it('F-405: l\u2019a capo dentro la cella del nome diventa uno spazio anche nei dati', () => {
+    const { righe } = analizza('Ragione sociale;Città\r\n"Bar\r\nCentrale  Due ";Roma\r\n');
+    expect(righe[0]?.nome).toBe('Bar Centrale Due');
+    expect(righe[0]?.dati).toMatchObject({ ragioneSociale: 'Bar Centrale Due', citta: 'Roma' });
+  });
+
   it('accetta la virgola e la tabulazione come separatore e le intestazioni in minuscolo', () => {
     expect(analizza('ragione sociale,città\nRossi srl,Roma\n').righe[0]?.dati).toMatchObject({
       ragioneSociale: 'Rossi srl',

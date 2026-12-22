@@ -19,6 +19,7 @@ import { CellaVuota, ElencoVuoto, TabellaElenco } from '../../componenti/elenco/
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { useRicercaElenco } from '../ricerca-elenco.js';
+import { SoloSeConsentita } from '../../componenti/SoloSeConsentita.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/notifiche');
 const RUOLI = ['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor'] as const;
@@ -156,7 +157,7 @@ function ModuloRegola({
  * F-067: regole di notifica per evento, aziendali o della sede corrente (che prevale). F-270:
  * tabella degli eventi con barra strumenti, la regola si modifica nel pannello.
  */
-export function PaginaRegole() {
+function Regole() {
   const { t } = useTranslation('regoleNotifica');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
@@ -348,5 +349,15 @@ export function PaginaRegole() {
         />
       ) : null}
     </ContenitorePagina>
+  );
+}
+
+/** F-403 (B-23): chi non ha i permessi per la pagina legge perché, invece di un errore 403. */
+export function PaginaRegole() {
+  const { tenantId } = rotta.useParams();
+  return (
+    <SoloSeConsentita tenantId={tenantId} pagina="/t/$tenantId/impostazioni/notifiche">
+      <Regole />
+    </SoloSeConsentita>
   );
 }

@@ -1,12 +1,33 @@
 /** Firma elettronica semplice (F-035) su PostgreSQL reale: password, hash, verifica, append-only. */
+import { createHash } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
-import { codiceErrore, scenario } from '../../test/scenario.js';
+import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
 
 const appTest = creaAppTest();
 afterAll(appTest.chiudi);
 const { chiama, azienda } = scenario(appTest);
-const { admin } = appTest;
+const { admin, archivio } = appTest;
+const PDF = Buffer.from('%PDF-1.7\ndocumento di prova');
+
+async function carica(u: Utente, t: string) {
+  const res = await chiama('POST', `${t}/file/upload-url`, u, {
+    nome: 'contratto.pdf',
+    mime: 'application/pdf',
+    dimensione: PDF.length,
+    sha256: createHash('sha256').update(PDF).digest('hex'),
+    funzionalita: 'documenti',
+    sedeId: null,
+  });
+  const { fileId, url, headers } = res.json<{
+    fileId: string;
+    url: string;
+    headers: Record<string, string>;
+  }>();
+  archivio.carica(url, headers, PDF);
+  expect((await chiama('POST', `${t}/file/${fileId}/conferma`, u)).statusCode).toBe(200);
+  return fileId;
+}
 const PASSWORD = 'una-password-lunga-1';
 
 describe('firme', () => {
@@ -108,5 +129,61 @@ describe('firme', () => {
     // Passata la finestra la stessa persona può firmare di nuovo lo stesso contenuto.
     await admin`update firma set firmata_il = now() - interval '1 minute' where id = ${aggiornata}`;
     expect(await firma()).not.toBe(aggiornata);
+  });
+
+  it('F-402: regole di riga della lettura (404) e permesso di approvare (403)', async () => {
+    const { t, s1, amministratore, membro } = await azienda();
+    const dipendente = await membro('dipendente', [s1]);
+    const firma = (u: Utente, entitaTipo: string, entitaId: string, azione: string) =>
+      chiama('POST', `${t}/firme`, u, { entitaTipo, entitaId, azione, password: PASSWORD });
+
+    // Documento di una categoria non visibile ai dipendenti: la lettura e la firma sono 404.
+    const categoria = async (nome: string, visibileDipendenti: boolean) =>
+      (
+        await chiama('POST', `${t}/categorie-documento`, amministratore, {
+          nome,
+          visibileDipendenti,
+          richiedeApprovazione: true,
+        })
+      ).json<{ id: string }>().id;
+    const documento = async (titolo: string, categoriaId: string) => {
+      const d = (
+        await chiama('POST', `${t}/documenti`, amministratore, {
+          titolo,
+          categoriaId,
+          sedeId: null,
+          fileId: await carica(amministratore, t),
+        })
+      ).json<{ id: string }>();
+      const [v] = await admin<{ id: string }[]>`
+        select id from documento_versione where documento_id = ${d.id}`;
+      return { id: d.id, versione: v?.id ?? '' };
+    };
+    const riservato = await documento('Contratto', await categoria('Contratti', false));
+    expect((await chiama('GET', `${t}/documenti/${riservato.id}`, dipendente)).statusCode).toBe(
+      404,
+    );
+    const rifiuto = await firma(dipendente, 'documento_versione', riservato.versione, 'rifiuta');
+    expect(rifiuto.statusCode).toBe(404);
+
+    // Documento visibile ma senza il permesso di approvare: 403, nessuna firma scritta.
+    const visibile = await documento('Procedura', await categoria('Procedure', true));
+    const senzaA = await firma(dipendente, 'documento_versione', visibile.versione, 'approva');
+    expect(senzaA.statusCode).toBe(403);
+
+    // NC leggibile dal dipendente: la chiusura è un'approvazione (403).
+    const nc = (
+      await chiama('POST', `${t}/sedi/${s1}/nc`, amministratore, { titolo: 'Frigo rotto' })
+    ).json<{ id: string }>();
+    expect((await chiama('GET', `${t}/nc/${nc.id}`, dipendente)).statusCode).toBe(200);
+    expect((await firma(dipendente, 'non_conformita', nc.id, 'chiude')).statusCode).toBe(403);
+
+    const [r] = await admin<{ n: number }[]>`
+      select count(*)::int as n from firma where utente_id = ${dipendente.id}`;
+    expect(r?.n).toBe(0);
+    // Chi può approvare firma come prima.
+    expect(
+      (await firma(amministratore, 'documento_versione', riservato.versione, 'rifiuta')).statusCode,
+    ).toBe(201);
   });
 });

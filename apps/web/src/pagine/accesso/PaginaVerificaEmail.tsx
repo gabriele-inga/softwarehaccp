@@ -1,3 +1,4 @@
+import { schemaEsitoVerificaEmail } from '@haccp/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
@@ -14,7 +15,8 @@ export function PaginaVerificaEmail() {
   const { token } = rotta.useSearch();
   const queryClient = useQueryClient();
   const verifica = useMutation({
-    mutationFn: (valore: string) => api.post('/auth/email/verifica', { token: valore }),
+    mutationFn: (valore: string) =>
+      api.post('/auth/email/verifica', { token: valore }, schemaEsitoVerificaEmail),
     // L'avviso "email non confermata" della shell sparisce.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chiaviQuery.me }),
   });
@@ -29,7 +31,9 @@ export function PaginaVerificaEmail() {
     <RiquadroAccesso titolo={t('titolo')}>
       {!token ? <p>{t('mancaCollegamento')}</p> : null}
       {verifica.isPending ? <p role="status">{t('inCorso')}</p> : null}
-      {verifica.isSuccess ? <AvvisoOk>{t('completata')}</AvvisoOk> : null}
+      {verifica.data ? (
+        <AvvisoOk>{t(verifica.data.giaConfermata ? 'giaConfermata' : 'completata')}</AvvisoOk>
+      ) : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
       <Link to="/" className="min-h-tocco content-center font-medium text-accento underline">
         {t('vaiInizio')}

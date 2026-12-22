@@ -117,8 +117,15 @@ function Modulo({
     setLimiti((l) => ({ ...l, [chiave]: { ...(l[chiave] as StatoLimite), ...modifica } }));
   };
 
+  // F-403 (B-09): «Confermo questi valori» salva il modulo e toglie il segno di esempio.
+  const [confermati, setConfermati] = useState(false);
+
   function invia(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    salvaModulo(false);
+  }
+
+  function salvaModulo(conferma: boolean) {
     const l = limitiDaStato(campi, limiti);
     const f = frequenzaDaStato(frequenza);
     const nuoviErrori = { ...l.errori, ...('errore' in f ? { frequenza: f.errore } : {}) };
@@ -131,19 +138,27 @@ function Modulo({
         ? {}
         : { frequenza: f.frequenza }),
     };
-    salva.mutate({
-      nome,
-      localeId: localeId || null,
-      azioniCorrettive: azioni
-        .split('\n')
-        .map((a) => a.trim())
-        .filter(Boolean),
-      apreNcAuto: apreNc,
-      gravitaNcId: gravitaId || null,
-      strumentoObbligatorio: conStrumento,
-      attivo,
-      ...cambiati,
-    });
+    salva.mutate(
+      {
+        nome,
+        localeId: localeId || null,
+        azioniCorrettive: azioni
+          .split('\n')
+          .map((a) => a.trim())
+          .filter(Boolean),
+        apreNcAuto: apreNc,
+        gravitaNcId: gravitaId || null,
+        strumentoObbligatorio: conStrumento,
+        attivo,
+        ...cambiati,
+        ...(conferma ? { valoriEsempio: false } : {}),
+      },
+      {
+        onSuccess: () => {
+          setConfermati(conferma);
+        },
+      },
+    );
   }
 
   const unita = (c: CampoModello) => (c.tipo === 'numero' && c.unita ? ` (${c.unita})` : '');
@@ -154,7 +169,24 @@ function Modulo({
 
   return (
     <form noValidate aria-label={punto.nome} onSubmit={invia} className="flex flex-col gap-4">
-      {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
+      {salva.isSuccess ? <AvvisoOk>{confermati ? t('confermati') : t('salvato')}</AvvisoOk> : null}
+      {punto.valoriEsempio && modificabile ? (
+        <Scheda className="gap-3 border-l-4 border-tono-attenzione">
+          <h2 className="text-titolo-sezione">{t('confermaTitolo')}</h2>
+          <p className="text-sm text-neutro-600">{t('confermaTesto')}</p>
+          <Pulsante
+            type="button"
+            variante="secondario"
+            className="md:self-start"
+            disabled={salva.isPending}
+            onClick={() => {
+              salvaModulo(true);
+            }}
+          >
+            {t('conferma')}
+          </Pulsante>
+        </Scheda>
+      ) : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Scheda className="gap-5">

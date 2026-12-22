@@ -185,10 +185,18 @@ describe('procedure operative', () => {
     ).toEqual([]);
 
     // Approvazione: serve la firma propria sul testo attuale e l'approvazione A.
+    // F-402: chi non ha il flag A non firma nemmeno (403), quindi non approva.
+    const firmaConsulente = await chiama('POST', `${t}/firme`, consulente, {
+      entitaTipo: 'procedura',
+      entitaId: p.id,
+      azione: 'approva',
+      password: 'una-password-lunga-1',
+    });
+    expect(firmaConsulente.statusCode).toBe(403);
     expect(
       (
         await chiama('POST', `${url}/approva`, consulente, {
-          firmaId: await firma(consulente, p.id),
+          firmaId: '00000000-0000-4000-8000-000000000000',
         })
       ).statusCode,
     ).toBe(403);

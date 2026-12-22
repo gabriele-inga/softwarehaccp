@@ -11,6 +11,7 @@ import { gruppiVisibili, sezioniVisibili, voceDelPercorso } from '../menu.js';
 import { useMenuCompresso } from '../menu-compresso.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
+import { AziendaNonAccessibile, aziendaNonAccessibile } from './AziendaNonAccessibile.js';
 import { BannerCoda } from './BannerCoda.js';
 import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
@@ -315,6 +316,9 @@ export function Shell() {
   const desktop = useDesktop();
   // F-292: la barra «Torna alla guida» sta sopra la barra inferiore: la pagina le lascia il posto.
   const guidaAccanto = useGuidaAccanto(tenantId) !== null;
+  // F-402 (B-26): azienda inesistente o di cui non si fa parte ⇒ messaggio, non pagina vuota.
+  const contesto = useQuery({ ...queryContesto(tenantId ?? ''), enabled: Boolean(tenantId) });
+  const senzaAccesso = Boolean(tenantId) && aziendaNonAccessibile(contesto.error);
 
   return (
     <div className="sfondo-pagina flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
@@ -377,7 +381,7 @@ export function Shell() {
             )}
             {/* F-404 (collaudo B-31): sul telefono l'avviso dei cookie sta nella pagina. */}
             {desktop ? null : <BannerCookie inPagina />}
-            <Outlet />
+            {senzaAccesso ? <AziendaNonAccessibile /> : <Outlet />}
           </main>
           {desktop ? <BannerCookie conGuidaAccanto={guidaAccanto} /> : null}
         </div>

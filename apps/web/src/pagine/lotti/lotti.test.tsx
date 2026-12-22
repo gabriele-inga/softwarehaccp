@@ -130,6 +130,27 @@ const scorta = (minimo: number) => ({
 });
 const RIC = 'e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PREP = 'e2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+// F-405: lotti di produzione a valle (frolla → crostata) e cliente raggiunto.
+const FROLLA = 'e3000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const CROSTATA = 'e4000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const CLIENTE = 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const nodoValle = (
+  id: string,
+  padreId: string,
+  livello: number,
+  codice: string,
+  prodotto: string,
+) => ({
+  id,
+  padreId,
+  livello,
+  codice,
+  prodotto,
+  prodottoIl: '2026-10-03',
+  scadenza: null,
+  quantitaUsata: 1,
+  stato: 'rilasciato',
+});
 const lotto = () => ({
   id: L1,
   sedeId: S,
@@ -262,6 +283,61 @@ function rispondi(livello = 'scrittura', anagrafica = livello) {
       [`GET /sedi/${S}/preparazioni`]: () => json({ preparazioni }),
       [`GET /sedi/${S}/lotti?codice=L12`]: () => json({ lotti: [lotto()] }),
       [`GET /sedi/${S}/preparazioni?cerca=L12`]: () => json({ preparazioni: [] }),
+      [`GET /sedi/${S}/tracciabilita/cerca?q=L12`]: () =>
+        json({ lottiMateria: [], lottiProduzione: [] }),
+      [`GET /sedi/${S}/lotti?codice=CROST`]: () => json({ lotti: [] }),
+      [`GET /sedi/${S}/preparazioni?cerca=CROST`]: () => json({ preparazioni: [] }),
+      [`GET /sedi/${S}/tracciabilita/cerca?q=CROST`]: () =>
+        json({
+          lottiMateria: [],
+          lottiProduzione: [
+            {
+              id: CROSTATA,
+              codice: 'CROST-01',
+              prodotto: 'Crostata',
+              prodottoIl: '2026-10-03',
+              scadenza: null,
+              stato: 'rilasciato',
+            },
+          ],
+        }),
+      [`GET /sedi/${S}/tracciabilita?lottoId=${L1}`]: () =>
+        json({
+          origine: {
+            tipo: 'materia',
+            id: L1,
+            codice: 'L123',
+            nome: 'Mozzarella',
+            fornitore: null,
+            data: '2026-10-01',
+            scadenza: null,
+            stato: 'in_giacenza',
+          },
+          direzione: 'valle',
+          monte: [],
+          valle: [
+            nodoValle(FROLLA, L1, 1, 'FROLLA-01', 'Frolla'),
+            nodoValle(CROSTATA, FROLLA, 2, 'CROST-01', 'Crostata'),
+          ],
+          preparazioni: [],
+          spedizioni: [],
+          riepilogo: {
+            lotti: [],
+            clienti: [
+              {
+                clienteId: CLIENTE,
+                cliente: 'Bar Centrale',
+                citta: null,
+                email: null,
+                telefono: null,
+                spedizioni: 1,
+                quantita: [],
+              },
+            ],
+            fornitori: [],
+            quantitaSpedita: [],
+          },
+        }),
       [`GET /sedi/${S}/lotti/${L1}/tracciabilita`]: () =>
         json({
           lotto: lotto(),
@@ -810,12 +886,22 @@ describe('lotti e materie prime', () => {
     const testata = await screen.findByTestId('testata-lotto');
     expect(within(testata).getByRole('heading', { name: 'Mozzarella · lotto L123' })).toBeDefined();
     expect(within(testata).getByText('preparazione a valle')).toBeDefined();
+    // F-405: anche i lotti di produzione a valle, a ogni livello, e i clienti raggiunti.
+    expect(within(testata).getByText('lotti di produzione a valle')).toBeDefined();
+    expect(within(testata).getByText('cliente raggiunto')).toBeDefined();
     const valle = screen.getByRole('region', { name: 'A valle: dove è finito' });
     const pizza = within(valle).getByRole('link', {
       name: /^Pizza margherita · lotto 20261002-1/,
     });
     expect(pizza.getAttribute('href')).toBe(`/t/${T}/tracciabilita?preparazione=${PREP}`);
     expect(pizza.textContent).toContain('livello 1');
+    const crostata = within(valle).getByRole('link', {
+      name: /^Crostata · lotto di produzione CROST-01/,
+    });
+    expect(crostata.getAttribute('href')).toBe(
+      `/t/${T}/tracciabilita/clienti?cerca=CROST-01&produzione=${CROSTATA}`,
+    );
+    expect(crostata.textContent).toContain('livello 2');
     expect(screen.getByRole('region', { name: 'A monte: da dove viene' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'A valle' }));
     expect(screen.queryByRole('region', { name: 'A monte: da dove viene' })).toBeNull();
@@ -825,7 +911,7 @@ describe('lotti e materie prime', () => {
     // F-237: il CSV si apre nel visualizzatore.
     expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Fino ai clienti' }).getAttribute('href')).toBe(
-      `/t/${T}/tracciabilita/clienti?lotto=${L1}`,
+      `/t/${T}/tracciabilita/clienti?cerca=L123&lotto=${L1}`,
     );
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
@@ -840,6 +926,16 @@ describe('lotti e materie prime', () => {
     expect((screen.getByLabelText(/Descrizione/) as HTMLTextAreaElement).value).toBe(
       'Origine: Mozzarella · lotto L123. Preparazioni coinvolte a valle: Pizza margherita · lotto 20261002-1.',
     );
+  });
+
+  it('tracciabilità (F-405): il codice di un lotto di produzione si trova e porta ai clienti', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/tracciabilita?cerca=CROST`);
+    const voce = await screen.findByRole('link', { name: /^Crostata · lotto CROST-01/ });
+    expect(voce.getAttribute('href')).toBe(
+      `/t/${T}/tracciabilita/clienti?cerca=CROST-01&produzione=${CROSTATA}`,
+    );
+    expect(screen.queryByText('Nessun lotto o preparazione trovato.')).toBeNull();
   });
 
   it('scorta minima (F-241): sotto scorta con giacenza e minimo, modifica e rimozione', async () => {

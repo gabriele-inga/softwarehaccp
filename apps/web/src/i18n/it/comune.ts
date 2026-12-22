@@ -108,6 +108,11 @@ export const testiComune = {
   nonTrovata: {
     titolo: 'Pagina non trovata',
     testo: 'L’indirizzo richiesto non esiste o non è più disponibile.',
+    // F-402 (B-26): indirizzo di un'azienda che non esiste o di cui non si fa parte.
+    aziendaTitolo: 'Non hai accesso a questa azienda',
+    aziendaTesto:
+      'L’indirizzo è di un’azienda che non esiste o di cui non fai parte. Se pensi che sia un errore, chiedi all’amministratore dell’azienda di invitarti.',
+    aziendaTorna: 'Torna alla tua azienda',
   },
   // F-267: pagina di un'area che sta arrivando, o che non è arrivata.
   paginaInArrivo: {
@@ -232,6 +237,9 @@ export const testiComune = {
     avviso:
       'Le gravità le definisce l’azienda con il consulente HACCP: il software non propone un elenco. Una gravità tolta resta sulle non conformità che la usano.',
     nessuna: 'Nessuna gravità definita.',
+    // F-403 (B-23): perché i campi sono bloccati (es. per il consulente).
+    solaLettura:
+      'Puoi solo consultarle: le modifica chi in azienda gestisce le non conformità (di solito il responsabile HACCP o il titolare).',
     nome: 'Nome della gravità {{n}}',
     colore: 'Colore',
     colori: { giallo: 'Giallo', rosso: 'Rosso' },

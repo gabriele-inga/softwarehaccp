@@ -44,10 +44,16 @@ describe('verifica email', () => {
     // Nella coda solo id utente e token: mai l'indirizzo.
     expect(JSON.stringify(accodate)).not.toContain(u.email);
 
-    expect((await post('/auth/email/verifica', { token })).statusCode).toBe(204);
+    const prima = await post('/auth/email/verifica', { token });
+    expect(prima.statusCode).toBe(200);
+    expect(prima.json()).toEqual({ giaConfermata: false });
     const [r] = await admin<{ email_verificata: boolean }[]>`
       select email_verificata from utente where id = ${u.id}`;
     expect(r?.email_verificata).toBe(true);
+    // F-402 (B-29): lo stesso link riaperto dice che l'indirizzo era già confermato.
+    const ancora = await post('/auth/email/verifica', { token });
+    expect(ancora.statusCode).toBe(200);
+    expect(ancora.json()).toEqual({ giaConfermata: true });
   });
 
   it('token non valido o manomesso ⇒ 400 COLLEGAMENTO_NON_VALIDO', async () => {
@@ -78,7 +84,7 @@ describe('reinvio del link di verifica (F-129)', () => {
     expect((await post('/auth/email/reinvia', {}, u.cookie)).statusCode).toBe(204);
     expect(diUtente()).toBe(2);
     const token = tokenDi(u.id, 'verifica_email');
-    expect((await post('/auth/email/verifica', { token })).statusCode).toBe(204);
+    expect((await post('/auth/email/verifica', { token })).statusCode).toBe(200);
   });
 
   it('limita i reinvii ravvicinati dello stesso utente', async () => {
@@ -166,6 +172,41 @@ describe('recupero password', () => {
     const res = await post('/auth/password/reimposta', { token, password: 'corta' });
     expect(res.statusCode).toBe(400);
     expect(res.json<{ errore: { codice: string } }>().errore.codice).toBe('VALIDAZIONE');
+  });
+
+  it('F-402: la nuova password non è la vecchia né contiene l’email; il link resta valido', async () => {
+    const u = await registrato();
+    await post('/auth/password/recupero', { email: u.email });
+    const token = tokenDi(u.id, 'reset_password');
+    const rifiutata = async (password: string, messaggio: RegExp) => {
+      const res = await post('/auth/password/reimposta', { token, password });
+      expect(res.statusCode).toBe(400);
+      const { errore } = res.json<{
+        errore: { codice: string; dettagli: Record<string, string[]> };
+      }>();
+      expect(errore.codice).toBe('VALIDAZIONE');
+      expect(errore.dettagli['password']?.[0]).toMatch(messaggio);
+    };
+    await rifiutata(PASSWORD, /diversa da quella di prima/);
+    await rifiutata(u.email.toUpperCase(), /indirizzo email/);
+    await rifiutata(' '.repeat(14), /solo di spazi/);
+    // Le password rifiutate non consumano il link.
+    expect((await post('/auth/password/reimposta', { token, password: NUOVA })).statusCode).toBe(
+      204,
+    );
+  });
+
+  it('F-402: dal profilo la nuova password non contiene l’email', async () => {
+    const u = await registrato();
+    const res = await post(
+      '/auth/password/cambia',
+      { attuale: PASSWORD, nuova: `${u.email}-x` },
+      u.cookie,
+    );
+    expect(res.statusCode).toBe(400);
+    expect(res.json<{ errore: { dettagli: Record<string, string[]> } }>().errore.dettagli).toEqual({
+      nuova: ['La password non può contenere il tuo indirizzo email'],
+    });
   });
 
   it('le mutazioni richiedono l’header anti-CSRF', async () => {

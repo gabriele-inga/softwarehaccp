@@ -41,6 +41,17 @@ export const schemaRispostaUtente = z.object({ utente: schemaUtentePubblico });
 export type RispostaUtente = z.infer<typeof schemaRispostaUtente>;
 
 /**
+ * F-402 (B-13): registrazione. Con un'email nuova l'account e la sessione (`utente`); con
+ * un'email che ha già un account nessuna sessione e la stessa risposta del recupero password
+ * (`esito: email_inviata`): al titolare arriva un'email di avviso.
+ */
+export const schemaRispostaRegistrazione = z.union([
+  schemaRispostaUtente,
+  z.object({ esito: z.literal('email_inviata') }),
+]);
+export type RispostaRegistrazione = z.infer<typeof schemaRispostaRegistrazione>;
+
+/**
  * Esito del login: `accesso` ⇒ sessione aperta; `codice_richiesto` ⇒ password corretta ma per un
  * ruolo dell'utente serve anche il codice inviato per email (F-236, `/auth/codice/verifica`).
  */

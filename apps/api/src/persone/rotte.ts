@@ -540,6 +540,15 @@ export function rotteAccettazioneInviti(
           },
         );
       });
+      // F-402 (B-30): il link dell'invito è arrivato a questa email e l'indirizzo coincide:
+      // l'indirizzo è confermato, l'avviso «conferma l'indirizzo email» non serve più.
+      if (!sessione.user.emailVerified) {
+        await (
+          await auth.$context
+        ).internalAdapter.updateUser(sessione.user.id, {
+          emailVerified: true,
+        });
+      }
       return { tenantId: info.tenantId };
     },
   );

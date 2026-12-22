@@ -1,4 +1,9 @@
-import type { LottoCollegato, PreparazioneCollegata, Tracciabilita } from '@haccp/shared';
+import type {
+  LottoCollegato,
+  NodoValle,
+  PreparazioneCollegata,
+  Tracciabilita,
+} from '@haccp/shared';
 import { classi, ContenitorePagina, ElencoRighe, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, Navigate } from '@tanstack/react-router';
@@ -6,6 +11,7 @@ import {
   ArrowDownFromLine,
   ArrowUpFromLine,
   CookingPot,
+  Factory,
   FileDown,
   Layers,
   Package,
@@ -22,6 +28,7 @@ import {
   type OrigineTracciabilita,
 } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
+import { queryAlberoTracciabilita, queryCercaLottiTracciabili } from '../../api/richiamo.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
@@ -40,6 +47,7 @@ import {
   type Nodo,
 } from './AlberoTracciabilita.js';
 import { classeVoceCollegata, ContenutoVoce, ModuloRicerca } from './comune-elenco.js';
+import { StatoLotto } from './ReportTracciabilita.js';
 
 const rotta = getRouteApi('/t/$tenantId/tracciabilita');
 const data = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '—');
@@ -52,25 +60,35 @@ const riga = (parti: readonly (string | null | undefined | false)[]) => {
 };
 
 /**
- * Lotti ricevuti e preparazioni trovati, affiancati su desktop. F-286: con una sola voce trovata
- * si apre subito la sua catena.
+ * Lotti ricevuti, preparazioni e (F-405) lotti di produzione trovati, affiancati su desktop.
+ * F-286: con una sola voce trovata si apre subito la sua catena. Un lotto di produzione si apre
+ * nella tracciabilità fino ai clienti, l'unica che ne segue le spedizioni.
  */
 function Risultati({
   tenantId,
   sedeId,
   cercato,
+  vedeRichiami,
 }: {
   tenantId: string;
   sedeId: string;
   cercato: string;
+  vedeRichiami: boolean;
 }) {
   const { t } = useTranslation('lotti');
+  const { t: tRichiamo } = useTranslation('richiamo');
   const lotti = useQuery(queryCercaLotti(tenantId, sedeId, cercato));
   const preparazioni = useQuery(queryCercaPreparazioni(tenantId, sedeId, cercato));
+  const produzione = useQuery({
+    ...queryCercaLottiTracciabili(tenantId, sedeId, cercato),
+    enabled: vedeRichiami,
+  });
   const trovati = lotti.data?.lotti ?? [];
   const trovate = preparazioni.data?.preparazioni ?? [];
-  if (lotti.isPending || preparazioni.isPending) return <AttesaAlbero />;
-  if (lotti.data?.lotti.length === 0 && preparazioni.data?.preparazioni.length === 0)
+  const prodotti = produzione.data?.lottiProduzione ?? [];
+  if (lotti.isPending || preparazioni.isPending || (vedeRichiami && produzione.isPending))
+    return <AttesaAlbero />;
+  if (trovati.length === 0 && trovate.length === 0 && prodotti.length === 0)
     return (
       <ElencoVuoto
         titolo={t('tracciabilita.nessunRisultato')}
@@ -79,7 +97,12 @@ function Risultati({
     );
   const [lotto] = trovati;
   const [preparazione] = trovate;
-  if (lotti.data && preparazioni.data && trovati.length + trovate.length === 1)
+  if (
+    lotti.data &&
+    preparazioni.data &&
+    prodotti.length === 0 &&
+    trovati.length + trovate.length === 1
+  )
     return (
       <Navigate
         to="/t/$tenantId/tracciabilita"
@@ -98,7 +121,7 @@ function Risultati({
       <div
         className={classi(
           'grid gap-4 lg:items-start',
-          trovati.length > 0 && trovate.length > 0 && 'lg:grid-cols-2',
+          [trovati, trovate, prodotti].filter((x) => x.length > 0).length > 1 && 'lg:grid-cols-2',
         )}
       >
         {trovati.length > 0 ? (
@@ -151,6 +174,33 @@ function Risultati({
             </ElencoRighe>
           </SchedaElenco>
         ) : null}
+        {prodotti.length > 0 ? (
+          <SchedaElenco
+            titolo={tRichiamo('lottiProduzione')}
+            Icona={Factory}
+            conteggio={prodotti.length}
+            inAttesa={false}
+          >
+            <ElencoRighe className="divide-primario/10">
+              {prodotti.map((l) => (
+                <li key={l.id}>
+                  <Link
+                    to="/t/$tenantId/tracciabilita/clienti"
+                    params={{ tenantId }}
+                    search={{ cerca: l.codice, produzione: l.id }}
+                    className={classeVoceCollegata}
+                  >
+                    <ContenutoVoce
+                      nome={tRichiamo('voceProduzione', { prodotto: l.prodotto, codice: l.codice })}
+                      dettaglio={t('tracciabilita.produzioneFinoAiClienti')}
+                      stato={<StatoLotto stato={l.stato} />}
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ElencoRighe>
+          </SchedaElenco>
+        ) : null}
       </div>
     </>
   );
@@ -164,11 +214,14 @@ function Risultati({
 function Catena({
   tenantId,
   c,
+  prodotti,
   nomeOrigine,
   vista,
 }: {
   tenantId: string;
   c: Tracciabilita;
+  /** F-405: lotti di produzione che contengono il lotto ricevuto (dall'albero fino ai clienti). */
+  prodotti: readonly NodoValle[];
   nomeOrigine: string;
   vista: VistaAlbero;
 }) {
@@ -209,6 +262,23 @@ function Catena({
       <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} search={{ preparazione: p.id }} />
     ),
   });
+  const nodoProduzione = (l: NodoValle): Nodo => ({
+    chiave: `produzione-${l.id}`,
+    Icona: Factory,
+    colore: 'acciaio',
+    nome: t('tracciabilita.produzione', { prodotto: l.prodotto, codice: l.codice }),
+    dettaglio: riga([
+      t('tracciabilita.parti.prodotto', { data: data(l.prodottoIl) }),
+      t('tracciabilita.livello', { n: l.livello }),
+    ]),
+    collegamento: (
+      <Link
+        to="/t/$tenantId/tracciabilita/clienti"
+        params={{ tenantId }}
+        search={{ cerca: l.codice, produzione: l.id }}
+      />
+    ),
+  });
   return (
     <ColonneAlbero
       vista={vista}
@@ -238,7 +308,10 @@ function Catena({
           titolo={t('tracciabilita.aValleTitolo')}
           descrizione={t('tracciabilita.valleDescrizione')}
           Icona={ArrowDownFromLine}
-          radice={{ ...radice, figli: c.aValle.map(nodoPreparazione) }}
+          radice={{
+            ...radice,
+            figli: [...prodotti.map(nodoProduzione), ...c.aValle.map(nodoPreparazione)],
+          }}
           vuoto={t('tracciabilita.nessunaAValle')}
         />
       }
@@ -267,9 +340,16 @@ function VoceAperta({
   const permessi = contesto.data?.permessi;
   const puoAprireNc = ['scrittura', 'gestione'].includes(permessi?.nc.livello ?? 'nessuno');
   const vedeRichiami = (permessi?.richiami.livello ?? 'nessuno') !== 'nessuno';
+  // F-405 (GASTRO-05): i lotti di produzione e i clienti stanno nell'albero fino ai clienti.
+  const albero = useQuery({
+    ...queryAlberoTracciabilita(tenantId, sedeId, { lottoId: id }),
+    enabled: origine === 'lotti' && vedeRichiami,
+  });
   if (catena.error) return <AvvisoErrore errore={catena.error} />;
-  if (!catena.data) return <AttesaAlbero />;
+  if (!catena.data || (albero.isPending && albero.fetchStatus !== 'idle')) return <AttesaAlbero />;
   const c = catena.data;
+  const prodotti = albero.data?.valle ?? [];
+  const clienti = albero.data?.riepilogo.clienti.length ?? 0;
   const nomeOrigine = c.lotto
     ? t('tracciabilita.lotto', { materia: c.lotto.materia, codice: c.lotto.codice })
     : c.preparazione
@@ -300,7 +380,7 @@ function VoceAperta({
               <Link
                 to="/t/$tenantId/tracciabilita/clienti"
                 params={{ tenantId }}
-                search={{ lotto: c.lotto.id }}
+                search={{ cerca: c.lotto.codice, lotto: c.lotto.id }}
               />
             ),
           },
@@ -380,9 +460,30 @@ function VoceAperta({
             valore: String(c.aValle.length),
             etichetta: t('tracciabilita.numeri.preparazioniValle', { count: c.aValle.length }),
           },
+          ...(albero.data
+            ? [
+                {
+                  id: 'produzione',
+                  valore: String(prodotti.length),
+                  etichetta: t('tracciabilita.numeri.lottiProduzione', { count: prodotti.length }),
+                },
+                {
+                  id: 'clienti',
+                  valore: String(clienti),
+                  etichetta: t('tracciabilita.numeri.clienti', { count: clienti }),
+                },
+              ]
+            : []),
         ]}
       />
-      <Catena tenantId={tenantId} c={c} nomeOrigine={nomeOrigine} vista={vista} />
+      {albero.error ? <AvvisoErrore errore={albero.error} /> : null}
+      <Catena
+        tenantId={tenantId}
+        c={c}
+        prodotti={prodotti}
+        nomeOrigine={nomeOrigine}
+        vista={vista}
+      />
     </>
   );
 }
@@ -399,6 +500,8 @@ export function PaginaTracciabilita() {
   const search = rotta.useSearch();
   const { sede } = useSedeCorrente(tenantId);
   const [vista, setVista] = useState<VistaAlbero>('tutto');
+  const contesto = useQuery(queryContesto(tenantId));
+  const vedeRichiami = (contesto.data?.permessi.richiami.livello ?? 'nessuno') !== 'nessuno';
   const origine: [OrigineTracciabilita, string] | null = search.lotto
     ? ['lotti', search.lotto]
     : search.preparazione
@@ -432,8 +535,15 @@ export function PaginaTracciabilita() {
               id={origine[1]}
               vista={vista}
             />
+          ) : search.cerca && !contesto.data ? (
+            <AttesaAlbero />
           ) : search.cerca ? (
-            <Risultati tenantId={tenantId} sedeId={sede.id} cercato={search.cerca} />
+            <Risultati
+              tenantId={tenantId}
+              sedeId={sede.id}
+              cercato={search.cerca}
+              vedeRichiami={vedeRichiami}
+            />
           ) : (
             <ElencoVuoto
               illustrazione={<IllustrazioneEtichetta className="w-20 shrink-0 md:w-24" />}
