@@ -4,6 +4,7 @@ import {
   IndicatoreStato,
   IntestazionePagina,
   Scheda,
+  Segmenti,
   Selezione,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ import {
   type Colonna,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { contiene } from '../lotti/ricerca.js';
+import { ScadenziarioClienti } from './ScadenziarioClienti.js';
 import {
   CHIAVI_ORDINE,
   direzioneIniziale,
@@ -119,6 +121,7 @@ export function PaginaClienti() {
   const navigate = useNavigate();
   const clienti = useQuery(queryClienti);
   const [q, setQ] = useState('');
+  const [vista, setVista] = useState<'riepilogo' | 'scadenziario'>('riepilogo');
   const [soloProblemi, setSoloProblemi] = useState(false);
   const [ordine, setOrdine] = useState<Ordine>({ chiave: 'problemi', direzione: 'desc' });
   const tutti = clienti.data?.clienti;
@@ -155,164 +158,182 @@ export function PaginaClienti() {
   return (
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina titolo={t('titolo', { count: tutti?.length ?? 0 })} />
-      <BarraStrumenti
-        ricerca={{
-          etichetta: t('cerca'),
-          valore: q,
-          onCambia: setQ,
-        }}
-        filtri={
-          <>
-            <FiltroBarra etichetta={t('ordinaPer')}>
-              <Selezione
-                className="md:w-56"
-                value={ordine.chiave}
-                onChange={(e) => {
-                  const chiave = CHIAVI_ORDINE.find((k) => k === e.target.value) ?? 'problemi';
-                  setOrdine({ chiave, direzione: direzioneIniziale(chiave) });
-                }}
-              >
-                {CHIAVI_ORDINE.map((k) => (
-                  <option key={k} value={k}>
-                    {t(`ordine.${k}`)}
-                  </option>
-                ))}
-              </Selezione>
-            </FiltroBarra>
-            <FiltroCasella
-              etichetta={t('soloProblemi')}
-              attivo={soloProblemi}
-              onCambia={setSoloProblemi}
-            />
-          </>
-        }
-        filtriAttivi={soloProblemi ? 1 : 0}
-        onTogliFiltri={() => {
-          setSoloProblemi(false);
-        }}
-      />
-      {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}
-      {clienti.isPending ? <AttesaElenco /> : null}
-      {tutti?.length === 0 ? (
-        <Scheda>
-          <p className="text-neutro-600">{t('nessuno')}</p>
-        </Scheda>
+      {tutti && tutti.length > 0 ? (
+        <Segmenti
+          etichetta={t('viste.etichetta')}
+          opzioni={(['riepilogo', 'scadenziario'] as const).map((v) => ({
+            valore: v,
+            etichetta: t(`viste.${v}`),
+          }))}
+          valore={vista}
+          onCambia={setVista}
+          className="w-full md:w-80"
+        />
       ) : null}
-      {tutti && tutti.length > 0 && elenco.length === 0 ? (
-        soloProblemi && q === '' ? (
-          <ElencoVuoto titolo={t('nessunProblema')} testo={t('togliFiltro')} />
-        ) : (
-          <ElencoVuoto titolo={t('nessunRisultato')} testo={t('cambiaRicerca')} />
-        )
-      ) : null}
-      {elenco.length > 0 ? (
-        <TabellaElenco
-          etichetta={t('elenco')}
-          voci={elenco}
-          chiave={(c) => c.tenantId}
-          colonne={[
-            ordinabile('azienda', {
-              id: 'azienda',
-              titolo: t('colonne.azienda'),
-              cella: (c) => (
+      {vista === 'scadenziario' && tutti && tutti.length > 0 ? (
+        <ScadenziarioClienti clienti={tutti} />
+      ) : (
+        <>
+          <BarraStrumenti
+            ricerca={{
+              etichetta: t('cerca'),
+              valore: q,
+              onCambia: setQ,
+            }}
+            filtri={
+              <>
+                <FiltroBarra etichetta={t('ordinaPer')}>
+                  <Selezione
+                    className="md:w-56"
+                    value={ordine.chiave}
+                    onChange={(e) => {
+                      const chiave = CHIAVI_ORDINE.find((k) => k === e.target.value) ?? 'problemi';
+                      setOrdine({ chiave, direzione: direzioneIniziale(chiave) });
+                    }}
+                  >
+                    {CHIAVI_ORDINE.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`ordine.${k}`)}
+                      </option>
+                    ))}
+                  </Selezione>
+                </FiltroBarra>
+                <FiltroCasella
+                  etichetta={t('soloProblemi')}
+                  attivo={soloProblemi}
+                  onCambia={setSoloProblemi}
+                />
+              </>
+            }
+            filtriAttivi={soloProblemi ? 1 : 0}
+            onTogliFiltri={() => {
+              setSoloProblemi(false);
+            }}
+          />
+          {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}
+          {clienti.isPending ? <AttesaElenco /> : null}
+          {tutti?.length === 0 ? (
+            <Scheda>
+              <p className="text-neutro-600">{t('nessuno')}</p>
+            </Scheda>
+          ) : null}
+          {tutti && tutti.length > 0 && elenco.length === 0 ? (
+            soloProblemi && q === '' ? (
+              <ElencoVuoto titolo={t('nessunProblema')} testo={t('togliFiltro')} />
+            ) : (
+              <ElencoVuoto titolo={t('nessunRisultato')} testo={t('cambiaRicerca')} />
+            )
+          ) : null}
+          {elenco.length > 0 ? (
+            <TabellaElenco
+              etichetta={t('elenco')}
+              voci={elenco}
+              chiave={(c) => c.tenantId}
+              colonne={[
+                ordinabile('azienda', {
+                  id: 'azienda',
+                  titolo: t('colonne.azienda'),
+                  cella: (c) => (
+                    <Link
+                      {...azienda(c)}
+                      aria-label={t('apri', { nome: c.ragioneSociale })}
+                      className={classeApriInTabella}
+                    >
+                      {c.ragioneSociale}
+                    </Link>
+                  ),
+                }),
+                {
+                  id: 'sedi',
+                  titolo: t('colonne.sedi'),
+                  className: 'w-24',
+                  cella: (c) => t('sedi', { count: c.sedi }),
+                },
+                ordinabile('nc', {
+                  id: 'nc',
+                  titolo: t('colonne.nc'),
+                  className: 'w-36',
+                  cella: (c) => (
+                    <Conteggio
+                      n={c.ncAperte}
+                      stato="critico"
+                      dettaglio={c.ncGravi > 0 ? t('ncGravi', { count: c.ncGravi }) : undefined}
+                    />
+                  ),
+                }),
+                ordinabile('mancati', {
+                  id: 'mancati',
+                  titolo: t('colonne.mancati'),
+                  className: 'w-32',
+                  cella: (c) => <Conteggio n={c.mancati} />,
+                }),
+                ordinabile('scadute', {
+                  id: 'scadute',
+                  titolo: t('colonne.scadute'),
+                  className: 'w-40',
+                  cella: (c) => (
+                    <Conteggio
+                      n={c.scadute}
+                      stato="critico"
+                      dettaglio={
+                        c.scadenze > c.scadute
+                          ? t('inPreavviso', { count: c.scadenze - c.scadute })
+                          : undefined
+                      }
+                    />
+                  ),
+                }),
+                ordinabile('esempio', {
+                  id: 'esempio',
+                  titolo: t('colonne.esempio'),
+                  className: 'w-28',
+                  cella: (c) => <Conteggio n={c.valoriEsempio} />,
+                }),
+                ordinabile('riesami', {
+                  id: 'riesami',
+                  titolo: t('colonne.riesami'),
+                  className: 'w-28',
+                  cella: (c) => <Conteggio n={c.riesami} />,
+                }),
+                ordinabile('approvazioni', {
+                  id: 'approvazioni',
+                  titolo: t('colonne.approvazioni'),
+                  className: 'w-32',
+                  cella: (c) => <Conteggio n={c.daApprovare} />,
+                }),
+                {
+                  id: 'configurazione',
+                  titolo: t('colonne.configurazione'),
+                  className: 'w-52',
+                  cella: (c) =>
+                    daConfigurare(c) ?? (c.punti === 0 ? t('daConfigurare') : <CellaVuota />),
+                },
+              ]}
+              riga={(c) => (
+                <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
+                  <ContenutoRiga
+                    nome={c.ragioneSociale}
+                    stato={<Semaforo c={c} />}
+                    dati={[t('sedi', { count: c.sedi }), daConfigurare(c)]}
+                  />
+                </span>
+              )}
+              apri={(c, proprieta) => (
                 <Link
                   {...azienda(c)}
                   aria-label={t('apri', { nome: c.ragioneSociale })}
-                  className={classeApriInTabella}
-                >
-                  {c.ragioneSociale}
-                </Link>
-              ),
-            }),
-            {
-              id: 'sedi',
-              titolo: t('colonne.sedi'),
-              className: 'w-24',
-              cella: (c) => t('sedi', { count: c.sedi }),
-            },
-            ordinabile('nc', {
-              id: 'nc',
-              titolo: t('colonne.nc'),
-              className: 'w-36',
-              cella: (c) => (
-                <Conteggio
-                  n={c.ncAperte}
-                  stato="critico"
-                  dettaglio={c.ncGravi > 0 ? t('ncGravi', { count: c.ncGravi }) : undefined}
+                  aria-describedby={`sintesi-${c.tenantId}`}
+                  {...proprieta}
                 />
-              ),
-            }),
-            ordinabile('mancati', {
-              id: 'mancati',
-              titolo: t('colonne.mancati'),
-              className: 'w-32',
-              cella: (c) => <Conteggio n={c.mancati} />,
-            }),
-            ordinabile('scadute', {
-              id: 'scadute',
-              titolo: t('colonne.scadute'),
-              className: 'w-40',
-              cella: (c) => (
-                <Conteggio
-                  n={c.scadute}
-                  stato="critico"
-                  dettaglio={
-                    c.scadenze > c.scadute
-                      ? t('inPreavviso', { count: c.scadenze - c.scadute })
-                      : undefined
-                  }
-                />
-              ),
-            }),
-            ordinabile('esempio', {
-              id: 'esempio',
-              titolo: t('colonne.esempio'),
-              className: 'w-28',
-              cella: (c) => <Conteggio n={c.valoriEsempio} />,
-            }),
-            ordinabile('riesami', {
-              id: 'riesami',
-              titolo: t('colonne.riesami'),
-              className: 'w-28',
-              cella: (c) => <Conteggio n={c.riesami} />,
-            }),
-            ordinabile('approvazioni', {
-              id: 'approvazioni',
-              titolo: t('colonne.approvazioni'),
-              className: 'w-32',
-              cella: (c) => <Conteggio n={c.daApprovare} />,
-            }),
-            {
-              id: 'configurazione',
-              titolo: t('colonne.configurazione'),
-              className: 'w-52',
-              cella: (c) =>
-                daConfigurare(c) ?? (c.punti === 0 ? t('daConfigurare') : <CellaVuota />),
-            },
-          ]}
-          riga={(c) => (
-            <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
-              <ContenutoRiga
-                nome={c.ragioneSociale}
-                stato={<Semaforo c={c} />}
-                dati={[t('sedi', { count: c.sedi }), daConfigurare(c)]}
-              />
-            </span>
-          )}
-          apri={(c, proprieta) => (
-            <Link
-              {...azienda(c)}
-              aria-label={t('apri', { nome: c.ragioneSociale })}
-              aria-describedby={`sintesi-${c.tenantId}`}
-              {...proprieta}
+              )}
+              onApri={(c) => {
+                void navigate(azienda(c));
+              }}
             />
-          )}
-          onApri={(c) => {
-            void navigate(azienda(c));
-          }}
-        />
-      ) : null}
-      <p className="text-sm text-neutro-600">{t('nota')}</p>
+          ) : null}
+          <p className="text-sm text-neutro-600">{t('nota')}</p>
+        </>
+      )}
     </ContenitorePagina>
   );
 }
