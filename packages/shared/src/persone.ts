@@ -135,8 +135,16 @@ export function statoCliente(s: {
   ncAperte: number;
   mancati?: number;
   scadenze?: number;
+  /** F-433: nessuna registrazione da troppi giorni, con controlli attesi. */
+  registrazioniFerme?: boolean;
 }): StatoCliente {
-  if (s.ncAperte > 0 || (s.mancati ?? 0) > 0 || (s.scadenze ?? 0) > 0) return 'attenzione';
+  if (
+    s.ncAperte > 0 ||
+    (s.mancati ?? 0) > 0 ||
+    (s.scadenze ?? 0) > 0 ||
+    s.registrazioniFerme === true
+  )
+    return 'attenzione';
   return s.punti === 0 || s.puntiDaConfigurare > 0 ? 'da_configurare' : 'in_ordine';
 }
 
@@ -155,10 +163,38 @@ export const schemaCliente = z.object({
   valoriEsempio: z.number().int(),
   riesami: z.number().int(),
   daApprovare: z.number().int(),
+  /** F-433: controlli attesi finiti negli ultimi 7 giorni (il totale dei «mancati»). */
+  attesi: z.number().int(),
+  /** F-433: ultima registrazione nelle sedi consentite (eseguita, non futura). */
+  ultimaRegistrazione: z.iso.datetime().nullable(),
+  /** F-433: nessuna registrazione da almeno `giorniFermo` giorni, con controlli attesi. */
+  registrazioniFerme: z.boolean(),
   stato: z.enum(STATI_CLIENTE),
 });
 export type Cliente = z.infer<typeof schemaCliente>;
 export const schemaClienti = z.object({ clienti: z.array(schemaCliente) });
+
+/**
+ * F-433: dopo quanti giorni senza registrazioni (con controlli attesi) un cliente risulta
+ * «fermo». Nessuna fonte fissa un valore (docs/ricerche/F-433-vista-consulente.md): lo sceglie il
+ * consulente.
+ */
+export const GIORNI_REGISTRAZIONI_FERME = 3; // ESEMPIO – valore dimostrativo
+export const GIORNI_REGISTRAZIONI_FERME_MAX = 60;
+export const schemaFiltroClienti = z.object({
+  giorniFermo: z.coerce.number().int().min(1).max(GIORNI_REGISTRAZIONI_FERME_MAX).optional(),
+});
+
+/** F-433: il cliente è fermo se aveva controlli attesi ma nessuna registrazione da `giorni`. */
+export function registrazioniFerme(
+  s: { ultimaRegistrazione: string | null; attesiNelPeriodo: number },
+  giorni: number,
+  adesso: number,
+): boolean {
+  if (s.attesiNelPeriodo === 0) return false;
+  if (!s.ultimaRegistrazione) return true;
+  return Date.parse(s.ultimaRegistrazione) <= adesso - giorni * 86_400_000;
+}
 
 /**
  * F-431: scadenziario unico del consulente: le scadenze di tutte le aziende in cui è Consulente,

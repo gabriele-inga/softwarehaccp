@@ -29,20 +29,40 @@ import {
 } from '../../componenti/elenco/TabellaElenco.js';
 import { contiene } from '../lotti/ricerca.js';
 import { ScadenziarioClienti } from './ScadenziarioClienti.js';
+import { SCELTE_GIORNI_FERME, useGiorniFerme } from './soglia-ferme.js';
 import {
   CHIAVI_ORDINE,
   direzioneIniziale,
+  giorniDallUltima,
   haProblemi,
   ordinaClienti,
   type ChiaveOrdine,
   type Ordine,
 } from './ordina.js';
 
-const queryClienti = {
-  queryKey: ['consulente', 'clienti'] as const,
+/** F-433: la soglia delle registrazioni ferme scelta dal consulente va al server. */
+const queryClienti = (giorniFermo: number) => ({
+  queryKey: ['consulente', 'clienti', giorniFermo] as const,
   queryFn: ({ signal }: { signal: AbortSignal }) =>
-    api.get('/consulente/clienti', schemaClienti, signal),
-};
+    api.get(`/consulente/clienti?giorniFermo=${String(giorniFermo)}`, schemaClienti, signal),
+});
+
+/**
+ * F-433: quando è stata fatta l'ultima registrazione, in parole («oggi», «6 giorni fa»); se il
+ * cliente è fermo lo dice in rosso. Mai chi l'ha fatta (nessun nome di dipendente).
+ */
+function UltimaRegistrazione({ c }: { c: Cliente }) {
+  const { t } = useTranslation('clienti');
+  const giorni = giorniDallUltima(c);
+  if (c.registrazioniFerme)
+    return (
+      <IndicatoreStato stato="critico">
+        {giorni === null ? t('ferme.mai') : t('ferme.da', { count: giorni })}
+      </IndicatoreStato>
+    );
+  if (giorni === null) return <CellaVuota />;
+  return <span>{t('ultima.giorni', { count: giorni })}</span>;
+}
 
 /**
  * F-403 (B-08): tutti i problemi con i conteggi, dal più grave (NC aperte) al meno grave; «da
@@ -54,6 +74,7 @@ function Semaforo({ c }: { c: Cliente }) {
   if (!haProblemi(c)) return <IndicatoreStato stato="ok">{t('inOrdine')}</IndicatoreStato>;
   return (
     <span className="flex flex-wrap gap-2">
+      {c.registrazioniFerme ? <UltimaRegistrazione c={c} /> : null}
       {c.ncAperte > 0 ? (
         <IndicatoreStato stato="critico">
           {t('ncAperte', { count: c.ncAperte })}
@@ -119,7 +140,8 @@ function Conteggio({
 export function PaginaClienti() {
   const { t } = useTranslation('clienti');
   const navigate = useNavigate();
-  const clienti = useQuery(queryClienti);
+  const [giorniFermo, setGiorniFermo] = useGiorniFerme();
+  const clienti = useQuery(queryClienti(giorniFermo));
   const [q, setQ] = useState('');
   const [vista, setVista] = useState<'riepilogo' | 'scadenziario'>('riepilogo');
   const [soloProblemi, setSoloProblemi] = useState(false);
@@ -153,6 +175,13 @@ export function PaginaClienti() {
     to: '/t/$tenantId' as const,
     params: { tenantId: c.tenantId },
   });
+  /** F-433: nella riga del telefono l'ultima registrazione, se il cliente non è già «fermo». */
+  const ultimaInParole = (c: Cliente) => {
+    const giorni = giorniDallUltima(c);
+    return giorni === null || c.registrazioniFerme
+      ? undefined
+      : t('ultima.riga', { quando: t('ultima.giorni', { count: giorni }) });
+  };
   const daConfigurare = (c: Cliente) =>
     c.puntiDaConfigurare > 0 ? t('puntiDaConfigurare', { count: c.puntiDaConfigurare }) : undefined;
   return (
@@ -194,6 +223,22 @@ export function PaginaClienti() {
                     {CHIAVI_ORDINE.map((k) => (
                       <option key={k} value={k}>
                         {t(`ordine.${k}`)}
+                      </option>
+                    ))}
+                  </Selezione>
+                </FiltroBarra>
+                <FiltroBarra etichetta={t('ferme.soglia')}>
+                  <Selezione
+                    className="md:w-44"
+                    value={giorniFermo}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      setGiorniFermo(SCELTE_GIORNI_FERME.find((s) => s === n) ?? giorniFermo);
+                    }}
+                  >
+                    {SCELTE_GIORNI_FERME.map((n) => (
+                      <option key={n} value={n}>
+                        {t('ferme.giorni', { count: n })}
                       </option>
                     ))}
                   </Selezione>
@@ -261,11 +306,22 @@ export function PaginaClienti() {
                     />
                   ),
                 }),
+                ordinabile('ultima', {
+                  id: 'ultima',
+                  titolo: t('colonne.ultima'),
+                  className: 'w-44',
+                  cella: (c) => <UltimaRegistrazione c={c} />,
+                }),
                 ordinabile('mancati', {
                   id: 'mancati',
                   titolo: t('colonne.mancati'),
                   className: 'w-32',
-                  cella: (c) => <Conteggio n={c.mancati} />,
+                  cella: (c) => (
+                    <Conteggio
+                      n={c.mancati}
+                      dettaglio={c.attesi > 0 ? t('suAttesi', { count: c.attesi }) : undefined}
+                    />
+                  ),
                 }),
                 ordinabile('scadute', {
                   id: 'scadute',
@@ -314,7 +370,7 @@ export function PaginaClienti() {
                   <ContenutoRiga
                     nome={c.ragioneSociale}
                     stato={<Semaforo c={c} />}
-                    dati={[t('sedi', { count: c.sedi }), daConfigurare(c)]}
+                    dati={[t('sedi', { count: c.sedi }), ultimaInParole(c), daConfigurare(c)]}
                   />
                 </span>
               )}

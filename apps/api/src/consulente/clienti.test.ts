@@ -22,6 +22,9 @@ interface Cliente {
   valoriEsempio: number;
   riesami: number;
   daApprovare: number;
+  attesi: number;
+  ultimaRegistrazione: string | null;
+  registrazioniFerme: boolean;
   stato: string;
 }
 
@@ -200,6 +203,86 @@ describe('i miei clienti', () => {
       daApprovare: 1,
       stato: 'attenzione',
     });
+  });
+
+  it('F-433: ultima registrazione nelle sedi consentite e registrazioni ferme', async () => {
+    const consulente = await utente('Carla');
+    const f = await azienda();
+    const g = await azienda();
+    const membro = async (x: typeof f, sedi: string[] | '*') => {
+      const id = randomUUID();
+      await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+        values (${id}, ${consulente.id}, ${x.tenantId}, 'consulente', 'attivo', ${sedi === '*'})`;
+      if (sedi !== '*')
+        for (const s of sedi)
+          await admin`insert into membership_sede (tenant_id, membership_id, sede_id) values (${x.tenantId}, ${id}, ${s})`;
+    };
+    await membro(f, [f.s1]);
+    await membro(g, '*');
+    const punto = async (x: typeof f, sedeId: string) => {
+      const modelloId = (
+        await chiama('POST', `${x.t}/modelli-registro/da-template`, x.amministratore, {
+          codice: 'temperatura',
+        })
+      ).json<{ id: string }>().id;
+      // ESEMPIO – da definire dal consulente HACCP: limite usato solo per la prova.
+      return (
+        await chiama('POST', `${x.t}/sedi/${sedeId}/punti-controllo`, x.amministratore, {
+          nome: 'Frigo',
+          modelloId,
+          limiti: { temperatura: { max: 4 } },
+          frequenza: { tipo: 'a_evento' },
+        })
+      ).json<{ id: string }>().id;
+    };
+    const registra = async (x: typeof f, sedeId: string, puntoId: string, quando: string) => {
+      const [p] = await admin<{ modello_id: string; versione: number }[]>`
+        select p.modello_id, m.versione_corrente as versione from punto_controllo p
+          join modello_registro m on m.id = p.modello_id where p.id = ${puntoId}`;
+      await admin`insert into registrazione (id, tenant_id, sede_id, punto_controllo_id, modello_id, modello_versione, eseguita_il, eseguita_da, valori, esito)
+        values (${randomUUID()}, ${x.tenantId}, ${sedeId}, ${puntoId}, ${p?.modello_id ?? ''}, ${p?.versione ?? 1},
+          now() - ${quando}::interval, ${x.amministratore.id}, '{}', 'conforme')`;
+    };
+    const p1 = await punto(f, f.s1);
+    const p2 = await punto(f, f.s2);
+    // F: un controllo atteso finito ieri nella sede 1; ultima registrazione della sede 1 cinque
+    // giorni fa; quella di un'ora fa è nella sede 2, fuori ambito.
+    await admin`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
+      values (${f.tenantId}, ${f.s1}, ${p1}, now() - interval '26 hours', now() - interval '25 hours', 'mancato')`;
+    await registra(f, f.s1, p1, '5 days');
+    await registra(f, f.s2, p2, '1 hour');
+    await punto(g, g.s1);
+
+    const leggi = async (query = '') => {
+      const res = await chiama('GET', `/consulente/clienti${query}`, consulente);
+      expect(res.statusCode).toBe(200);
+      return res.json<{ clienti: Cliente[] }>().clienti;
+    };
+    const conSoglia3 = await leggi();
+    const cf = conSoglia3.find((x) => x.tenantId === f.tenantId);
+    expect(cf).toMatchObject({
+      attesi: 1,
+      mancati: 1,
+      registrazioniFerme: true,
+      stato: 'attenzione',
+    });
+    const giorni = (Date.now() - Date.parse(cf?.ultimaRegistrazione ?? '')) / 86_400_000;
+    expect(giorni).toBeGreaterThan(4.9);
+    expect(giorni).toBeLessThan(5.1);
+    // G: nessun controllo atteso ⇒ mai «ferma», anche senza registrazioni.
+    expect(conSoglia3.find((x) => x.tenantId === g.tenantId)).toMatchObject({
+      attesi: 0,
+      ultimaRegistrazione: null,
+      registrazioniFerme: false,
+      stato: 'in_ordine',
+    });
+    // Con una soglia di 7 giorni la registrazione di 5 giorni fa basta.
+    expect((await leggi('?giorniFermo=7')).find((x) => x.tenantId === f.tenantId)).toMatchObject({
+      registrazioniFerme: false,
+    });
+    expect((await chiama('GET', '/consulente/clienti?giorniFermo=0', consulente)).statusCode).toBe(
+      400,
+    );
   });
 
   it('F-430: la sintesi di 30 aziende resta veloce', async () => {

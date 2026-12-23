@@ -21,11 +21,17 @@ export interface SintesiCliente {
   riesami: number;
   /** F-430: versioni del piano inviate in approvazione e documenti in bozza da approvare. */
   daApprovare: number;
+  /** F-433: controlli attesi finiti negli ultimi 7 giorni, non annullati (totale dei mancati). */
+  attesi: number;
+  /** F-433: ultima registrazione eseguita (ISO), nelle sedi consentite; nulla se nessuna. */
+  ultimaRegistrazione: string | null;
+  /** F-433: controlli attesi finiti negli ultimi `giorniFermo` giorni, non annullati. */
+  attesiNelPeriodo: number;
 }
 
 const OGGI = sql`(now() at time zone 'Europe/Rome')::date`;
 
-export async function sintesiCliente(tx: Tx): Promise<SintesiCliente> {
+export async function sintesiCliente(tx: Tx, giorniFermo = 7): Promise<SintesiCliente> {
   const [r] = await tx.execute<{
     sedi: number;
     punti: number;
@@ -38,6 +44,9 @@ export async function sintesiCliente(tx: Tx): Promise<SintesiCliente> {
     esempio: number;
     riesami: number;
     da_approvare: number;
+    attesi: number;
+    ultima: number | null;
+    attesi_periodo: number;
   }>(sql`
     with
       nc as (select n.gravita_id from non_conformita n where n.stato not in ('chiusa', 'annullata')),
@@ -77,7 +86,15 @@ export async function sintesiCliente(tx: Tx): Promise<SintesiCliente> {
       + (select count(*)::int from documento_versione v
           join documento d on d.id = v.documento_id
           join categoria_documento c on c.id = d.categoria_id
-        where v.stato = 'bozza' and c.richiede_approvazione) as da_approvare`);
+        where v.stato = 'bozza' and c.richiede_approvazione) as da_approvare,
+      (select count(*)::int from controllo_atteso
+        where finestra_inizio >= now() - interval '7 days' and finestra_fine <= now()
+          and stato <> 'annullato') as attesi,
+      (select extract(epoch from max(eseguita_il))::float8 from registrazione
+        where eseguita_il <= now()) as ultima,
+      (select count(*)::int from controllo_atteso
+        where finestra_fine > now() - make_interval(days => ${giorniFermo})
+          and finestra_fine <= now() and stato <> 'annullato') as attesi_periodo`);
   return {
     sedi: r?.sedi ?? 0,
     punti: r?.punti ?? 0,
@@ -90,5 +107,8 @@ export async function sintesiCliente(tx: Tx): Promise<SintesiCliente> {
     valoriEsempio: r?.esempio ?? 0,
     riesami: r?.riesami ?? 0,
     daApprovare: r?.da_approvare ?? 0,
+    attesi: r?.attesi ?? 0,
+    ultimaRegistrazione: r?.ultima == null ? null : new Date(r.ultima * 1000).toISOString(),
+    attesiNelPeriodo: r?.attesi_periodo ?? 0,
   };
 }
