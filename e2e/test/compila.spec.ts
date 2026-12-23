@@ -22,15 +22,15 @@ test('Compilazione rapida: temperatura nei limiti in due tocchi', async ({ page,
     .first()
     .click();
   await expect(page.getByRole('heading', { level: 1, name: punto })).toBeVisible();
-  await expect(
-    page.getByText('Valori di ESEMPIO – da definire dal consulente HACCP'),
-  ).toBeVisible();
+  // F-409: chi registra vede i limiti, non l'avviso sui valori di esempio.
+  await expect(page.getByText('Limiti impostati:')).toBeVisible();
+  await expect(page.getByText(/Limiti di ESEMPIO/)).toHaveCount(0);
 
   // 1) tasto "3"  2) Conferma
   await page.getByRole('button', { name: '3', exact: true }).click();
   await expect(page.getByText('Nei limiti', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+  await expect(page.getByText('Fatto! Valori nei limiti.')).toBeVisible();
 
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,

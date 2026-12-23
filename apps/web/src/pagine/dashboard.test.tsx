@@ -376,15 +376,15 @@ describe('cruscotto', () => {
     await apriPagina(`/t/${T}`);
     const azioni = within(await screen.findByRole('region', { name: 'Azioni rapide' }));
     expect(nomi(azioni.getAllByRole('link'))).toEqual([
-      'Scansiona QR',
+      'Leggi QR',
       'Controlli di oggi',
-      'Nuova NC',
+      'Segnala problema',
       'Ricevi merce',
       'Pulizie',
       'Etichette',
       'Carica documento',
     ]);
-    expect(azioni.getByRole('link', { name: 'Nuova NC' }).getAttribute('href')).toBe(
+    expect(azioni.getByRole('link', { name: 'Segnala problema' }).getAttribute('href')).toBe(
       `/t/${T}/nc/nuova`,
     );
     // I riquadri sono bersagli alti più di 48 px.
@@ -417,7 +417,7 @@ describe('cruscotto', () => {
     await waitFor(() => {
       expect(nomi(banner.getAllByRole('link'))).toEqual([
         'Registra un controllo',
-        'Nuova non conformità',
+        'Segnala un problema',
         'Ricevi merce',
         'Stampa etichette',
         'Carica un documento',
@@ -465,7 +465,7 @@ describe('cruscotto', () => {
       'Frigo carni',
     ]);
     expect(within(controlli[0] as HTMLElement).getByText('da fare ora')).toBeDefined();
-    expect(within(controlli[1] as HTMLElement).getByText('più tardi')).toBeDefined();
+    expect(within(controlli[1] as HTMLElement).getByText('da fare più tardi')).toBeDefined();
     expect(
       within(controlli[0] as HTMLElement)
         .getByRole('link')
@@ -710,8 +710,8 @@ describe('cruscotto', () => {
       metriche.getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
     ).toEqual([
       ['Indice di completamento75 %', 'true'],
-      ['NC aperte3', 'false'],
-      ['NC chiuse0', 'false'],
+      ['Non conformità aperte3', 'false'],
+      ['Non conformità chiuse0', 'false'],
       ['Valori fuori limite6', 'false'],
     ]);
     // I mini-andamenti sono decorativi: il valore è scritto accanto.

@@ -1,7 +1,7 @@
 // Testi UI in italiano: food cost dei prodotti (F-207). Ricomposti in ../it.ts.
 export const testiFoodCost = {
   foodCost: {
-    titolo: 'Food cost',
+    titolo: 'Costo delle ricette',
     spiegazione:
       'Costo delle materie prime dalla ricetta (ultimo prezzo d’acquisto dei lotti, oppure il costo della scheda della materia prima), più manodopera, energia, spese generali, imballo ed etichetta. Tutti i valori li inserisci tu: quelli vuoti valgono zero.',
     filtro: 'Mostra',
@@ -22,6 +22,8 @@ export const testiFoodCost = {
     sottoObiettivo: 'Sotto obiettivo',
     incompleto: 'Dati incompleti',
     mancano: 'Mancano costo o peso di: {{nomi}}',
+    // F-409 (collaudo): ricetta senza ingredienti, al posto di «Mancano … di: <ricetta>».
+    ricettaVuota: 'La ricetta non ha ingredienti',
     modifica: 'Parametri',
     // F-270: elenco con barra strumenti e parametri nel pannello.
     modificaDi: 'Parametri di {{nome}}',

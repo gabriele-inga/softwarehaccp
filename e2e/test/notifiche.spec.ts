@@ -29,7 +29,7 @@ test('Notifiche: fuori limite ⇒ campanella della Responsabile e link alla regi
       .click();
   }
   await page
-    .getByRole('group', { name: 'Azione correttiva (obbligatoria)' })
+    .getByRole('group', { name: 'Che cosa hai fatto per sistemare? (obbligatorio)' })
     .getByLabel('Merce respinta')
     .check();
   await page.getByRole('button', { name: 'Conferma' }).click();

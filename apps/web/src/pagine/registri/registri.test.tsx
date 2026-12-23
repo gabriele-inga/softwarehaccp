@@ -297,7 +297,7 @@ describe('storico dei registri', () => {
     await apriPagina(`/t/${T}/registri?esito=senza_limite`);
     const tabella = await screen.findByRole('table');
     expect(richieste).toContain(`GET /sedi/${S}/registrazioni?esito=senza_limite`);
-    expect(within(tabella).getByText('senza limite')).toBeDefined();
+    expect(within(tabella).getByText('nessun limite impostato')).toBeDefined();
     expect(within(tabella).queryByText('nei limiti')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Filtri/ }));
     expect(screen.getByRole('option', { name: 'Senza limite' })).toBeDefined();

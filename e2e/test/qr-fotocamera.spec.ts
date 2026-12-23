@@ -60,7 +60,7 @@ test('QR dalla fotocamera: accesso, controllo mancato e inserimento tardivo', as
   await page.getByRole('button', { name: 'Cambia segno' }).click();
   await page.getByLabel('Motivo del ritardo (obbligatorio)').fill('Etichetta letta a fine turno');
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+  await expect(page.getByText('Fatto! Valori nei limiti.')).toBeVisible();
 
   const r = await dati.riga<{ tardiva: boolean; eseguita: string; stato: string }>(
     `select r.tardiva, r.eseguita_il::text as eseguita, c.stato

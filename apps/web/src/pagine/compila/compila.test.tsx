@@ -246,14 +246,15 @@ describe('compilazione rapida', () => {
     await apriPagina(`/t/${T}/compila/${P1}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Frigo carni' })).toBeDefined();
     expect(screen.getByText(/min 0 °C · max 4 °C/)).toBeDefined();
-    expect(screen.getByText('Valori di ESEMPIO – da definire dal consulente HACCP')).toBeDefined();
+    // F-409: chi non può cambiare i limiti non vede l'avviso sui valori di esempio.
+    expect(screen.queryByText(/Limiti di ESEMPIO/)).toBeNull();
     tasto('3');
     tasto('Virgola');
     tasto('5');
     expect((screen.getByLabelText('Temperatura') as HTMLInputElement).value).toBe('3,5');
     expect(screen.getByText('Nei limiti')).toBeDefined();
     tasto('Conferma');
-    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(await screen.findByText('Fatto! Valori nei limiti.')).toBeDefined();
     expect(inviate).toEqual([
       expect.objectContaining({
         puntoId: P1,
@@ -262,6 +263,22 @@ describe('compilazione rapida', () => {
       }),
     ]);
     expect(screen.getAllByRole('link', { name: 'Torna ai controlli di oggi' })).toHaveLength(2);
+  });
+
+  it('F-409: l’avviso sui valori di esempio lo vede solo chi può cambiare i limiti', async () => {
+    const prima = contesto.permessi.config_registri;
+    contesto.permessi.config_registri = { livello: 'gestione', approvazione: false };
+    try {
+      rispondi();
+      await apriPagina(`/t/${T}/compila/${P1}`);
+      expect(
+        await screen.findByText(
+          'Limiti di ESEMPIO: controllali e confermali in Punti di controllo.',
+        ),
+      ).toBeDefined();
+    } finally {
+      if (prima) contesto.permessi.config_registri = prima;
+    }
   });
 
   it('strumento di misura (F-221): obbligatorio se richiesto, avviso se scaduto', async () => {
@@ -286,7 +303,7 @@ describe('compilazione rapida', () => {
     expect(screen.getByText(/Lo strumento scelto risulta “Verifica scaduta”/)).toBeDefined();
     fireEvent.change(scelta, { target: { value: ST1 } });
     tasto('Conferma');
-    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(await screen.findByText('Fatto! Valori nei limiti.')).toBeDefined();
     expect(inviate).toEqual([
       expect.objectContaining({ valori: { temperatura: 3 }, strumentoId: ST1 }),
     ]);
@@ -325,7 +342,7 @@ describe('compilazione rapida', () => {
       },
     });
     tasto('Conferma');
-    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(await screen.findByText('Fatto! Valori nei limiti.')).toBeDefined();
     expect(inviate).toEqual([
       expect.objectContaining({
         eseguitaIl: dieciMinutiDopo.toISOString(),
@@ -352,13 +369,15 @@ describe('compilazione rapida', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
-    const azione = screen.getByRole('group', { name: 'Azione correttiva (obbligatoria)' });
+    const azione = screen.getByRole('group', {
+      name: 'Che cosa hai fatto per sistemare? (obbligatorio)',
+    });
     expect(within(azione).getByText(/Verrà aperta una non conformità/)).toBeDefined();
     tasto('Conferma');
     expect(await within(azione).findByText('Campo obbligatorio')).toBeDefined();
     expect(inviate).toEqual([]);
     fireEvent.click(within(azione).getByLabelText('Altro'));
-    fireEvent.change(screen.getByLabelText('Descrivi l’azione correttiva'), {
+    fireEvent.change(screen.getByLabelText('Descrivi che cosa hai fatto'), {
       target: { value: 'Merce eliminata' },
     });
     tasto('Conferma');
@@ -396,7 +415,11 @@ describe('compilazione rapida', () => {
 
     rispondi({ ...compilazione, configurato: false });
     await apriPagina(`/t/${T}/compila/${P1}`);
-    expect(await screen.findByText(/non ha ancora limiti e frequenza definiti/)).toBeDefined();
+    expect(
+      await screen.findByText(
+        /non ha ancora limiti e frequenza, quindi per ora non si può registrare/,
+      ),
+    ).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
   });
 
@@ -456,7 +479,7 @@ describe('compilazione rapida', () => {
     await screen.findByRole('img', { name: 'Foto 1' });
     tasto('3');
     tasto('Conferma');
-    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(await screen.findByText('Fatto! Valori nei limiti.')).toBeDefined();
     expect(inviate[0]).toMatchObject({ valori: { temperatura: 3, foto: [FOTO] } });
   });
 
@@ -572,8 +595,10 @@ describe('compilazione rapida', () => {
       ]);
     });
     // F-274 (collaudo M-02): senza limiti l’esito è neutro, mai «nei limiti» con la spunta verde.
-    expect(await screen.findByText(/^Registrazione salvata, senza limite:/)).toBeDefined();
-    expect(screen.queryByText('Registrazione salvata: nei limiti.')).toBeNull();
+    expect(
+      await screen.findByText(/^Registrazione salvata\. Nessun limite impostato:/),
+    ).toBeDefined();
+    expect(screen.queryByText('Fatto! Valori nei limiti.')).toBeNull();
   });
 
   it('ricevimento (collaudo M-04): avviso se la scadenza del prodotto è già passata', async () => {

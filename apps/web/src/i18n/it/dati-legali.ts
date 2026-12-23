@@ -2,7 +2,7 @@
 // Nessun campo è presentato come obbligatorio; mai diciture di conformità o certificazione.
 export const testiDatiLegali = {
   datiLegali: {
-    titolo: 'Titolare, SCIA e visura',
+    titolo: 'Titolare e documenti d’apertura (SCIA, visura)',
     spiegazione:
       'Dati dell’impresa e della sede da avere a portata di mano, per esempio durante un’ispezione. Sono tutti facoltativi: compila solo quelli che ti servono.',
     caricamento: 'Caricamento…',

@@ -45,6 +45,6 @@ export const testiRegionale = {
     aggiungiEsempio: 'Aggiungi «{{titolo}}»',
     giaAggiunto: 'Già aggiunto',
     avvioRegione:
-      'Indica la Regione dell’azienda: la formazione degli alimentaristi dipende dalle regole regionali.',
+      'Indica la Regione dell’azienda: i corsi obbligatori per chi lavora con gli alimenti cambiano da Regione a Regione.',
   },
 };

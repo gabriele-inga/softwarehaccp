@@ -223,7 +223,7 @@ describe('controlli di oggi', () => {
     rispondi();
     await apriPagina(`/t/${T}/oggi`);
     const fatti = within(await screen.findByRole('region', { name: 'Fatti oggi' }));
-    expect(fatti.getByText('senza limite')).toBeDefined();
+    expect(fatti.getByText('nessun limite impostato')).toBeDefined();
     expect(fatti.queryByText('nei limiti')).toBeNull();
   });
 
@@ -232,8 +232,8 @@ describe('controlli di oggi', () => {
     await apriPagina(`/t/${T}`);
     const azioni = within(await screen.findByRole('region', { name: 'Azioni rapide' }));
     expect(azioni.getAllByRole('link').map((l) => l.textContent)).toEqual([
-      'Scansiona QR',
-      'Nuova NC',
+      'Leggi QR',
+      'Segnala problema',
       'Ricevi merce',
       'Pulizie',
       'Etichette',
@@ -241,7 +241,7 @@ describe('controlli di oggi', () => {
     ]);
     // Su telefono «Scansiona QR» è un riquadro: nell'intestazione non si ripete.
     expect(
-      within(screen.getByRole('main')).getAllByRole('link', { name: 'Scansiona QR' }),
+      within(screen.getByRole('main')).getAllByRole('link', { name: 'Leggi QR' }),
     ).toHaveLength(1);
     // Il titolo della pagina resta l'unico h1 e viene prima del banner.
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
@@ -257,7 +257,7 @@ describe('controlli di oggi', () => {
     expect(screen.queryByRole('region', { name: 'Azioni rapide' })).toBeNull();
     expect(screen.getByText(/Ciao Ahmed/)).toBeDefined();
     expect(
-      within(screen.getByRole('main')).getByRole('link', { name: 'Scansiona QR' }),
+      within(screen.getByRole('main')).getByRole('link', { name: 'Leggi il codice QR' }),
     ).toBeDefined();
   });
 

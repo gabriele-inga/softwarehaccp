@@ -19,9 +19,9 @@ test('Titolare, SCIA e visura: consultazione, modifica e modalità ispezione', a
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Titolare, SCIA e visura' }).click();
+  await page.getByRole('link', { name: 'Titolare e documenti d’apertura (SCIA, visura)' }).click();
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Titolare, SCIA e visura' }),
+    page.getByRole('heading', { level: 1, name: 'Titolare e documenti d’apertura (SCIA, visura)' }),
   ).toBeVisible();
   await expect(page.getByLabel('Cognome')).toHaveValue('Bianchi');
   await expect(page.getByLabel('Codice fiscale')).toHaveValue('BNCMRC80A01H501C');
@@ -58,7 +58,7 @@ test('Titolare, SCIA e visura: consultazione, modifica e modalità ispezione', a
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
+  await page.getByRole('link', { name: 'Mostra i registri a un ispettore' }).first().click();
   const sezione = page.getByRole('region', { name: 'Impresa e sede' });
   await expect(sezione).toBeVisible();
   await expect(sezione.getByText('Legale rappresentante: Marco Bianchi')).toBeVisible();

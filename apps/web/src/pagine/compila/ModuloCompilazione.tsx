@@ -104,7 +104,17 @@ function Tastierino({ onTasto, decimali }: { onTasto: (t: Tasto) => void; decima
   );
 }
 
-export function RiepilogoLimiti({ dati }: { dati: Compilazione }) {
+/**
+ * F-409 (collaudo): l'avviso «valori di esempio» lo vede solo chi può cambiare i limiti
+ * (`gestisceLimiti`); a chi registra bastano i limiti.
+ */
+export function RiepilogoLimiti({
+  dati,
+  gestisceLimiti,
+}: {
+  dati: Compilazione;
+  gestisceLimiti: boolean;
+}) {
   const { t } = useTranslation('compila');
   const righe = dati.campi
     .map((c) => ({ c, parti: partiLimite(c, dati.limiti[c.chiave]) }))
@@ -127,7 +137,7 @@ export function RiepilogoLimiti({ dati }: { dati: Compilazione }) {
           )
           .join(' — ')}
       </p>
-      {dati.valoriEsempio ? (
+      {dati.valoriEsempio && gestisceLimiti ? (
         <IndicatoreStato stato="attenzione" className="mt-2 self-start whitespace-normal">
           {t('esempio')}
         </IndicatoreStato>

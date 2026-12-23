@@ -248,7 +248,7 @@ describe('modalità ispezione', () => {
   it('dal pulsante nell’intestazione: vista della sede, periodo, avvio e pacchetto', async () => {
     rispondi();
     await apriPagina(`/t/${T}/oggi`);
-    fireEvent.click(await screen.findByRole('link', { name: 'Ispezione in corso' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Mostra i registri a un ispettore' }));
     expect(await screen.findByText('Piano HACCP · versione 2')).toBeDefined();
     expect(screen.getByText('Temperature · Frigo 1')).toBeDefined();
     // F-171: impresa, titolare e SCIA della sede.

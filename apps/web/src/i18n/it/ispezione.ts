@@ -1,7 +1,7 @@
 // Testi UI in italiano: ispezione, verifiche. Ricomposti in ../it.ts.
 export const testiIspezione = {
   ispezione: {
-    pulsante: 'Ispezione in corso',
+    pulsante: 'Mostra i registri a un ispettore',
     titolo: 'Ispezione in corso',
     spiegazione:
       'Vista in sola lettura dei dati registrati per questa sede: impresa e SCIA, manuale HACCP, piano, registri, non conformità, documenti, attestati, DDT e lotti.',

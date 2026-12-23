@@ -12,6 +12,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPlanimetria } from '../../api/infestanti.js';
+import { queryContesto } from '../../api/query.js';
 import { queryCompilazione, queryOggi, useRegistra, type InCoda } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -369,6 +370,8 @@ export function PaginaCompila() {
   const { inizio, fine } = rotta.useSearch();
   const finestra = inizio && fine ? { inizio, fine } : null;
   const { sede } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
+  const gestisceLimiti = contesto.data?.permessi.config_registri.livello === 'gestione';
   const dati = useQuery({
     ...queryCompilazione(tenantId, sede?.id ?? '', puntoId),
     enabled: sede !== undefined,
@@ -436,7 +439,7 @@ export function PaginaCompila() {
             {finestra ? null : (
               <MancatiDelPunto tenantId={tenantId} sedeId={d.sedeId} puntoId={d.puntoId} />
             )}
-            <RiepilogoLimiti dati={d} />
+            <RiepilogoLimiti dati={d} gestisceLimiti={gestisceLimiti} />
             {d.template === 'infestanti' ? (
               <PlanimetriaPostazioni tenantId={tenantId} sedeId={d.sedeId} />
             ) : null}
