@@ -1,5 +1,5 @@
 import type { EtichettaLotto as DatiEtichetta, SchedaLotto } from '@haccp/shared';
-import { MAX_COPIE_ETICHETTA_LOTTO } from '@haccp/shared';
+import { interoTra, MAX_COPIE_ETICHETTA_LOTTO } from '@haccp/shared';
 import { BarraPannello, CorpoPannello, Pulsante } from '@haccp/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -106,13 +106,13 @@ export function ModuloEtichettaLotto({
   const [salta, setSalta] = useState('0');
   const [inviato, setInviato] = useState(false);
   const postiFoglio = formato?.tipo === 'foglio' ? formato.colonne * formato.righe : 0;
-  const numero = Number(copie);
-  const copieValide =
-    Number.isInteger(numero) && numero >= 1 && numero <= MAX_COPIE_ETICHETTA_LOTTO;
-  const saltaNumero = Number(salta);
-  const saltaValido =
-    postiFoglio === 0 ||
-    (Number.isInteger(saltaNumero) && saltaNumero >= 0 && saltaNumero < postiFoglio);
+  const copieLette = interoTra(copie, 1, MAX_COPIE_ETICHETTA_LOTTO);
+  const numero = copieLette ?? 1;
+  const copieValide = copieLette !== null;
+  // Posti da saltare vuoti = nessuno, come prima.
+  const saltaLetto = postiFoglio === 0 ? 0 : interoTra(salta.trim() || '0', 0, postiFoglio - 1);
+  const saltaNumero = saltaLetto ?? 0;
+  const saltaValido = saltaLetto !== null;
   function invia(ev: FormEvent) {
     ev.preventDefault();
     setInviato(true);

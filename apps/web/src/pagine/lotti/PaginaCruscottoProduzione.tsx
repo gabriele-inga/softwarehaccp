@@ -1,6 +1,7 @@
 import {
   GIORNI_MASSIMI_SCADENZE_CRUSCOTTO,
   GIORNI_SCADENZE_PROPOSTI,
+  leggiNumero,
   type CruscottoProduzione,
 } from '@haccp/shared';
 import {
@@ -45,6 +46,16 @@ import { classeCollegamentoCard, Indicatore } from '../cruscotto/Indicatori.js';
 import { dataIt } from './comune-produzione.js';
 import { NuovoLotto } from './NuovoLotto.js';
 import { ANCORA_SOTTO_SCORTA } from './ScorteMinime.js';
+
+/** F-408: giorni delle scadenze letti con il lettore unico; `null` se vuoto o non validi. */
+export function giorniScadenze(testo: string): number | null {
+  const l = leggiNumero(testo, {
+    decimali: 0,
+    negativi: false,
+    massimo: GIORNI_MASSIMI_SCADENZE_CRUSCOTTO,
+  });
+  return l.ok ? l.valore : null;
+}
 
 const rotta = getRouteApi('/t/$tenantId/cruscotto-produzione');
 /** Lotti in scadenza mostrati subito; gli altri a richiesta. */
@@ -282,9 +293,7 @@ function Scadenze({
   const { t } = useTranslation('cruscottoProduzione');
   const id = useId();
   const [tutti, setTutti] = useState(false);
-  const n = Number(giorni);
-  const valido =
-    giorni !== '' && Number.isInteger(n) && n >= 0 && n <= GIORNI_MASSIMI_SCADENZE_CRUSCOTTO;
+  const valido = giorniScadenze(giorni) !== null;
   const lotti = c?.inScadenza ?? [];
   return (
     <SchedaElenco
@@ -383,9 +392,8 @@ export function PaginaCruscottoProduzione() {
   });
   const aggiornaGiorni = (v: string) => {
     setGiorni(v);
-    const n = Number(v);
-    if (v !== '' && Number.isInteger(n) && n >= 0 && n <= GIORNI_MASSIMI_SCADENZE_CRUSCOTTO)
-      setGiorniValidi(n);
+    const n = giorniScadenze(v);
+    if (n !== null) setGiorniValidi(n);
   };
   const [nuovo, setNuovo] = useState(false);
   const [esito, setEsito] = useState<string | null>(null);

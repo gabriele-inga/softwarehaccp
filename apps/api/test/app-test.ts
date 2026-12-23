@@ -32,6 +32,7 @@ export function creaAppTest(
     | 'fastify'
     | 'tracciatoErrori'
     | 'limitiAccesso'
+    | 'loginFallitiPerIp'
     | 'hsts'
     | 'accodaScansione'
     | 'chiavePubblicaPush'

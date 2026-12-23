@@ -58,7 +58,8 @@ export function useMateriePrime(tenantId: string) {
     ]);
   return {
     crea: useMutation({
-      mutationFn: (d: DatiMateriaPrima) =>
+      // F-412: `id` deciso dal client, uguale nei nuovi tentativi.
+      mutationFn: (d: DatiMateriaPrima & { id?: string }) =>
         api.post(`${t(tenantId)}/materie-prime`, d, schemaMateriaPrima),
       onSuccess: aggiorna,
     }),

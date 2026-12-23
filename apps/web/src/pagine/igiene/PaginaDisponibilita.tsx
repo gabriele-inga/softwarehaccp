@@ -30,6 +30,7 @@ import { AzioniRiga, PulsanteAzione } from '../../componenti/elenco/azioni.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { AttesaElenco, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/personale/disponibilita');
@@ -407,13 +408,21 @@ function ModuloConservazione({
   const { t } = useTranslation('igiene');
   const { conservazione } = useDisponibilita(tenantId);
   const [giorni, setGiorni] = useState(attuale === null ? '' : String(attuale));
+  // F-408: giorni letti con il lettore unico dei numeri, motivo sotto il campo.
+  const giorniLetto = useNumeri().leggi(giorni, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 3650,
+  });
   return (
     <PannelloModulo
       titolo={t('conservazione')}
       descrizione={t('conservazioneAiuto')}
       onChiudi={onChiudi}
       onInvia={() => {
-        conservazione.mutate(giorni === '' ? null : Number(giorni), { onSuccess: onChiudi });
+        if (giorniLetto.errore) return;
+        conservazione.mutate(giorniLetto.valore, { onSuccess: onChiudi });
       }}
       azione={t('salvaConservazione')}
       azioneInCorso={t('salvataggio')}
@@ -427,6 +436,7 @@ function ModuloConservazione({
         min={1}
         max={3650}
         value={giorni}
+        errori={giorniLetto.errore ? [giorniLetto.errore] : undefined}
         onChange={(e) => {
           setGiorni(e.target.value);
         }}

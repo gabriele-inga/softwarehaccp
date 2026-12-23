@@ -1,6 +1,7 @@
 import {
   MAX_DURATA_GIORNI,
   NUTRIENTI_UE,
+  leggiNumero,
   fonteNutrientiBancaDati,
   nutrientiDaBancaDati,
   type AlimentoBancaDati,
@@ -10,18 +11,27 @@ import {
 import { Pulsante } from '@haccp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useMateriePrime } from '../../api/lotti.js';
 import { useSchedeMaterie } from '../../api/materie-prime.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { CercaBancaDati } from '../materie-prime/CercaBancaDati.js';
 
-/** F-241: durata dal campo di testo; vuoto = nessuna, `undefined` = non valida. */
-function leggiDurata(testo: string): number | null | undefined {
-  if (testo.trim() === '') return null;
-  const n = Number(testo);
-  return Number.isInteger(n) && n > 0 && n <= MAX_DURATA_GIORNI ? n : undefined;
+/**
+ * F-241: durata dal campo di testo; vuoto = nessuna, `undefined` = non valida. F-408: letta con
+ * il lettore unico dei numeri («1.000» = 1000, «1e3» rifiutato).
+ */
+export function leggiDurata(testo: string): number | null | undefined {
+  const l = leggiNumero(testo, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: MAX_DURATA_GIORNI,
+  });
+  return l.ok ? l.valore : undefined;
 }
 
 const numero = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
@@ -58,46 +68,49 @@ export function NuovaMateriaPrima({
     durata: '',
   });
   const [tentato, setTentato] = useState(false);
+  // F-412 (collaudo B-34): un solo invio per tocchi ripetuti e stesso id nei nuovi tentativi, così
+  // non compare un errore per la materia prima appena creata.
+  const invio = useInvioUnico();
+  const [id] = useState(() => crypto.randomUUID());
   const nome = nuova.nome.trim();
   const durataGiorni = leggiDurata(nuova.durata);
+  const numeri = useNumeri();
+  /** Motivo del numero scritto male, oppure «durata non valida» (fuori dai limiti) al salvataggio. */
+  const erroreDurata = (testo: string, durata: number | null | undefined) => {
+    const motivo = numeri.leggi(testo, { decimali: 0, negativi: false }).errore;
+    if (motivo) return [motivo];
+    return tentato && durata === undefined ? [t('materie.durataNonValida')] : undefined;
+  };
   function invia() {
     setTentato(true);
     if (!nome || durataGiorni === undefined) return;
-    crea.mutate(
-      {
+    void invio(async () => {
+      const creata = await crea.mutateAsync({
+        id,
         nome,
         categoria: nuova.categoria.trim() || null,
         unita: nuova.unita.trim() || null,
         fornitori: nuova.fornitori,
         durataGiorni,
-      },
-      {
-        onSuccess: (creata) => {
-          if (!alimento) {
-            onCreata(nome, 'nessuno');
-            return;
-          }
-          // La materia prima esiste già: se la scheda non si salva lo si dice, senza perderla.
-          salva.mutate(
-            {
-              id: creata.id,
-              nutrienti: nutrientiDaBancaDati(alimento).nutrienti,
-              riferimentoNutrienti: alimento.riferimento,
-              baseNutrienti: 'dati_generali',
-              fonteNutrienti: fonteNutrientiBancaDati(alimento),
-            },
-            {
-              onSuccess: () => {
-                onCreata(nome, 'salvati');
-              },
-              onError: () => {
-                onCreata(nome, 'non_salvati');
-              },
-            },
-          );
-        },
-      },
-    );
+      });
+      if (!alimento) {
+        onCreata(nome, 'nessuno');
+        return;
+      }
+      // La materia prima esiste già: se la scheda non si salva lo si dice, senza perderla.
+      try {
+        await salva.mutateAsync({
+          id: creata.id,
+          nutrienti: nutrientiDaBancaDati(alimento).nutrienti,
+          riferimentoNutrienti: alimento.riferimento,
+          baseNutrienti: 'dati_generali',
+          fonteNutrienti: fonteNutrientiBancaDati(alimento),
+        });
+        onCreata(nome, 'salvati');
+      } catch {
+        onCreata(nome, 'non_salvati');
+      }
+    });
   }
   function scegli(a: AlimentoBancaDati) {
     setAlimento(a);
@@ -192,9 +205,10 @@ export function NuovaMateriaPrima({
         aiuto={t('materie.durataAiuto')}
         inputMode="numeric"
         value={nuova.durata}
-        errori={tentato && durataGiorni === undefined ? [t('materie.durataNonValida')] : undefined}
+        maxLength={8}
+        errori={erroreDurata(nuova.durata, durataGiorni)}
         onChange={(e) => {
-          setNuova((n) => ({ ...n, durata: e.target.value.replace(/\D/g, '') }));
+          setNuova((n) => ({ ...n, durata: e.target.value }));
         }}
       />
       {fornitori.length > 0 ? (
@@ -245,6 +259,13 @@ export function ModificaDurata({
   );
   const [tentato, setTentato] = useState(false);
   const durataGiorni = leggiDurata(valore);
+  const numeri = useNumeri();
+  /** Motivo del numero scritto male, oppure «durata non valida» (fuori dai limiti) al salvataggio. */
+  const erroreDurata = (testo: string, durata: number | null | undefined) => {
+    const motivo = numeri.leggi(testo, { decimali: 0, negativi: false }).errore;
+    if (motivo) return [motivo];
+    return tentato && durata === undefined ? [t('materie.durataNonValida')] : undefined;
+  };
   return (
     <PannelloModulo
       titolo={t('materie.modificaDurataDi', { nome: materia.nome })}
@@ -265,9 +286,10 @@ export function ModificaDurata({
         aiuto={t('materie.durataAiuto')}
         inputMode="numeric"
         value={valore}
-        errori={tentato && durataGiorni === undefined ? [t('materie.durataNonValida')] : undefined}
+        maxLength={8}
+        errori={erroreDurata(valore, durataGiorni)}
         onChange={(e) => {
-          setValore(e.target.value.replace(/\D/g, ''));
+          setValore(e.target.value);
         }}
       />
     </PannelloModulo>

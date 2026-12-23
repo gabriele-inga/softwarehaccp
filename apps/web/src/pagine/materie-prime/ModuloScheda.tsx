@@ -1,4 +1,5 @@
 import {
+  numeroOppureNull,
   ALLERGENI_UE,
   BASI_DATO_NUTRIZIONALE,
   fonteConValoriModificati,
@@ -29,10 +30,9 @@ import { CercaBancaDati } from './CercaBancaDati.js';
 
 type Presenza = 'assente' | 'contiene' | 'tracce';
 
-/** Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
+/** F-408: lettore unico dei numeri («1.000» = 1000, «1e3» non valido). Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
 function numero(testo: string): number | null {
-  const s = testo.trim().replace(',', '.');
-  return s === '' ? null : Number(s);
+  return numeroOppureNull(testo);
 }
 const testoDi = (n: number | null | undefined) =>
   n === null || n === undefined ? '' : String(n).replace('.', ',');

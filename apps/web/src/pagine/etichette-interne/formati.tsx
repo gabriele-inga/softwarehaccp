@@ -1,4 +1,5 @@
 import {
+  numeroOppureNull,
   MODELLI_FORMATO_STAMPA,
   TIPI_FORMATO_STAMPA,
   corpoTestoEtichetta,
@@ -173,9 +174,10 @@ type Testi = Record<
   string
 >;
 
+/** F-408: lettore unico dei numeri; `null` se vuoto o non valido. */
 const numero = (s: string) => {
-  const v = Number(s.trim().replace(',', '.'));
-  return s.trim() !== '' && Number.isFinite(v) ? v : null;
+  const v = numeroOppureNull(s);
+  return v !== null && Number.isFinite(v) ? v : null;
 };
 const testo = (v: number) => String(v).replace('.', ',');
 

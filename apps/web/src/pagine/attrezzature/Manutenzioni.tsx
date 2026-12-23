@@ -9,6 +9,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { RigaDettaglio, VuotoDettaglio } from '../../componenti/dettaglio/Dettaglio.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt } from '../documenti/comune.js';
@@ -35,14 +36,23 @@ export function NuovoPianoManutenzione({ tenantId, scheda, onChiudi, onSalvato }
   const [prossimaIl, setProssimaIl] = useState('');
   const [preavviso, setPreavviso] = useState('');
   const [tentato, setTentato] = useState(false);
-  const n = Number(ogni);
-  const p = Number(preavviso);
-  const ogniValido = Number.isInteger(n) && n >= 1;
+  const numeri = useNumeri();
+  const ogniLetto = numeri.leggi(ogni, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 366,
+  });
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const n = ogniLetto.valore;
+  const ogniValido = n !== null && !ogniLetto.errore;
   const valido =
-    descrizione.trim() !== '' &&
-    ogniValido &&
-    prossimaIl !== '' &&
-    (preavviso === '' || (p >= 1 && p <= 365));
+    descrizione.trim() !== '' && ogniValido && prossimaIl !== '' && !preavvisoLetto.errore;
   const manca = (vuoto: boolean) => (tentato && vuoto ? [t('obbligatorio')] : undefined);
 
   function invia() {
@@ -53,7 +63,7 @@ export function NuovoPianoManutenzione({ tenantId, scheda, onChiudi, onSalvato }
         descrizione: descrizione.trim(),
         frequenza: { ogni: n, unita },
         prossimaIl,
-        preavvisoGiorni: preavviso ? Number(preavviso) : null,
+        preavvisoGiorni: preavvisoLetto.valore,
       },
       { onSuccess: onSalvato },
     );
@@ -88,9 +98,10 @@ export function NuovoPianoManutenzione({ tenantId, scheda, onChiudi, onSalvato }
           etichetta={t('ogni')}
           inputMode="numeric"
           value={ogni}
-          errori={manca(!ogniValido)}
+          maxLength={6}
+          errori={ogniLetto.errore ? [ogniLetto.errore] : manca(!ogniValido)}
           onChange={(e) => {
-            setOgni(e.target.value.replace(/\D/g, ''));
+            setOgni(e.target.value);
           }}
         />
         <div className="flex flex-col gap-1">
@@ -126,8 +137,10 @@ export function NuovoPianoManutenzione({ tenantId, scheda, onChiudi, onSalvato }
         etichetta={t('preavviso')}
         inputMode="numeric"
         value={preavviso}
+        maxLength={6}
+        errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
         onChange={(e) => {
-          setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
+          setPreavviso(e.target.value);
         }}
       />
     </PannelloModulo>

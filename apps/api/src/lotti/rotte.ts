@@ -6,6 +6,7 @@
  */
 import {
   audit,
+  bloccaChiave,
   creaDdt,
   creaLotti,
   creaLottoInterno,
@@ -394,7 +395,8 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
         summary: 'Nuova materia prima',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
-        body: schemaDatiMateriaPrima,
+        // F-412: `id` facoltativo deciso dal client, uguale nei nuovi tentativi.
+        body: schemaDatiMateriaPrima.extend({ id: z.uuid().optional() }),
         response: { 201: schemaMateriaPrima, ...errori },
       },
     },
@@ -403,10 +405,22 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
       richiedi(ctx, 'anagrafica', 'scrittura');
       const b = req.body;
       const m = await withTenant(db, contestoDb(ctx), async (tx) => {
+        // F-412 (collaudo B-34): stesso id = stesso invio ripetuto ⇒ la materia prima già creata,
+        // non un 409 che il browser mostrava come «dati modificati nel frattempo».
+        if (b.id) {
+          await bloccaChiave(tx, `materia_prima:${b.id}`);
+          const esistente = await leggiMateriaPrima(tx, b.id);
+          if (esistente) {
+            if (esistente.nome !== b.nome)
+              throw new ErroreApi(409, 'ID_GIA_USATO', 'Identificativo già usato');
+            return materiaPubblica(esistente);
+          }
+        }
         for (const f of b.fornitori ?? [])
           if (!(await leggiFornitore(tx, f)))
             throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente');
         const riga = await creaMateriaPrima(tx, {
+          ...(b.id ? { id: b.id } : {}),
           tenantId: ctx.tenantId,
           nome: b.nome,
           categoria: b.categoria ?? null,

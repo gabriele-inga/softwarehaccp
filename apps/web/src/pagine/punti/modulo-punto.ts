@@ -3,6 +3,7 @@
  * virgola italiana; campi vuoti = nessun limite. Nessun valore precompilato.
  */
 import {
+  interoTra,
   leggiNumero as leggiNumeroItaliano,
   type CampoModello,
   type Frequenza,
@@ -124,13 +125,13 @@ export function frequenzaDaStato(
   if (orari.length === 0 || !orari.every((o) => /^([01]\d|2[0-3]):[0-5]\d$/.test(o))) {
     return { errore: 'orariNonValidi' };
   }
-  const finestra = Number(s.finestraMinuti);
-  if (!Number.isInteger(finestra) || finestra < 1 || finestra > 1440)
-    return { errore: 'finestraNonValida' };
+  // F-408: interi letti con il lettore unico dei numeri («1e3» rifiutato).
+  const finestra = interoTra(s.finestraMinuti, 1, 1440);
+  if (finestra === null) return { errore: 'finestraNonValida' };
   const giorniMese = s.giorniMese
     .split(/[,\s]+/)
     .filter(Boolean)
-    .map(Number);
+    .map((g) => interoTra(g, 1, 31) ?? Number.NaN);
   if (s.periodo === 'settimanale' && s.giorniSettimana.length === 0)
     return { errore: 'giorniNonValidi' };
   if (

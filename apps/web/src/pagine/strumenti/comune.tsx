@@ -1,6 +1,8 @@
 /** F-221: pezzi comuni degli strumenti di misura (stato, scelta nella compilazione). */
 import {
+  numeroOppureNull,
   strumentoDaVerificare,
+  type OpzioniNumero,
   type StatoStrumento,
   type StrumentoCompilazione,
 } from '@haccp/shared';
@@ -25,11 +27,12 @@ export function BadgeStatoStrumento({ stato }: { stato: StatoStrumento }) {
   );
 }
 
-/** Numero digitato con la virgola o il punto; `null` se vuoto, `NaN` se non valido. */
-export function numeroDa(testo: string): number | null {
-  const v = testo.trim().replace(',', '.');
-  if (v === '') return null;
-  return /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : Number.NaN;
+/**
+ * Numero scritto all'italiana (F-408: lettore unico `leggiNumero` di F-400): «1.000» = 1000,
+ * «4,5» = 4,5; `null` se vuoto, `NaN` se non valido («1e3», più virgole, lettere).
+ */
+export function numeroDa(testo: string, opzioni?: OpzioniNumero): number | null {
+  return numeroOppureNull(testo, opzioni);
 }
 
 /** Numero da mostrare con la virgola. */

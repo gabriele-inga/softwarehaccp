@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { urlEsportaCsv, useImportaCsv, type OggettoCsv } from '../../api/csv-ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
+import { FileExcel, leggiFileCsv } from '../../componenti/csv/ImportaEsporta.js';
 import type { Azione } from '../../componenti/elenco/azioni.js';
 import { useTestiPannello } from '../../componenti/elenco/PannelloModulo.js';
 import { AvvisoOk } from '../accesso/comune.js';
@@ -92,8 +93,10 @@ function ImportaCsv({
 }) {
   const { t } = useTranslation('csvRicette');
   const tBarra = useTranslation('barraStrumenti').t;
+  const tCsv = useTranslation('csv').t;
   const testi = useTestiPannello();
   const [testo, setTesto] = useState<string | null>(null);
+  const [nonLeggibile, setNonLeggibile] = useState<'excel' | 'altro' | null>(null);
   const [sovrascrivi, setSovrascrivi] = useState(false);
   const importa = useImportaCsv(tenantId, oggetto);
   const esito = importa.data;
@@ -134,14 +137,22 @@ function ImportaCsv({
             onChange={(e) => {
               const f = e.target.files?.[0];
               importa.reset();
-              if (!f) {
-                setTesto(null);
-                return;
-              }
-              void f.text().then(setTesto);
+              setNonLeggibile(null);
+              setTesto(null);
+              if (!f) return;
+              // F-299 (collaudo B-33): stessa lettura delle anagrafiche (F-405): Windows-1252 di
+              // Excel accettato, un file Excel vero rifiutato con un messaggio chiaro.
+              leggiFileCsv(f).then(setTesto, (errore: unknown) => {
+                setNonLeggibile(errore instanceof FileExcel ? 'excel' : 'altro');
+              });
             }}
           />
         </label>
+        {nonLeggibile ? (
+          <p role="alert" className="text-sm font-medium text-tono-critico">
+            {tCsv(nonLeggibile === 'excel' ? 'fileExcel' : 'nonLeggibile')}
+          </p>
+        ) : null}
         <label className="flex min-h-tocco items-center gap-2.5 md:min-h-controllo md:text-sm">
           <input
             type="checkbox"
