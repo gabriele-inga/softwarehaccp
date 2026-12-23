@@ -76,7 +76,12 @@ export async function sintesiCliente(tx: Tx, giorniFermo = 7): Promise<SintesiCl
         union all
         select p.prossima_il, coalesce(p.preavviso_giorni, 0)
           from manutenzione_piano p join attrezzatura t on t.id = p.attrezzatura_id
-          where p.attivo and t.attiva)
+          where p.attivo and t.attiva
+        union all
+        -- F-436: azioni concordate nei verbali di visita chiusi, non ancora fatte.
+        select (a->>'scadenza')::date, 0
+          from verbale_visita v, jsonb_array_elements(v.azioni) a
+          where v.stato = 'chiuso' and a->>'fattaIl' is null)
     select
       (select count(*)::int from sede where archiviata_il is null) as sedi,
       (select count(*)::int from punto_controllo where attivo) as punti,

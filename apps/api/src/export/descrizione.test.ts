@@ -17,6 +17,7 @@ const lettore: LettoreNomi = {
   modelloRegistro: () => Promise.resolve('Temperature frigo'),
   punto: () => Promise.resolve('Frigo 1'),
   verifica: () => Promise.resolve('Audit di primavera'),
+  verbale: () => Promise.resolve('Visita del 20/12/2026'),
 };
 
 /** Lettore che non vede nulla (dati di un'altra azienda o cancellati). */
@@ -30,6 +31,7 @@ const cieco: LettoreNomi = {
   modelloRegistro: nulla,
   punto: nulla,
   verifica: nulla,
+  verbale: nulla,
 };
 
 const PERIODO = { dal: '2026-12-01', al: '2026-12-22' };
@@ -76,6 +78,7 @@ const casi: Record<
     atteso: 'Temperature frigo · Frigo 1',
   },
   verifica_interna: { sedeId: SEDE, parametri: { verificaId: ID }, atteso: 'Audit di primavera' },
+  verbale_visita: { sedeId: SEDE, parametri: { verbaleId: ID }, atteso: 'Visita del 20/12/2026' },
 };
 
 describe('riferimento delle esportazioni (F-298)', () => {

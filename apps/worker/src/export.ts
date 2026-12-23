@@ -30,6 +30,7 @@ import {
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
+  pdfVerbaleVisita,
   pdfManualeAutocontrollo,
   type DocumentoPdf,
   type Intestazione,
@@ -44,6 +45,7 @@ import {
   schemaParametriCompilazione,
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
+  schemaParametriVerbale,
   schemaParametriVerifica,
   schemaParametriManualeAutocontrollo,
   intestazioneExport,
@@ -65,6 +67,7 @@ import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
 import { datiVerifica } from './export-verifica.js';
+import { datiVerbale } from './export-verbale.js';
 import { planimetrieDelManuale } from './export-planimetrie.js';
 import { contestoSistema, definisciJob, type DefinizioneJob } from './coda.js';
 import type { StampaPdf } from './pdf.js';
@@ -140,6 +143,14 @@ const MODELLI: Record<string, Componi> = {
     if (!e.sedeId) throw new Error('sede mancante');
     return comePdf(
       pdfVerificaInterna(intestazione, await datiVerifica(tx, e.sedeId, p.verificaId), adesso),
+    );
+  },
+  // F-436: verbale di visita della sede (verificati sede e permessi alla richiesta).
+  verbale_visita: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriVerbale.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    return comePdf(
+      pdfVerbaleVisita(intestazione, await datiVerbale(tx, e.sedeId, p.verbaleId), adesso),
     );
   },
   // F-165: moduli vuoti da compilare a mano (modello verificato alla richiesta).

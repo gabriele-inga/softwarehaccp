@@ -9,6 +9,7 @@
  */
 import {
   attestatiInScadenza,
+  azioniVerbaliAperte,
   documentiInScadenza,
   manutenzioniInScadenza,
   riesamiInScadenza,
@@ -84,6 +85,13 @@ const TIPI: readonly Tipo[] = [
     funzionalita: ['anagrafica'],
     elenco: rivalutazioniInScadenza,
     percorso: (t, s) => `/t/${t}/fornitori/${s.id}`,
+  },
+  {
+    // F-436: azioni concordate nei verbali chiusi, lette come i verbali (`piano`).
+    tipo: 'azione_verbale',
+    funzionalita: ['piano'],
+    elenco: azioniVerbaliAperte,
+    percorso: (t, s) => `/t/${t}/verbali/${s.sedeId ?? ''}/${s.verbaleId ?? ''}`,
   },
 ];
 

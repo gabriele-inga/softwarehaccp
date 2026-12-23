@@ -91,6 +91,7 @@ export * from './csv-fornitori.js'; // F-280
 export * from './csv-addetti.js'; // F-282
 export * from './numeri.js'; // F-400
 export * from './plausibilita.js'; // F-400
+export * from './verbali.js'; // F-436
 
 // ── fine corsia A ──
 // ── corsia B ──

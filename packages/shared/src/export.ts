@@ -41,6 +41,8 @@ export const TIPI_EXPORT = [
   'scheda_prodotto',
   /** F-227 (corsia B): organigramma e responsabilità (anche per il manuale). */
   'organigramma',
+  /** F-436: verbale di visita della sede. */
+  'verbale_visita',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -72,6 +74,8 @@ export const schemaRichiestaExport = z
     confrontoAl: z.iso.date().optional(),
     /** F-098: audit interno (report). */
     verificaId: z.uuid().optional(),
+    /** F-436: verbale di visita. */
+    verbaleId: z.uuid().optional(),
     /** F-165: modello di documento (uuid dell'azienda o codice della piattaforma). */
     modelloId: z.string().max(80).optional(),
     /** F-165: modello di registro, punto di controllo facoltativo e righe del foglio. */
@@ -126,6 +130,12 @@ export const schemaRichiestaExport = z
     if (r.tipo === 'verifica_interna') {
       if (!r.verificaId)
         c.addIssue({ code: 'custom', path: ['verificaId'], message: 'Campo obbligatorio' });
+      if (!r.sedeId)
+        c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
+    }
+    if (r.tipo === 'verbale_visita') {
+      if (!r.verbaleId)
+        c.addIssue({ code: 'custom', path: ['verbaleId'], message: 'Campo obbligatorio' });
       if (!r.sedeId)
         c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     }
@@ -189,6 +199,9 @@ export const schemaParametriSchedaProdotto = z.object({ ricettaId: z.uuid().null
 
 /** F-098: parametri del report di un audit interno. */
 export const schemaParametriVerifica = z.object({ verificaId: z.uuid() });
+
+/** F-436: parametri del PDF di un verbale di visita. */
+export const schemaParametriVerbale = z.object({ verbaleId: z.uuid() });
 
 /** Parametri salvati nelle richieste con periodo (registri, NC, pacchetto ispezione). */
 export const schemaParametriRegistri = z.object({ dal: z.iso.date(), al: z.iso.date() });

@@ -150,6 +150,7 @@ export const testiClienti = {
         riesame: 'Riesame del piano',
         campionamento: 'Campionamento (analisi)',
         fornitore: 'Rivalutazione del fornitore',
+        azione_verbale: 'Azione concordata in visita',
       },
       stati: {
         scaduta: 'Scaduta il {{data}}',

@@ -19,6 +19,12 @@ export {
 } from './piano.js';
 export { pdfNc, type DatiNc, type NcPdf } from './nc.js';
 export { pdfVerificaInterna, type DatiVerificaPdf, type VocePdfVerifica } from './verifiche.js';
+export {
+  pdfVerbaleVisita,
+  type AzionePdf,
+  type DatiVerbalePdf,
+  type RilievoPdf,
+} from './verbale.js';
 export { pdfElencoDocumenti, type DatiElencoDocumenti } from './documenti.js';
 export {
   pdfModulo,

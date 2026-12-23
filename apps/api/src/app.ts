@@ -92,6 +92,7 @@ import { rotteScorte } from './lotti/scorte.js';
 import { rotteEtichettaLotto } from './lotti/etichetta.js';
 import { rotteConservazione } from './conservazione/rotte.js';
 import { rottePlausibilita } from './plausibilita/rotte.js';
+import { rotteVerbali } from './verbali/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -322,6 +323,7 @@ export function buildApp({
         rotteEtichettaLotto(t, { db: dipendenze.db, urlApp });
         rotteConservazione(t, dipendenze); // F-106
         rottePlausibilita(t, dipendenze); // F-407
+        rotteVerbali(t, dipendenze); // F-436
 
         // ── fine corsia A ──
         // ── corsia B ──

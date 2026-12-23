@@ -22,6 +22,8 @@ export interface ScadenzaDaValutare {
   /** Solo manutenzioni: attrezzatura e descrizione per link e testo. */
   attrezzaturaId?: string;
   descrizione?: string;
+  /** F-436: azioni dei verbali di visita (`id` = azione). */
+  verbaleId?: string;
 }
 
 export async function documentiInScadenza(tx: Tx, entro: string): Promise<ScadenzaDaValutare[]> {

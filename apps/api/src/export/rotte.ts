@@ -14,6 +14,7 @@ import {
   leggiModello,
   leggiPunto,
   leggiVersionePiano,
+  leggiVerbaleVisita,
   leggiVerificaInterna,
   withTenant,
   type Db,
@@ -86,6 +87,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   completo: [],
   // F-098: report di un audit interno della sede.
   verifica_interna: ['piano'],
+  // F-436: verbale di visita della sede (si legge con il piano, come nelle rotte dei verbali).
+  verbale_visita: ['piano'],
   // F-165: moduli vuoti (modelli di documento e fogli dei registri).
   modulo_vuoto: ['documenti'],
   registro_vuoto: ['registri'],
@@ -332,6 +335,12 @@ export function rotteExport(
           if (!v || v.sedeId !== sedeId)
             throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
           parametri = { verificaId: v.id };
+        }
+        if (b.tipo === 'verbale_visita') {
+          const v = await leggiVerbaleVisita(tx, b.verbaleId ?? '');
+          if (!v || v.sedeId !== sedeId)
+            throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+          parametri = { verbaleId: v.id };
         }
         const riga = await creaExport(tx, {
           tenantId: ctx.tenantId,

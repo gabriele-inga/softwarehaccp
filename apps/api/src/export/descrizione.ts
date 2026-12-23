@@ -11,6 +11,7 @@ import {
   leggiPunto,
   leggiRicetta,
   leggiSede,
+  leggiVerbaleVisita,
   leggiVerificaInterna,
   type RigaExport,
   type Tx,
@@ -22,6 +23,7 @@ import {
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
   schemaParametriSchedaProdotto,
+  schemaParametriVerbale,
   schemaParametriVerifica,
   type TipoExport,
 } from '@haccp/shared';
@@ -37,6 +39,7 @@ export interface LettoreNomi {
   modelloRegistro(id: string): Promise<string | null>;
   punto(id: string): Promise<string | null>;
   verifica(id: string): Promise<string | null>;
+  verbale(id: string): Promise<string | null>;
 }
 
 export interface Riferimento {
@@ -99,6 +102,10 @@ export async function riferimentoExport(
       const p = schemaParametriVerifica.safeParse(e.parametri);
       return solo(p.success ? await l.verifica(p.data.verificaId) : null);
     }
+    case 'verbale_visita': {
+      const p = schemaParametriVerbale.safeParse(e.parametri);
+      return solo(p.success ? await l.verbale(p.data.verbaleId) : null);
+    }
     default:
       // completo, matrice_allergeni, organigramma, report_confronto: tutta l'azienda.
       return VUOTO;
@@ -137,5 +144,9 @@ export function lettoreNomi(tx: Tx): LettoreNomi {
     ),
     punto: una('punto', async (id) => (await leggiPunto(tx, id))?.nome ?? null),
     verifica: una('verifica', async (id) => (await leggiVerificaInterna(tx, id))?.titolo ?? null),
+    verbale: una('verbale', async (id) => {
+      const v = await leggiVerbaleVisita(tx, id);
+      return v ? `Visita del ${v.dataVisita.split('-').reverse().join('/')}` : null;
+    }),
   };
 }
