@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
+import { SceltaAziendaConRicerca, SOGLIA_RICERCA_AZIENDE } from './SceltaAziendaConRicerca.js';
 
 /** Forme societarie, articoli e preposizioni: non entrano nella sigla. */
 const PAROLE_ESCLUSE = new Set([
@@ -76,6 +77,7 @@ function Sigla({ testo, className }: { testo: string; className?: string }) {
  * F-269: aspetto «di negozio»: sigla in un riquadro e ragione sociale; nell'elenco ogni azienda ha
  * la sua sigla e il ruolo (`elenco-con-sigla` in `@haccp/ui/controlli.css`). Resta un `<select>`:
  * il testo di ogni voce è solo la ragione sociale.
+ * F-432: oltre `SOGLIA_RICERCA_AZIENDE` aziende diventa un elenco con ricerca per nome.
  */
 export function SelettoreAzienda({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation(['comune', 'menu']);
@@ -94,6 +96,27 @@ export function SelettoreAzienda({ tenantId }: { tenantId: string }) {
       </div>
     );
   }
+  const scegli = (id: string) => {
+    void navigate({ to: '/t/$tenantId', params: { tenantId: id } });
+  };
+  if (aziende.length > SOGLIA_RICERCA_AZIENDE) {
+    return (
+      <div className="@container flex min-w-0 items-center">
+        <SceltaAziendaConRicerca
+          aziende={aziende.map((m) => ({
+            id: m.tenantId,
+            nome: m.ragioneSociale,
+            sigla: siglaAzienda(m.ragioneSociale),
+            dettaglio: t(`menu:ruoli.${m.ruolo}`),
+          }))}
+          corrente={tenantId}
+          onScegli={scegli}
+          icona={<Sigla testo={siglaAzienda(nome)} />}
+          className="min-h-tocco w-full min-w-0 rounded-md bg-barra-testo/10 px-2 font-semibold text-barra-testo inset-ring inset-ring-barra-testo/15 hover:bg-barra-testo/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-barra-testo @min-[11rem]:pl-1 md:min-h-10 md:bg-transparent md:text-sm md:inset-ring-0 md:hover:bg-barra-testo/10"
+        />
+      </div>
+    );
+  }
   return (
     <div className="@container relative flex min-w-0 items-center">
       <label htmlFor={id} className="sr-only">
@@ -105,7 +128,7 @@ export function SelettoreAzienda({ tenantId }: { tenantId: string }) {
         id={id}
         value={tenantId}
         onChange={(e) => {
-          void navigate({ to: '/t/$tenantId', params: { tenantId: e.currentTarget.value } });
+          scegli(e.currentTarget.value);
         }}
         className="elenco-con-sigla min-h-tocco w-full min-w-0 truncate rounded-md border border-transparent bg-barra-testo/10 pr-2 pl-3 font-semibold text-barra-testo inset-ring inset-ring-barra-testo/15 hover:bg-barra-testo/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-barra-testo @min-[11rem]:pl-11 md:min-h-10 md:bg-transparent md:text-sm md:inset-ring-0 md:hover:bg-barra-testo/10"
       >
