@@ -29,7 +29,7 @@ test('Allergeni: matrice delle ricette e dati incompleti', async ({ page }, info
   await expect(page.getByLabel('Pizza margherita (demo), Latte: contiene')).toHaveText('X');
   // F-270: sul telefono il filtro sta nel pannellino «Filtri» della barra.
   if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Filtri' }).click();
-  await page.getByLabel('Mostra').selectOption({ label: 'Solo semilavorati' });
+  await page.getByLabel('Mostra', { exact: true }).selectOption({ label: 'Solo semilavorati' });
   await expect(matrice.getByText('Pizza margherita (demo) (dati incompleti)')).toHaveCount(0);
 });
 

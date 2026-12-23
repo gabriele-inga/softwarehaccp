@@ -35,10 +35,10 @@ test('Food cost: costo dei ravioli, dati incompleti della pizza, filtro e parame
   // Sul telefono il filtro sta nel pannellino «Filtri».
   const telefono = info.project.name === 'mobile';
   if (telefono) await page.getByRole('button', { name: 'Filtri' }).click();
-  await page.getByLabel('Mostra').selectOption('incompleti');
+  await page.getByLabel('Mostra', { exact: true }).selectOption('incompleti');
   await expect(page.getByTestId('food-cost').filter({ hasText: 'Pizza margherita' })).toBeVisible();
   await expect(page.getByTestId('food-cost').filter({ hasText: 'Ravioli' })).toHaveCount(0);
-  await page.getByLabel('Mostra').selectOption('tutti');
+  await page.getByLabel('Mostra', { exact: true }).selectOption('tutti');
   if (telefono) await page.keyboard.press('Escape');
 
   await ravioli.getByRole('button', { name: 'Parametri' }).click();
