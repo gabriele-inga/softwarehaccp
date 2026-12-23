@@ -61,6 +61,46 @@ export const testiClienti = {
     daApprovare_one: '{{count}} versione da approvare',
     daApprovare_other: '{{count}} versioni da approvare',
     inOrdine: 'tutto in ordine',
+    // F-431: vista della pagina e scadenziario unico.
+    viste: {
+      etichetta: 'Vista',
+      riepilogo: 'Riepilogo',
+      scadenziario: 'Scadenziario',
+    },
+    scadenziario: {
+      elenco: 'Scadenze di tutti i clienti',
+      periodo: 'Periodo',
+      periodi: {
+        scadute: 'Solo scadute',
+        '30': 'Scadute e prossimi 30 giorni',
+        '90': 'Scadute e prossimi 90 giorni',
+        '365': 'Scadute e prossimi 12 mesi',
+      },
+      azienda: 'Azienda',
+      tutte: 'Tutte le aziende',
+      colonne: {
+        voce: 'Scadenza',
+        azienda: 'Azienda',
+        tipo: 'Tipo',
+        scadenza: 'Data',
+      },
+      tipi: {
+        documento: 'Documento',
+        attestato: 'Attestato di formazione',
+        manutenzione: 'Manutenzione',
+        strumento: 'Verifica dello strumento',
+        riesame: 'Riesame del piano',
+      },
+      stati: {
+        scaduta: 'Scaduta il {{data}}',
+        in_scadenza: 'In scadenza il {{data}}',
+        prevista: 'Prevista il {{data}}',
+      },
+      apri: 'Apri {{nome}} in {{azienda}}',
+      nessuna: 'Nessuna scadenza nel periodo.',
+      cambiaFiltri: 'Scegli un periodo più lungo o un’altra azienda.',
+      nota: 'Lo scadenziario mostra documenti, attestati di formazione, manutenzioni, verifiche degli strumenti e riesami del piano delle sedi a cui hai accesso, nei moduli che puoi consultare. Le date e i preavvisi sono quelli impostati da ciascuna azienda.',
+    },
     nota: 'La sintesi conta le sedi a cui hai accesso. Gli indicatori indicano lo stato della configurazione, dei controlli, delle non conformità e delle scadenze (documenti, formazione, manutenzioni), non la conformità normativa. Sono gravi le non conformità con la gravità di colore rosso nella matrice dell’azienda.',
   },
 } as const;

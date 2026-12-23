@@ -6,65 +6,22 @@
  * lasciare connessioni libere alle altre richieste), ognuna nella propria transazione.
  */
 import { fromNodeHeaders } from 'better-auth/node';
+import { sintesiCliente, withTenant, type Db } from '@haccp/db';
 import {
-  membershipAttive,
-  membershipNelTenant,
-  sintesiCliente,
-  withTenant,
-  type Db,
-  type MembershipTenant,
-} from '@haccp/db';
-import { schemaClienti, schemaErrore, statoCliente } from '@haccp/shared';
+  dataLocale,
+  ORIZZONTE_SCADENZIARIO_GIORNI,
+  schemaClienti,
+  schemaErrore,
+  schemaFiltroScadenzeConsulente,
+  schemaScadenzeConsulente,
+  statoCliente,
+} from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Auth } from '../auth/auth.js';
 import { inviaErrore } from '../errori.js';
-
-/** Aziende elaborate insieme: il pool del database ha 10 connessioni (`packages/db/src/client.ts`). */
-const PARALLELE = 4;
-
-/** `fn` su ogni voce, al massimo `limite` alla volta; i risultati nell'ordine delle voci. */
-export async function inParallelo<V, R>(
-  voci: readonly V[],
-  limite: number,
-  fn: (voce: V) => Promise<R>,
-): Promise<R[]> {
-  const esiti: R[] = [];
-  let prossima = 0;
-  const lavora = async () => {
-    while (prossima < voci.length) {
-      const i = prossima++;
-      esiti[i] = await fn(voci[i] as V);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limite, voci.length) }, lavora));
-  return esiti;
-}
-
-export interface AziendaConsulente {
-  tenantId: string;
-  ragioneSociale: string;
-  ambito: MembershipTenant;
-}
-
-/**
- * Le aziende attive (non disdette) in cui l'utente è Consulente, con l'ambito della membership
- * (sedi e override dei permessi) letto come fa `/t/:tenantId`.
- */
-export async function aziendeDaConsulente(db: Db, utenteId: string): Promise<AziendaConsulente[]> {
-  const proprie = (await membershipAttive(db, utenteId)).filter(
-    (m) => m.ruolo === 'consulente' && m.statoTenant !== 'disdetto',
-  );
-  const ambiti = await inParallelo(proprie, PARALLELE, (m) =>
-    membershipNelTenant(db, utenteId, m.tenantId),
-  );
-  return proprie.flatMap((m, i) => {
-    const ambito = ambiti[i];
-    return ambito?.ruolo === 'consulente' && ambito.statoTenant !== 'disdetto'
-      ? [{ tenantId: m.tenantId, ragioneSociale: m.ragioneSociale, ambito }]
-      : [];
-  });
-}
+import { aziendeDaConsulente, inParallelo, PARALLELE } from './aziende.js';
+import { scadenzeConsulente } from './scadenze.js';
 
 export function rotteConsulente(
   istanza: FastifyInstance,
@@ -101,6 +58,42 @@ export function rotteConsulente(
         };
       });
       return { clienti };
+    },
+  );
+
+  // F-431: scadenziario unico di tutte le aziende in cui si è Consulente.
+  app.get(
+    '/consulente/scadenze',
+    {
+      schema: {
+        tags: ['consulente'],
+        summary: 'Scadenze di tutte le aziende in cui si è Consulente, nelle sedi consentite',
+        security: [{ sessione: [] }],
+        querystring: schemaFiltroScadenzeConsulente,
+        response: {
+          200: schemaScadenzeConsulente,
+          400: schemaErrore,
+          401: schemaErrore,
+        },
+      },
+    },
+    async (req, reply) => {
+      const sessione = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+      if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      const ora = Date.now();
+      const oggi = dataLocale(new Date(ora));
+      const massimo = dataLocale(new Date(ora + ORIZZONTE_SCADENZIARIO_GIORNI * 86_400_000));
+      // ESEMPIO – valore dimostrativo: senza un periodo, i prossimi 90 giorni (e tutto lo scaduto).
+      const a = req.query.a ?? dataLocale(new Date(ora + 90 * 86_400_000));
+      if (a > massimo || (req.query.da && req.query.da > a))
+        return inviaErrore(reply, 400, 'PERIODO_NON_VALIDO', 'Periodo non valido');
+      const scadenze = await scadenzeConsulente(db, sessione.user.id, {
+        da: req.query.da,
+        a,
+        tenantId: req.query.tenantId,
+        oggi,
+      });
+      return { scadenze };
     },
   );
 }
