@@ -1,4 +1,5 @@
 import {
+  numeroOppureNull,
   erroreMercato,
   FORMATI_ETICHETTA,
   LINGUE_MERCATO,
@@ -67,10 +68,9 @@ import { StampeEtichetta } from './StampeEtichetta.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta');
 
-/** Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
+/** F-408: lettore unico dei numeri («1.000» = 1000, «1e3» non valido). Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
 function numero(testo: string): number | null {
-  const s = testo.trim().replace(',', '.');
-  return s === '' ? null : Number(s);
+  return numeroOppureNull(testo);
 }
 const testoDi = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
 // F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
