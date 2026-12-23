@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { cookieDi, creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
+import { chiaveReinvioEmail, registraReinvio } from './rotte.js';
 
 const appTest = creaAppTest();
 const { app, admin, email: accodate, chiudi } = appTest;
@@ -187,6 +188,20 @@ describe('reinvio del link di verifica (F-129)', () => {
     // Il link nuovo conferma e fa entrare.
     const res = await post('/auth/email/verifica', { token: tokenDi(u.id, 'verifica_email') });
     expect(res.json()).toEqual({ giaConfermata: false, accesso: true });
+  });
+});
+
+describe('F-406: memoria dei rinvii senza sessione', () => {
+  it('una chiave per indirizzo e le voci scadute si tolgono', () => {
+    expect(chiaveReinvioEmail('  Anna@Esempio.IT ')).toBe(chiaveReinvioEmail('anna@esempio.it'));
+    const ultimi = new Map<string, number>();
+    for (let i = 0; i < 1000; i++) registraReinvio(ultimi, `email:x${String(i)}`, 60_000, 0);
+    expect(ultimi.size).toBe(1000);
+    expect(registraReinvio(ultimi, 'email:x1', 60_000, 30_000)).toBe(false);
+    // Passata l'attesa restano solo le voci nuove.
+    expect(registraReinvio(ultimi, 'email:nuova', 60_000, 60_000)).toBe(true);
+    expect([...ultimi.keys()]).toEqual(['email:nuova']);
+    expect(registraReinvio(ultimi, 'email:x1', 60_000, 60_000)).toBe(true);
   });
 });
 

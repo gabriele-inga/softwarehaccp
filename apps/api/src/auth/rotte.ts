@@ -109,6 +109,25 @@ function emailDelLink(token: string): string | null {
   }
 }
 
+/** F-406: chiave del rinvio senza sessione, una per indirizzo (minuscole, senza spazi). */
+export const chiaveReinvioEmail = (email: string) => `email:${email.trim().toLowerCase()}`;
+
+/**
+ * Segna un invio per `chiave` se l'ultimo è più vecchio di `attesaMs` (`true` = si può inviare).
+ * Toglie le voci scadute: la mappa non cresce con le email inventate di chi non ha accesso.
+ */
+export function registraReinvio(
+  ultimi: Map<string, number>,
+  chiave: string,
+  attesaMs: number,
+  adesso = Date.now(),
+): boolean {
+  for (const [k, quando] of ultimi) if (adesso - quando >= attesaMs) ultimi.delete(k);
+  if (ultimi.has(chiave)) return false;
+  ultimi.set(chiave, adesso);
+  return true;
+}
+
 /** Traduce gli errori di Better Auth nel formato di docs/06; il resto diventa un 500. */
 function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
   if (!(e instanceof APIError)) throw e;
@@ -544,13 +563,8 @@ export function rotteAuth(
         // (Better Auth tiene anche un tempo minimo di risposta).
         const indirizzo = req.body?.email;
         if (!indirizzo) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
-        const adesso = Date.now();
-        const precedente = ultimoReinvio.get(`email:${indirizzo}`);
-        if (
-          precedente === undefined ||
-          adesso - precedente >= ATTESA_REINVIO_VERIFICA_SECONDI * 1000
-        ) {
-          ultimoReinvio.set(`email:${indirizzo}`, adesso);
+        const attesaMs = ATTESA_REINVIO_VERIFICA_SECONDI * 1000;
+        if (registraReinvio(ultimoReinvio, chiaveReinvioEmail(indirizzo), attesaMs)) {
           await auth.api.sendVerificationEmail({ body: { email: indirizzo } });
         }
         return reply.code(204).send(null);
@@ -574,10 +588,7 @@ export function rotteAuth(
           'Attendi prima di richiedere un nuovo invio',
         );
       }
-      for (const [id, quando] of ultimoReinvio) {
-        if (adesso - quando >= attesaMs) ultimoReinvio.delete(id);
-      }
-      ultimoReinvio.set(user.id, adesso);
+      registraReinvio(ultimoReinvio, user.id, attesaMs, adesso);
       await auth.api.sendVerificationEmail({ body: { email: user.email }, headers });
       return reply.code(204).send(null);
     },
