@@ -82,6 +82,7 @@ export const testiAzienda = {
     nuovoLocaleBreve: 'Nuovo locale',
     aiutoLocale: 'Ad esempio cucina, magazzino, sala.',
     localeObbligatorio: 'Scrivi il nome del locale.',
+    localeDoppio: 'In questa sede c’è già un locale con questo nome.',
     archivio: 'Archivio',
     archiviate: 'Sedi archiviate',
     archiviata: 'archiviata',

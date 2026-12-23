@@ -132,6 +132,31 @@ describe('ricette (F-300)', () => {
     ).toBe(403);
   });
 
+  it('F-411: nome già usato anche con maiuscole o spazi diversi, in creazione e in modifica', async () => {
+    const { t, amministratore } = await azienda();
+    const crea = (nome: string) => chiama('POST', `${t}/ricette`, amministratore, { nome });
+    const crostata = await crea('Crostata di noci');
+    expect(crostata.statusCode, crostata.body).toBe(201);
+    for (const nome of ['crostata di noci ', 'CROSTATA  DI NOCI', ' Crostata di Noci']) {
+      const doppia = await crea(nome);
+      expect(doppia.statusCode, nome).toBe(409);
+      expect(codiceErrore(doppia)).toBe('NOME_DUPLICATO');
+    }
+    const sacher = (await crea('Sacher')).json<{ id: string }>().id;
+    const rinomina = (id: string, nome: string) =>
+      chiama('PATCH', `${t}/ricette/${id}`, amministratore, { nome });
+    expect(codiceErrore(await rinomina(sacher, 'crostata DI noci'))).toBe('NOME_DUPLICATO');
+    // Cambiare solo le maiuscole del proprio nome è permesso.
+    expect((await rinomina(sacher, 'SACHER')).statusCode).toBe(200);
+    // Anche una ricetta disattivata tiene il nome (come il vincolo sul nome identico).
+    const id = crostata.json<{ id: string }>().id;
+    await chiama('PATCH', `${t}/ricette/${id}`, amministratore, { attiva: false });
+    expect(codiceErrore(await crea('CROSTATA DI NOCI'))).toBe('NOME_DUPLICATO');
+    // Due invii insieme con nomi «uguali»: ne passa uno solo.
+    const insieme = await Promise.all([crea('Torta della nonna'), crea('torta della NONNA')]);
+    expect(insieme.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+  });
+
   it('isolamento: le ricette di un’altra azienda non si leggono né si usano', async () => {
     const a = await azienda();
     const b = await azienda();

@@ -183,6 +183,7 @@ const MAI_CANCELLATI = [
   'evidenza_cultura',
   'segnalazione_personale',
   'conservazione_dati',
+  'intervallo_plausibilita',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -318,6 +319,8 @@ const GRANT_ATTESI: Record<string, string> = {
   scorta_minima_materia: 'SIUD',
   // F-106: una riga per categoria, la durata vuota si salva come null (mai cancellata).
   conservazione_dati: 'SIU',
+  // F-407: «torna al valore di esempio» salva min/max vuoti (mai cancellata).
+  intervallo_plausibilita: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',
