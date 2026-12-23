@@ -1,7 +1,7 @@
 /** F-264: nome e password cambiati dal profilo, con la sessione aperta, su PostgreSQL reale. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
 
 const appTest = creaAppTest();
@@ -22,11 +22,9 @@ const post = (url: string, payload: object, cookie = '') =>
 const me = (cookie: string) =>
   app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie } });
 
-async function registrato() {
+function registrato() {
   const email = `prof-${randomUUID().slice(0, 8)}@esempio.test`;
-  const r = await post('/auth/registrazione', { email, password: PASSWORD, nome: 'Anna' });
-  expect(r.statusCode).toBe(201);
-  return { id: r.json<{ utente: { id: string } }>().utente.id, email, cookie: cookieDi(r) };
+  return registraConfermato(appTest, { email, password: PASSWORD, nome: 'Anna' });
 }
 
 describe('cambio della password dal profilo', () => {

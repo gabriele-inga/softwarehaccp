@@ -49,6 +49,15 @@ export const schemaRegistrazione = z
     password: nuovaPassword,
     nome,
     cognome: nome.optional(),
+    /**
+     * F-406: token del link d'invito. Con un invito valido per la stessa email l'indirizzo è già
+     * confermato (il link è arrivato lì) e la sessione si apre subito; senza, serve il link di
+     * conferma prima del primo accesso.
+     */
+    invito: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{32,128}$/)
+      .optional(),
   })
   .refine((d) => !passwordContieneEmail(d.password, d.email), {
     path: ['password'],
@@ -97,12 +106,25 @@ export const schemaNomeUtente = z.object({
 });
 export type DatiNomeUtente = z.input<typeof schemaNomeUtente>;
 
+/**
+ * F-406: nuovo link di conferma senza sessione (dall'accesso con l'email non confermata).
+ * La risposta è sempre la stessa: nessun indizio su quali email sono registrate.
+ */
+export const schemaReinvioVerifica = z.object({ email }).partial();
+export type DatiReinvioVerifica = z.infer<typeof schemaReinvioVerifica>;
+
 /** F-010: conferma dell'indirizzo email con il token del link. */
 export const schemaVerificaEmail = z.object({ token });
 export type DatiVerificaEmail = z.infer<typeof schemaVerificaEmail>;
 
-/** F-402 (B-29): esito del link di conferma; aperto di nuovo dice che era già confermato. */
-export const schemaEsitoVerificaEmail = z.object({ giaConfermata: z.boolean() });
+/**
+ * F-402 (B-29): esito del link di conferma; aperto di nuovo dice che era già confermato.
+ * F-406: `accesso` ⇒ la conferma ha aperto la sessione (primo accesso dal link).
+ */
+export const schemaEsitoVerificaEmail = z.object({
+  giaConfermata: z.boolean(),
+  accesso: z.boolean(),
+});
 export type EsitoVerificaEmail = z.infer<typeof schemaEsitoVerificaEmail>;
 
 /**

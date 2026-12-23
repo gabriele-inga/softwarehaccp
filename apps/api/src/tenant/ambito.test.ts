@@ -2,12 +2,13 @@
 import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { creaAppTest, registraConfermato } from '../../test/app-test.js';
 import { gestoreErrori } from '../errori.js';
 import { usaSchemiZod } from '../schemi.js';
 import { ambitoTenant, contesto, richiedi, richiediFunzione } from './ambito.js';
 
-const { app, admin, dipendenze, chiudi } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, dipendenze, chiudi } = appTest;
 
 /** App di prova con rotte protette come quelle dei futuri moduli. */
 const prova = Fastify();
@@ -43,15 +44,12 @@ const PASSWORD = 'una-password-lunga-1';
 const GIORNO = 86_400_000;
 
 async function nuovoUtente(): Promise<{ id: string; cookie: string }> {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/registrazione',
-    headers: CSRF,
-    payload: { email: `u-${randomUUID()}@esempio.test`, password: PASSWORD, nome: 'Prova' },
+  const { id, cookie } = await registraConfermato(appTest, {
+    email: `u-${randomUUID()}@esempio.test`,
+    password: PASSWORD,
+    nome: 'Prova',
   });
-  expect(res.statusCode).toBe(201);
-  const id = res.json<{ utente: { id: string } }>().utente.id;
-  return { id, cookie: cookieDi(res) };
+  return { id, cookie };
 }
 
 interface TenantProva {

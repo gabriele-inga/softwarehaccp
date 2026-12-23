@@ -36,10 +36,17 @@ export const testiAccesso = {
       'Ti resta {{count}} tentativo: poi l’accesso a questo account si blocca per {{minuti}} minuti.',
     tentativiRimasti_other:
       'Ti restano {{count}} tentativi: poi l’accesso a questo account si blocca per {{minuti}} minuti.',
+    // F-406: si entra solo dopo aver confermato l'indirizzo email.
+    nonConfermata:
+      'Prima di entrare conferma il tuo indirizzo email: apri il collegamento che ti abbiamo mandato. Se non lo trovi, controlla anche la posta indesiderata.',
+    rimandaEmail: 'Rimanda l’email',
+    linkRimandato:
+      'Se l’indirizzo deve ancora essere confermato ti abbiamo mandato un nuovo collegamento: vale {{durata}}. Controlla anche la posta indesiderata.',
   },
   registrazione: {
     titolo: 'Crea un account',
-    introduzione: 'Dopo la registrazione riceverai un’email per confermare l’indirizzo.',
+    introduzione:
+      'Dopo la registrazione riceverai un’email: apri il collegamento per confermare l’indirizzo ed entrare.',
     nome: 'Nome',
     cognome: 'Cognome (facoltativo)',
     email: 'Email',
@@ -49,9 +56,9 @@ export const testiAccesso = {
     inCorso: 'Creazione in corso…',
     haiGiaAccount: 'Hai già un account?',
     vaiAccesso: 'Accedi',
-    // F-402 (B-13): stessa risposta del recupero password, senza dire se l'account esiste.
+    // F-402 (B-13), F-406: stessa risposta con o senza account; si entra dal link dell'email.
     emailInviata:
-      'Ti abbiamo mandato un’email all’indirizzo indicato: apri il messaggio per continuare. Se non la trovi, controlla anche la posta indesiderata.',
+      'Ti abbiamo mandato un’email all’indirizzo indicato: apri il collegamento del messaggio per confermare l’indirizzo ed entrare. Se non la trovi, controlla anche la posta indesiderata.',
   },
   recupero: {
     titolo: 'Recupera la password',
@@ -83,8 +90,11 @@ export const testiAccesso = {
     titolo: 'Conferma dell’indirizzo email',
     inCorso: 'Verifica in corso…',
     completata: 'Indirizzo email confermato. Grazie!',
+    // F-406: la conferma non ha aperto la sessione (ruolo con il codice, altro account aperto).
+    completataAccedi: 'Indirizzo email confermato. Ora accedi con email e password.',
+    vaiAccesso: 'Accedi',
     // F-402 (B-29): link aperto di nuovo dopo la conferma.
-    giaConfermata: 'Il tuo indirizzo email era già confermato: non serve fare altro.',
+    giaConfermata: 'Il tuo indirizzo email era già confermato: accedi con email e password.',
     mancaCollegamento: 'Collegamento incompleto: apri di nuovo il link ricevuto via email.',
     vaiInizio: 'Vai all’inizio',
   },

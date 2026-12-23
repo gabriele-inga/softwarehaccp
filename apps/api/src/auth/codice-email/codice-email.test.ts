@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { CODICE_EMAIL } from '@haccp/shared';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF, registraConfermato } from '../../../test/app-test.js';
 import { codiceErrore, scenario } from '../../../test/scenario.js';
 import { sbloccoAssistitoCodiceEmail } from './sblocco.js';
 
@@ -34,9 +34,7 @@ const get = (url: string, cookie: string) =>
 /** Utente con una membership nel tenant; `ruoliVerifica` = impostazione dell'azienda. */
 async function nuovoUtente(ruolo: string, ruoliVerifica: string[]) {
   const email = `ce-${randomUUID().slice(0, 8)}@esempio.test`;
-  const res = await post('/auth/registrazione', { email, password: PASSWORD, nome: 'Anna' });
-  expect(res.statusCode).toBe(201);
-  const id = res.json<{ utente: { id: string } }>().utente.id;
+  const { id } = await registraConfermato(appTest, { email, password: PASSWORD, nome: 'Anna' });
   const tenantId = await nuovoTenant(ruoliVerifica);
   await membro(id, tenantId, ruolo);
   return { id, email, tenantId };
@@ -159,7 +157,8 @@ describe('login in due fasi', () => {
     );
     expect((await get(`/t/${u.tenantId}/contesto`, sessione)).statusCode).toBe(200);
     expect(await eventi(u.id, 'codice_email_verificato')).toBe(1);
-    expect(await eventi(u.id, 'login')).toBe(1);
+    // Uno dal link di conferma (F-406, prima dell'ingresso nell'azienda), uno dopo il codice.
+    expect(await eventi(u.id, 'login')).toBe(2);
 
     // Lo stesso codice non vale una seconda volta.
     const riuso = await post('/auth/codice/verifica', { codice }, cookie);
@@ -201,7 +200,7 @@ describe('login in due fasi', () => {
     const res = await post('/auth/codice/verifica', { codice: codiceA }, cookieB);
     expect(res.statusCode).toBe(400);
     expect(codiceErrore(res)).toBe('CODICE_NON_VALIDO');
-    expect(await sessioni(a.id)).toBe(1); // solo quella della registrazione
+    expect(await sessioni(a.id)).toBe(1); // solo quella del link di conferma
   });
 
   it('codice scaduto: 400 CODICE_SCADUTO senza penalità; il nuovo codice entra', async () => {

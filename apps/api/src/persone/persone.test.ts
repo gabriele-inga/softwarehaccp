@@ -1,7 +1,7 @@
 /** Persone e inviti (F-020) su PostgreSQL reale: invito, accettazione, regole di docs/08, audit. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
 import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
 
 const appTest = creaAppTest();
@@ -9,16 +9,25 @@ afterAll(appTest.chiudi);
 const { chiama, azienda } = scenario(appTest);
 const { app, admin, email } = appTest;
 
+const PASSWORD = 'una-password-lunga-1';
+
 async function registra(indirizzo: string): Promise<Utente> {
-  const res = await app.inject({
+  const { id, cookie } = await registraConfermato(appTest, {
+    email: indirizzo,
+    password: PASSWORD,
+    nome: 'Luca',
+  });
+  return { id, cookie };
+}
+
+/** F-406: registrazione dal link dell'invito, con il suo token. */
+const registraConInvito = (indirizzo: string, invito: string) =>
+  app.inject({
     method: 'POST',
     url: '/api/v1/auth/registrazione',
     headers: CSRF,
-    payload: { email: indirizzo, password: 'una-password-lunga-1', nome: 'Luca' },
+    payload: { email: indirizzo, password: PASSWORD, nome: 'Luca', invito },
   });
-  const id = res.json<{ utente: { id: string } }>().utente.id;
-  return { id, cookie: cookieDi(res) };
-}
 
 const tokenInviato = (invitoId: string) => {
   const job = email.find(
@@ -65,7 +74,24 @@ describe('inviti', () => {
       'EMAIL_DIVERSA',
     );
 
-    const luca = await registra(indirizzo);
+    // F-406: il token dell'invito vale solo per la sua email; con un'altra risposta neutra.
+    const altra = await registraConInvito(`altra-${randomUUID().slice(0, 8)}@esempio.test`, token);
+    expect(altra.json()).toEqual({ esito: 'email_inviata' });
+    expect(altra.headers['set-cookie']).toBeUndefined();
+    // Con la sua email si entra subito, indirizzo confermato e nessun link di conferma.
+    const conInvito = await registraConInvito(indirizzo.toUpperCase(), token);
+    expect(conInvito.statusCode).toBe(201);
+    const nuovo = conInvito.json<{ utente: { id: string; emailVerificata: boolean } }>().utente;
+    expect(nuovo.emailVerificata).toBe(true);
+    expect(
+      email.some(
+        (j) =>
+          j.modello === 'verifica_email' &&
+          j.destinatario.tipo === 'utente' &&
+          j.destinatario.utenteId === nuovo.id,
+      ),
+    ).toBe(false);
+    const luca: Utente = { id: nuovo.id, cookie: cookieDi(conInvito) };
     const accetta = await pubblico('POST', `/inviti/${token}/accetta`, luca);
     expect(accetta.json()).toEqual({ tenantId: t.slice(3) });
     // F-402 (B-30): l'invito è arrivato a questa email: l'indirizzo risulta confermato.

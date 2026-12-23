@@ -1,9 +1,10 @@
 /** Modelli di registro (F-026) su PostgreSQL reale: template, versioni, permessi, audit. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
 
-const { app, admin, chiudi } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, chiudi } = appTest;
 afterAll(chiudi);
 
 interface Utente {
@@ -12,18 +13,12 @@ interface Utente {
 }
 
 async function utente(): Promise<Utente> {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/registrazione',
-    headers: CSRF,
-    payload: {
-      email: `m-${randomUUID()}@esempio.test`,
-      password: 'una-password-lunga-1',
-      nome: 'M',
-    },
+  const { id, cookie } = await registraConfermato(appTest, {
+    email: `m-${randomUUID()}@esempio.test`,
+    password: 'una-password-lunga-1',
+    nome: 'M',
   });
-  const id = res.json<{ utente: { id: string } }>().utente.id;
-  return { id, cookie: cookieDi(res) };
+  return { id, cookie };
 }
 
 const chiama = (metodo: 'GET' | 'POST' | 'PATCH', url: string, u: Utente, payload?: object) =>

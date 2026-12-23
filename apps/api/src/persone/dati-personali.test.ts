@@ -80,7 +80,8 @@ describe('dati personali', () => {
     expect(res.statusCode).toBe(200);
     const accessi = res.json<{ accessi: { azione: string; dispositivo: string | null }[] }>()
       .accessi;
-    expect(accessi.map((a) => a.azione)).toEqual(['registrazione']);
+    // F-406: il primo accesso è quello del link di conferma (più recente in cima).
+    expect(accessi.map((a) => a.azione)).toEqual(['login', 'registrazione']);
     expect(res.body).not.toContain('Attaccante');
     expect(res.body).not.toContain(amministratore.id);
     expect(

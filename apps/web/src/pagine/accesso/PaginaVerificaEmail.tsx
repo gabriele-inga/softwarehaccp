@@ -17,8 +17,10 @@ export function PaginaVerificaEmail() {
   const verifica = useMutation({
     mutationFn: (valore: string) =>
       api.post('/auth/email/verifica', { token: valore }, schemaEsitoVerificaEmail),
-    // L'avviso "email non confermata" della shell sparisce.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiaviQuery.me }),
+    // F-406: il link può aprire la prima sessione; l'avviso "email non confermata" sparisce.
+    // `all`: la risposta «nessuna sessione» può essere già in memoria.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: chiaviQuery.me, refetchType: 'all' }),
   });
   const { mutate } = verifica;
 
@@ -32,12 +34,30 @@ export function PaginaVerificaEmail() {
       {!token ? <p>{t('mancaCollegamento')}</p> : null}
       {verifica.isPending ? <p role="status">{t('inCorso')}</p> : null}
       {verifica.data ? (
-        <AvvisoOk>{t(verifica.data.giaConfermata ? 'giaConfermata' : 'completata')}</AvvisoOk>
+        <AvvisoOk>
+          {t(
+            verifica.data.giaConfermata
+              ? 'giaConfermata'
+              : verifica.data.accesso
+                ? 'completata'
+                : 'completataAccedi',
+          )}
+        </AvvisoOk>
       ) : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
-      <Link to="/" className="min-h-tocco content-center font-medium text-accento underline">
-        {t('vaiInizio')}
-      </Link>
+      {verifica.data && !verifica.data.accesso ? (
+        <Link
+          to="/accedi"
+          search={{ ritorno: undefined }}
+          className="min-h-tocco content-center font-medium text-accento underline"
+        >
+          {t('vaiAccesso')}
+        </Link>
+      ) : (
+        <Link to="/" className="min-h-tocco content-center font-medium text-accento underline">
+          {t('vaiInizio')}
+        </Link>
+      )}
     </RiquadroAccesso>
   );
 }
