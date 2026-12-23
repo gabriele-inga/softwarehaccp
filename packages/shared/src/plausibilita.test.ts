@@ -1,6 +1,13 @@
 /** F-400 (collaudo B-01, B-02): valori impossibili e insoliti prima del salvataggio. */
 import { describe, expect, it } from 'vitest';
-import { controllaPlausibilita, dataLontana } from './plausibilita.js';
+import {
+  controllaPlausibilita,
+  dataLontana,
+  ESEMPI_PLAUSIBILITA,
+  intervalliDaVoci,
+  intervalliPlausibilita,
+  schemaModificaPlausibilita,
+} from './plausibilita.js';
 import { schemaValori, type CampoModello } from './registri.js';
 
 const oggi = '2026-12-22';
@@ -103,5 +110,70 @@ describe('schemaValori: limiti fisici anche sul server', () => {
   });
   it('accetta valori insoliti ma possibili (−40 °C)', () => {
     expect(schema.safeParse({ t: -40, p: 24 }).success).toBe(true);
+  });
+});
+
+describe('F-407: intervalli dell’azienda', () => {
+  // ESEMPIO – valore dimostrativo (valori di prova, non limiti HACCP).
+  const intervalli = intervalliPlausibilita([
+    { chiave: 'temperatura', min: -25, max: 15 },
+    { chiave: 'date', min: -30, max: 60 },
+    { chiave: 'altri', min: null, max: null },
+    { chiave: 'sconosciuta', min: 0, max: 1 },
+  ]);
+
+  it('usa i valori dell’azienda e, dove mancano, gli esempi', () => {
+    expect(intervalli.temperatura).toEqual({ min: -25, max: 15 });
+    expect(intervalli.altri).toEqual(ESEMPI_PLAUSIBILITA.altri);
+    expect(intervalli.ricevimento).toEqual(ESEMPI_PLAUSIBILITA.ricevimento);
+    expect(
+      controllaPlausibilita(
+        [temperatura],
+        { t: 20 },
+        { oggi, template: 'temperatura', intervalli },
+      ),
+    ).toEqual([{ campo: 't', gravita: 'insolito', motivo: 'intervallo', min: -25, max: 15 }]);
+    expect(
+      controllaPlausibilita([temperatura], { t: 20 }, { oggi, template: 'temperatura' }),
+    ).toEqual([]);
+    expect(dataLontana('2027-03-01', oggi, intervalli)).toBe(true);
+    expect(dataLontana('2026-11-01', oggi, intervalli)).toBe(true);
+    expect(dataLontana('2027-01-10', oggi, intervalli)).toBe(false);
+  });
+
+  it('gli impossibili restano fissi', () => {
+    const larghi = intervalliPlausibilita([{ chiave: 'altri', min: -273, max: 1000 }]);
+    expect(controllaPlausibilita([temperatura], { t: -280 }, { oggi, intervalli: larghi })).toEqual(
+      [{ campo: 't', gravita: 'impossibile', motivo: 'zeroAssoluto' }],
+    );
+  });
+
+  it('dalla risposta dell’api, esempi se non c’è', () => {
+    expect(intervalliDaVoci(undefined)).toEqual(ESEMPI_PLAUSIBILITA);
+    expect(
+      intervalliDaVoci({
+        voci: [
+          {
+            chiave: 'trasporto',
+            esempio: { min: -35, max: 95 },
+            azienda: { min: -20, max: 10 },
+            aggiornatoIl: null,
+          },
+        ],
+      }).trasporto,
+    ).toEqual({ min: -20, max: 10 });
+  });
+
+  it('validazione della modifica', () => {
+    const ok = (voci: unknown) => schemaModificaPlausibilita.safeParse({ voci }).success;
+    expect(ok([{ chiave: 'temperatura', min: 1.1, max: 4.3 }])).toBe(true);
+    expect(ok([{ chiave: 'temperatura', min: null, max: null }])).toBe(true);
+    expect(ok([{ chiave: 'date', min: 0, max: 30 }])).toBe(true);
+    expect(ok([{ chiave: 'temperatura', min: 5, max: 1 }])).toBe(false);
+    expect(ok([{ chiave: 'temperatura', min: 1.25, max: 4 }])).toBe(false);
+    expect(ok([{ chiave: 'altri', min: -274, max: 4 }])).toBe(false);
+    expect(ok([{ chiave: 'date', min: -1.5, max: 30 }])).toBe(false);
+    expect(ok([{ chiave: 'date', min: 5, max: 30 }])).toBe(false);
+    expect(ok([{ chiave: 'date', min: null, max: 30 }])).toBe(false);
   });
 });

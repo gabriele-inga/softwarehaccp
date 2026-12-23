@@ -72,6 +72,8 @@ const sede = {
 const E = 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let corpi: { k: string; corpo: unknown }[] = [];
 let stato = 'nessuna';
+/** F-298: elenco preparato dalla prova (al posto della voce di prova). */
+let elencoFisso: unknown[] | null = null;
 function rispondi(livello = 'scrittura', capacita: string[] = []) {
   const ctx = {
     ...contesto,
@@ -101,7 +103,7 @@ function rispondi(livello = 'scrittura', capacita: string[] = []) {
       'GET /contesto': () => json(ctx),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
-      'GET /export': () => json({ export: stato === 'nessuna' ? [] : [voce()] }),
+      'GET /export': () => json({ export: elencoFisso ?? (stato === 'nessuna' ? [] : [voce()]) }),
       'POST /export': () => {
         stato = 'in_coda';
         return json(voce(), 202);
@@ -114,6 +116,7 @@ function rispondi(livello = 'scrittura', capacita: string[] = []) {
 beforeEach(() => {
   corpi = [];
   stato = 'nessuna';
+  elencoFisso = null;
 });
 
 describe('esportazioni', () => {
@@ -183,5 +186,53 @@ describe('esportazioni', () => {
     await apriPagina(`/t/${T}/esportazioni`);
     expect(await screen.findByRole('button', { name: 'Nuova esportazione' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Tutti i dati dell’azienda' })).toBeNull();
+  });
+
+  it('F-298: ogni riga dice a che cosa si riferisce il file', async () => {
+    const riga = (id: string, tipo: string, altro: Record<string, unknown>) => ({
+      id,
+      tipo,
+      sedeId: null,
+      dal: null,
+      al: null,
+      versione: null,
+      stato: 'in_coda',
+      creatoIl: '2026-12-22T08:00:00.000Z',
+      completatoIl: null,
+      scadeIl: null,
+      impronta: null,
+      url: null,
+      riferimento: null,
+      lotto: null,
+      ...altro,
+    });
+    elencoFisso = [
+      riga('e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f', 'etichetta_prodotto', {
+        riferimento: 'Torta di mele',
+        lotto: 'L-1',
+      }),
+      riga('e2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f', 'etichetta_prodotto', {
+        riferimento: 'Pane al farro',
+        lotto: 'L-2',
+      }),
+      riga('e3000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f', 'allergeni_menu', {
+        riferimento: 'Menu pranzo',
+        versione: 3,
+      }),
+      riga('e4000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f', 'scheda_prodotto', {}),
+      riga('e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f', 'registri', {
+        sedeId: S,
+        riferimento: 'Via Roma 1',
+        dal: '2026-12-01',
+        al: '2026-12-22',
+      }),
+    ];
+    rispondi();
+    await apriPagina(`/t/${T}/esportazioni`);
+    expect((await screen.findAllByText(/Torta di mele · lotto L-1/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Pane al farro · lotto L-2/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Menu pranzo · versione 3/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/tutti i prodotti attivi/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Via Roma 1/).length).toBeGreaterThan(0);
   });
 });

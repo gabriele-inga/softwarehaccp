@@ -89,6 +89,7 @@ export const testiComune = {
     conservazione: 'Conservazione dei dati',
     sedi: 'Sedi e locali',
     punti: 'Punti di controllo',
+    plausibilita: 'Valori poco plausibili',
     gravita: 'Gravità delle non conformità',
     persone: 'Persone',
     categorieDocumento: 'Categorie dei documenti',

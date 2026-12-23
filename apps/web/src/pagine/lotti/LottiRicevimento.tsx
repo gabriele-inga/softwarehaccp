@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryMateriePrime, useLotti } from '../../api/lotti.js';
+import { useIntervalliPlausibilita } from '../../api/plausibilita.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { useNumeri } from '../../componenti/numeri.js';
@@ -75,6 +76,7 @@ export function LottiRicevimento({
   const [salvati, setSalvati] = useState<Lotto[] | null>(null);
   const numeri = useNumeri();
   const oggi = dataLocale(new Date());
+  const intervalli = useIntervalliPlausibilita(tenantId); // F-407
   const cambia = (chiave: number, campi: Partial<RigaModulo>) => {
     setRighe((r) => r.map((x) => (x.chiave === chiave ? { ...x, ...campi } : x)));
   };
@@ -218,7 +220,7 @@ export function LottiRicevimento({
             </Avviso>
           ) : null}
           {/* F-400 (collaudo B-02): scadenza molto lontana (es. 1990 o 2076): da ricontrollare. */}
-          {r.scadenza && dataLontana(r.scadenza, oggi) ? (
+          {r.scadenza && dataLontana(r.scadenza, oggi, intervalli) ? (
             <Avviso tono="attenzione" role="status">
               <p>{numeri.dataLontana}</p>
             </Avviso>

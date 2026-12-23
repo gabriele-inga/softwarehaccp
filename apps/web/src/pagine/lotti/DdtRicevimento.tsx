@@ -3,6 +3,7 @@ import { Avviso } from '@haccp/ui';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSalvaDdt } from '../../api/lotti.js';
+import { useIntervalliPlausibilita } from '../../api/plausibilita.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { CampoFoto } from '../compila/CampoFoto.js';
@@ -21,6 +22,7 @@ export function DdtRicevimento({
   const { t } = useTranslation('lotti');
   const { t: tn } = useTranslation('numeri');
   const oggi = dataLocale(new Date());
+  const intervalli = useIntervalliPlausibilita(tenantId); // F-407
   const salva = useSalvaDdt(tenantId, sedeId);
   const [numero, setNumero] = useState('');
   const [data, setData] = useState(oggi);
@@ -79,7 +81,7 @@ export function DdtRicevimento({
         />
       </div>
       {/* F-400 (collaudo B-02): un DDT del 2099 non si archivia senza un avviso. */}
-      {data > oggi || (data !== '' && dataLontana(data, oggi)) ? (
+      {data > oggi || (data !== '' && dataLontana(data, oggi, intervalli)) ? (
         <Avviso tono="attenzione" role="status">
           <p>{tn(data > oggi ? 'plausibilita.dataFutura' : 'plausibilita.dataLontana')}</p>
         </Avviso>
