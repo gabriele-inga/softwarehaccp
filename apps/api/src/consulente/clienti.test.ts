@@ -15,8 +15,13 @@ interface Cliente {
   punti: number;
   puntiDaConfigurare: number;
   ncAperte: number;
+  ncGravi: number;
   mancati: number;
   scadenze: number;
+  scadute: number;
+  valoriEsempio: number;
+  riesami: number;
+  daApprovare: number;
   stato: string;
 }
 
@@ -132,6 +137,88 @@ describe('i miei clienti', () => {
       scadenze: 0,
       stato: 'in_ordine',
     });
+  });
+
+  it('F-430: NC gravi, scadute, valori di esempio, riesami e approvazioni nell’ambito', async () => {
+    const consulente = await utente('Carla');
+    const f = await azienda();
+    const id = randomUUID();
+    await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+      values (${id}, ${consulente.id}, ${f.tenantId}, 'consulente', 'attivo', false)`;
+    await admin`insert into membership_sede (tenant_id, membership_id, sede_id) values (${f.tenantId}, ${id}, ${f.s1})`;
+    // Una NC grave e una no nella sede 1, una grave nella sede 2 (fuori ambito).
+    const gravita = randomUUID();
+    await admin`insert into gravita_nc (id, tenant_id, nome, ordine, colore)
+      values (${gravita}, ${f.tenantId}, 'Prova grave', 99, 'rosso')`;
+    const nc = async (sedeId: string, grave: boolean) => {
+      const ncId = (
+        await chiama('POST', `${f.t}/sedi/${sedeId}/nc`, f.amministratore, {
+          titolo: 'Prova',
+          rilevataIl: new Date().toISOString(),
+        })
+      ).json<{ id: string }>().id;
+      if (grave) await admin`update non_conformita set gravita_id = ${gravita} where id = ${ncId}`;
+    };
+    await nc(f.s1, true);
+    await nc(f.s1, false);
+    await nc(f.s2, true);
+    // Punti con valori di ESEMPIO: uno per sede.
+    for (const sedeId of [f.s1, f.s2])
+      await chiama('POST', `${f.t}/sedi/${sedeId}/punti-controllo/guidata`, f.amministratore, {
+        template: 'temperatura',
+        apparecchi: [{ nome: 'Frigo' }],
+      });
+    await admin`update punto_controllo set valori_esempio = true where tenant_id = ${f.tenantId}`;
+    // Attestato aziendale scaduto e uno nel preavviso (non ancora scaduto).
+    const addetto = randomUUID();
+    await admin`insert into addetto (id, tenant_id, nome, cognome) values (${addetto}, ${f.tenantId}, 'Ahmed', 'Rossi')`;
+    await admin`insert into attestato_formazione (tenant_id, addetto_id, tipo, rilasciato_il, scade_il, preavviso_giorni)
+      values (${f.tenantId}, ${addetto}, 'Alimentarista', '2020-01-01', '2021-01-01', null),
+        (${f.tenantId}, ${addetto}, 'Allergeni', '2020-01-01', current_date + 5, 30)`;
+    // Piani: aziendale con riesame scaduto e una versione in approvazione; sede 2 fuori ambito.
+    const piano = async (sedeId: string | null) => {
+      const pianoId = randomUUID();
+      await admin`insert into piano (id, tenant_id, sede_id, titolo, riesame_prossimo_il)
+        values (${pianoId}, ${f.tenantId}, ${sedeId}, 'Piano', '2021-01-01')`;
+      await admin`insert into piano_versione (tenant_id, piano_id, numero, stato)
+        values (${f.tenantId}, ${pianoId}, 1, 'in_approvazione')`;
+    };
+    await piano(null);
+    await piano(f.s2);
+
+    const clienti = (await chiama('GET', '/consulente/clienti', consulente)).json<{
+      clienti: Cliente[];
+    }>().clienti;
+    expect(clienti).toHaveLength(1);
+    expect(clienti[0]).toMatchObject({
+      ncAperte: 2,
+      ncGravi: 1,
+      scadenze: 2,
+      scadute: 1,
+      valoriEsempio: 1,
+      riesami: 1,
+      daApprovare: 1,
+      stato: 'attenzione',
+    });
+  });
+
+  it('F-430: la sintesi di 30 aziende resta veloce', async () => {
+    const consulente = await utente('Dario');
+    for (let i = 0; i < 30; i++) {
+      const tenantId = randomUUID();
+      await admin`insert into tenant (id, ragione_sociale, piano) values (${tenantId}, ${`Cliente ${String(i)}`}, 'pro')`;
+      await admin`insert into sede (tenant_id, nome) values (${tenantId}, 'S1'), (${tenantId}, 'S2')`;
+      await admin`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+        values (${consulente.id}, ${tenantId}, 'consulente', 'attivo', true)`;
+    }
+    await chiama('GET', '/consulente/clienti', consulente);
+    const inizio = performance.now();
+    const res = await chiama('GET', '/consulente/clienti', consulente);
+    const durata = performance.now() - inizio;
+    expect(res.json<{ clienti: Cliente[] }>().clienti).toHaveLength(30);
+    // Misura del 23/12/2026 nel diario (docs/progress/2026-12-23-F-430.md); soglia larga per la CI.
+
+    expect(durata).toBeLessThan(3000);
   });
 
   it('cambio di azienda senza nuovo login: nessun dato del cliente A nel cliente B', async () => {
