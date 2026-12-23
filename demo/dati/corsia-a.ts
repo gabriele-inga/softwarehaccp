@@ -26,6 +26,7 @@ import { seminaQualificaFornitori } from './qualifica-fornitori.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
 import { seminaScorte } from './scorte.js';
+import { seminaVerbali } from './verbali.js';
 
 export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-174: manuale HACCP della sede, approvato con firma.
@@ -75,4 +76,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaScorte(ctx);
   // F-106: durata di conservazione della tracciabilità (ESEMPIO), le altre senza limite.
   await seminaConservazione(ctx);
+  // F-436: verbale di visita chiuso (NC, azione fatta e azione scaduta) e una bozza.
+  await seminaVerbali(ctx);
 }

@@ -188,6 +188,8 @@ const PaginaPlanimetrie = daArea('impostazioni', 'PaginaPlanimetrie');
 const PaginaQualificaFornitori = daArea('impostazioni', 'PaginaQualificaFornitori');
 const PaginaIspettore = daArea('pubbliche', 'PaginaIspettore');
 const PaginaRiceviMerce = daArea('produzione', 'PaginaRiceviMerce'); // F-404
+const PaginaVerbali = daArea('verifiche', 'PaginaVerbali'); // F-436
+const PaginaVerbale = daArea('verifiche', 'PaginaVerbale');
 
 // ── fine corsia A ──
 // Le pagine della corsia B sono ancora importate in modo statico (blocco qui sopra): quando
@@ -882,6 +884,17 @@ const plausibilita = createRoute({
   path: '/impostazioni/plausibilita',
   component: PaginaPlausibilita,
 });
+// F-436: verbali di visita della sede corrente e scheda del verbale.
+const verbali = createRoute({
+  getParentRoute: () => tenant,
+  path: '/verbali',
+  component: PaginaVerbali,
+});
+const verbale = createRoute({
+  getParentRoute: () => tenant,
+  path: '/verbali/$sedeId/$verbaleId',
+  component: PaginaVerbale,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -1191,6 +1204,8 @@ const alberoRotte = radice.addChildren([
     scriviDocumento,
     testoDocumento,
     plausibilita, // F-407
+    verbali, // F-436
+    verbale,
 
     // ── fine corsia A ──
     // ── corsia B ──

@@ -60,6 +60,7 @@ import { testiGuida } from './it/guida.js';
 import { testiGiro } from './it/giro.js';
 import { testiCsv } from './it/csv.js';
 import { testiNumeri } from './it/numeri.js';
+import { testiVerbali } from './it/verbali.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -137,6 +138,7 @@ export const it = {
   ...testiGiro,
   ...testiCsv,
   ...testiNumeri,
+  ...testiVerbali,
   // ── fine corsia A ──
   // ── corsia B ──
   ...testiAllergeni,

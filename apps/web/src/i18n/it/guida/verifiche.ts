@@ -104,6 +104,41 @@ export const guidaVerifiche: AreaGuida = {
         'analisi laboratorio campionamento tampone referto microbiologiche esito piano campionamento',
     },
     {
+      id: 'verifiche-verbali',
+      titolo: '[[altro:verbali]]',
+      pagine: ['/t/$tenantId/verbali'],
+      intro:
+        'Il resoconto di una visita nella sede, di solito del consulente: chi c’era, che cosa è stato guardato, che cosa è stato trovato e che cosa si è deciso di fare, con chi lo fa e entro quando.',
+      procedure: [
+        {
+          titolo: 'Scrivere il verbale di una visita',
+          passi: [
+            'Apri [[altro:verbali]] e premi [[verbali:nuovo]]: si apre una bozza con la data di oggi.',
+            'Compila [[verbali:campi.dataVisita]], [[verbali:campi.presenti]] e [[verbali:campi.puntiVerificati]].',
+            'Per ogni cosa trovata premi [[verbali:rilievi.aggiungi]]. Spunta [[verbali:rilievi.apriNc]] se il rilievo va trattato come non conformità.',
+            'Per ogni cosa da fare premi [[verbali:azioni.aggiungi]] e scrivi [[verbali:azioni.descrizione]], [[verbali:azioni.responsabile]] e [[verbali:azioni.scadenza]].',
+            'Premi [[verbali:salva]]. Puoi tornare sulla bozza quante volte vuoi.',
+          ],
+        },
+        {
+          titolo: 'Chiudere il verbale',
+          passi: [
+            'Quando il verbale è completo premi [[verbali:chiudi]] e conferma.',
+            'Per ogni rilievo spuntato si apre una non conformità, che raggiungi con [[verbali:rilievi.ncAperta]].',
+            'Con [[verbali:pdf]] prepari il PDF da dare all’azienda.',
+          ],
+        },
+      ],
+      daSapere: [
+        'Dopo la chiusura il verbale non si modifica più: si possono solo segnare le azioni come [[verbali:azioni.fatta]].',
+        'Le azioni da fare compaiono nello scadenziario del consulente fino a quando non sono segnate come fatte.',
+        'Il verbale resta all’azienda anche quando il consulente non ne fa più parte.',
+        'Per scrivere e chiudere i verbali serve il permesso di scrittura sul piano HACCP; per aprire le non conformità alla chiusura anche quello sulle non conformità.',
+        'Non scrivere nel verbale dati sulla salute delle persone.',
+      ],
+      parole: 'verbale visita consulente sopralluogo rilievi azioni concordate scadenza resoconto',
+    },
+    {
       id: 'verifiche-attrezzature',
       titolo: '[[altro:attrezzature]]',
       pagine: ['/t/$tenantId/impostazioni/attrezzature'],

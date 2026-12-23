@@ -371,6 +371,12 @@ const SEZIONI = [
             etichetta: 'altro:analisi',
             visibile: unaTra(ha('piano'), ha('registri')),
           },
+          // F-436: verbali delle visite (di solito del consulente).
+          {
+            to: '/t/$tenantId/verbali',
+            etichetta: 'altro:verbali',
+            visibile: ha('piano'),
+          },
         ],
       },
       {

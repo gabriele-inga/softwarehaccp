@@ -672,7 +672,7 @@ Verbale di una visita in una sede (di solito del consulente, docs/ricerche/F-433
 | `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
 | `data_visita` | date not null | |
 | `presenti`, `punti_verificati`, `note` | text | testo libero |
-| `rilievi` | jsonb array | `[{id, testo, ncId?}]`; `ncId` = NC aperta dal rilievo |
+| `rilievi` | jsonb array | `[{id, testo, apriNc, ncId}]`; `apriNc` = apri una NC alla chiusura, `ncId` = la NC aperta |
 | `azioni` | jsonb array | `[{id, descrizione, responsabile, scadenza (YYYY-MM-DD), rilievoId?, fattaIl?}]` |
 | `stato` | text | `bozza` / `chiuso` |
 | `redatto_da`, `chiuso_da` | uuid → utente | |
