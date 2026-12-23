@@ -207,4 +207,21 @@ describe('i miei clienti', () => {
       `/t/${T}/attrezzature/7f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/8f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
     );
   });
+
+  it('F-435: lo scadenziario si filtra per tipo, anche campionamenti e fornitori', async () => {
+    rispondi();
+    await apriPagina('/clienti');
+    await screen.findByRole('link', { name: 'Apri Trattoria' });
+    fireEvent.click(screen.getByRole('button', { name: 'Scadenziario' }));
+    await screen.findByRole('button', { name: 'Apri Forno — Taratura in Trattoria' });
+    // Sul telefono i filtri stanno nel pannellino «Filtri».
+    const apriFiltri = screen.queryByRole('button', { name: /^Filtri/ });
+    if (apriFiltri) fireEvent.click(apriFiltri);
+    const tipo = screen.getByRole('combobox', { name: 'Tipo' });
+    expect(within(tipo).getByRole('option', { name: 'Campionamento (analisi)' })).toBeDefined();
+    expect(within(tipo).getByRole('option', { name: 'Rivalutazione del fornitore' })).toBeDefined();
+    fireEvent.change(tipo, { target: { value: 'riesame' } });
+    expect(screen.queryByRole('button', { name: 'Apri Forno — Taratura in Trattoria' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Apri Piano HACCP in Bar Centrale' })).toBeDefined();
+  });
 });
