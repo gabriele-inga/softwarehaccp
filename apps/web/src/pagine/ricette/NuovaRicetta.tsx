@@ -2,6 +2,7 @@ import { TIPI_RICETTA, type Ricetta, type TipoRicetta } from '@haccp/shared';
 import { Selezione } from '@haccp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErroreApi } from '../../api/errori.js';
 import { useInvioUnico } from '../../api/invio-unico.js';
 import { useRicette } from '../../api/ricette.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -29,6 +30,8 @@ export function NuovaRicetta({
   // la ricetta creata si apre invece di «Esiste già una ricetta con questo nome».
   const invio = useInvioUnico();
   const [id] = useState(() => crypto.randomUUID());
+  // F-411: il nome già usato si segnala accanto al campo, non in fondo al modulo.
+  const doppio = crea.error instanceof ErroreApi && crea.error.codice === 'NOME_DUPLICATO';
   return (
     <PannelloModulo
       titolo={t('nuova')}
@@ -44,15 +47,22 @@ export function NuovaRicetta({
       azione={t('crea')}
       azioneInCorso={t('salvataggio')}
       inCorso={crea.isPending}
-      avviso={crea.error ? <ErroreRicetta errore={crea.error} nomi={nomi} /> : null}
+      avviso={crea.error && !doppio ? <ErroreRicetta errore={crea.error} nomi={nomi} /> : null}
     >
       <Campo
         data-autofocus=""
         etichetta={t('nome')}
         value={nome}
-        errori={tentato && !nome.trim() ? [t('erroreNome')] : undefined}
+        errori={
+          tentato && !nome.trim()
+            ? [t('erroreNome')]
+            : doppio
+              ? [t('errori.nomeDuplicato')]
+              : undefined
+        }
         onChange={(e) => {
           setNome(e.target.value);
+          if (doppio) crea.reset();
         }}
       />
       <label className="flex flex-col gap-1">

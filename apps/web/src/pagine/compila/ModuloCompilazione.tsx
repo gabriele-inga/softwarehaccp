@@ -18,6 +18,7 @@ import { Delete } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { useIntervalliPlausibilita } from '../../api/plausibilita.js';
 import { useNumeri } from '../../componenti/numeri.js';
 import { CampoAllegato } from './CampoAllegato.js';
 import { CampoFoto } from './CampoFoto.js';
@@ -529,6 +530,8 @@ export function ModuloCompilazione({
   errore: unknown;
   onConferma: (d: DatiConfermati) => void;
 }) {
+  // F-407: intervalli «poco plausibile» dell'azienda (esempi finché non arrivano).
+  const intervalli = useIntervalliPlausibilita(tenantId);
   const { t } = useTranslation('compila');
   const idMotivo = useId();
   const campi = dati.campi.filter(campoSupportato);
@@ -570,6 +573,7 @@ export function ModuloCompilazione({
   const plausibilita = controllaPlausibilita(campi, calcolati, {
     oggi: dataLocale(new Date()),
     template: dati.template,
+    intervalli,
   });
   const impossibili = plausibilita.filter((a) => a.gravita === 'impossibile');
   const insoliti = plausibilita.filter((a) => a.gravita === 'insolito');
