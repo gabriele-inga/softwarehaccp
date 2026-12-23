@@ -93,7 +93,7 @@ export const testiModelli = {
     sede: 'Sede: {{nome}}',
     nessunaSede: 'Aggiungi prima una sede.',
     avviso:
-      'Limiti, frequenze e azioni correttive vanno definiti dal consulente HACCP: il software non propone valori.',
+      'Limiti, frequenze e azioni correttive li decide il consulente HACCP: il software non propone valori. Se non hai un consulente, puoi impostarli tu da qui.',
     nessuno: 'Nessun punto di controllo in questa sede.',
     configurato: 'Configurato',
     incompleto: 'Configurazione incompleta',
@@ -144,11 +144,12 @@ export const testiModelli = {
     // Modifica
     nome: 'Nome',
     limiti: 'Limiti',
-    aiutoLimiti: 'Lascia vuoto dove non c’è un limite. Estremi compresi.',
+    aiutoLimiti:
+      'Lascia vuoto dove non c’è un limite. Anche i valori uguali al minimo o al massimo vanno bene.',
     minimo: '{{campo}}: minimo{{unita}}',
     massimo: '{{campo}}: massimo{{unita}}',
-    atteso: '{{campo}}: valore atteso',
-    nessunLimite: 'Nessun limite',
+    atteso: '{{campo}}: che cosa ti aspetti?',
+    nessunLimite: 'Va bene tutto (nessun limite)',
     si: 'Sì',
     no: 'No',
     ammessi: '{{campo}}: valori ammessi',

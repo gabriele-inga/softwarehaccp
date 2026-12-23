@@ -59,7 +59,7 @@ export const testiMenu = {
       ricette: 'Ricette e prodotti',
       materie: 'Materie prime e allergeni',
       etichette: 'Etichette e giacenze',
-      foodCost: 'Food cost',
+      foodCost: 'Costo delle ricette',
       piano: 'Piano HACCP',
       manuale: 'Manuale e procedure',
       documenti: 'Documenti',
@@ -83,7 +83,7 @@ export const testiMenu = {
     pagine: {
       controlliOggi: 'Controlli di oggi',
       pulizie: 'Pulizie da fare',
-      scansiona: 'Scansiona QR',
+      scansiona: 'Leggi il codice QR',
       registri: 'Registri',
       storicoPulizie: 'Storico delle pulizie',
       nc: 'Non conformità',
@@ -91,7 +91,7 @@ export const testiMenu = {
       documenti: 'Documenti',
       modelliDocumento: 'Modelli di documento',
       preparazioneControllo: 'Preparazione al controllo',
-      ispezione: 'Ispezione in corso',
+      ispezione: 'Mostra i registri a un ispettore',
     },
     profilo: {
       apri: 'Menu del profilo',

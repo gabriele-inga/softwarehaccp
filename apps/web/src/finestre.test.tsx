@@ -153,7 +153,7 @@ describe('finestre sopra il programma', () => {
     rispondi();
     await apriPagina(`/t/${A}`);
     const dialogo = await dalMenu('Crea un’altra azienda');
-    fireEvent.input(within(dialogo).getByLabelText('Ragione sociale'), {
+    fireEvent.input(within(dialogo).getByLabelText('Nome dell’azienda (ragione sociale)'), {
       target: { value: 'Bar' },
     });
     fireEvent.keyDown(dialogo, { key: 'Escape' });

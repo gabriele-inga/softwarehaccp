@@ -172,7 +172,9 @@ export function PaginaFoodCost() {
   const mancano = (p: VoceFoodCost) =>
     p.mancanze.length > 0 ? (
       <span className="block text-sm text-neutro-600">
-        {t('mancano', { nomi: p.mancanze.join(', ') })}
+        {p.mancanze.length === 1 && p.mancanze[0] === p.nome
+          ? t('ricettaVuota')
+          : t('mancano', { nomi: p.mancanze.join(', ') })}
       </span>
     ) : null;
   const percentuale = (n: number | null) =>

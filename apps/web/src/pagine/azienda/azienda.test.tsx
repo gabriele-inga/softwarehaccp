@@ -99,7 +99,7 @@ describe('crea la tua azienda', () => {
     ).toBeDefined();
     expect(router.state.location.pathname).toBe('/crea-azienda');
 
-    compila('Ragione sociale', 'Trattoria da Esempio');
+    compila('Nome dell’azienda (ragione sociale)', 'Trattoria da Esempio');
     compila(/Partita IVA/, '12345678901');
     fireEvent.click(screen.getByRole('button', { name: 'Crea l’azienda' }));
     expect(await screen.findByText('Partita IVA non valida: controlla le cifre')).toBeDefined();
@@ -161,7 +161,7 @@ describe('anagrafica', () => {
         json({ url: 'http://storage.test/logo.png', scadeIl: new Date().toISOString() }),
     });
     await apriPagina(`/t/${TENANT}/impostazioni/azienda`);
-    const ragione = await screen.findByLabelText('Ragione sociale');
+    const ragione = await screen.findByLabelText('Nome dell’azienda (ragione sociale)');
     expect((ragione as HTMLInputElement).value).toBe('Trattoria da Esempio');
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
@@ -170,7 +170,7 @@ describe('anagrafica', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
-    compila('Ragione sociale', 'Trattoria Nuova');
+    compila('Nome dell’azienda (ragione sociale)', 'Trattoria Nuova');
     fireEvent.click(screen.getByRole('button', { name: 'Salva le modifiche' }));
     expect(await screen.findByText('Dati salvati.')).toBeDefined();
     expect(corpi('PATCH', `/api/v1/t/${TENANT}/azienda`)[0]).toMatchObject({
@@ -207,7 +207,9 @@ describe('anagrafica', () => {
     expect(
       await screen.findByText('Puoi consultare questi dati ma non modificarli.'),
     ).toBeDefined();
-    expect((screen.getByLabelText('Ragione sociale') as HTMLInputElement).disabled).toBe(true);
+    expect(
+      (screen.getByLabelText('Nome dell’azienda (ragione sociale)') as HTMLInputElement).disabled,
+    ).toBe(true);
     expect(screen.queryByRole('button', { name: 'Salva le modifiche' })).toBeNull();
     expect(screen.queryByLabelText('Carica un logo')).toBeNull();
   });

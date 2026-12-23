@@ -206,7 +206,7 @@ describe('food cost', () => {
     schermoLargo();
     rispondi();
     const { router } = await apriPagina(`/t/${T}/food-cost`);
-    const tabella = await screen.findByRole('table', { name: 'Food cost' });
+    const tabella = await screen.findByRole('table', { name: 'Costo delle ricette' });
     const riga = within(tabella).getByRole('row', { name: /Pasta fresca/ });
     // L'ultima cella ha solo il pulsante dei parametri.
     const celle = within(riga).getAllByRole('cell').slice(0, 5).map(piano);
@@ -222,7 +222,7 @@ describe('food cost', () => {
     });
     // La spiegazione lunga sta nell'aiuto.
     expect(screen.queryByText(/Costo delle materie prime dalla ricetta/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Aiuto: Food cost' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aiuto: Costo delle ricette' }));
     expect(await screen.findByText(/Costo delle materie prime dalla ricetta/)).toBeDefined();
   });
 

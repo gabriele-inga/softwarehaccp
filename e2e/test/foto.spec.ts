@@ -28,7 +28,7 @@ test('Foto sulla registrazione', async ({ page, dati }, info) => {
     await page.getByRole('button', { name: c, exact: true }).click();
   }
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+  await expect(page.getByText('Fatto! Valori nei limiti.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Vedi la registrazione', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Foto' }).getByRole('img')).toBeVisible();

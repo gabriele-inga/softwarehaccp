@@ -20,8 +20,8 @@ test('Food cost: costo dei ravioli, dati incompleti della pizza, filtro e parame
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Food cost' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Food cost' })).toBeVisible();
+  await page.getByRole('link', { name: 'Costo delle ricette' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Costo delle ricette' })).toBeVisible();
 
   // F-270: tabella da 1280 px (valori sotto le colonne), righe con le parole sul telefono.
   const ravioli = page.getByTestId('food-cost').filter({ hasText: 'Ravioli ricotta e mozzarella' });

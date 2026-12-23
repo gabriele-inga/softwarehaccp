@@ -45,7 +45,7 @@ test('Registri a evento: scongelamento collegato a una preparazione, durata calc
   if (info.project.name !== 'desktop') return;
   await page.getByRole('button', { name: 'Conferma' }).click();
   // F-274: questo punto non ha limiti, quindi l'esito è neutro anche tra i «Fatti oggi».
-  await expect(page.getByText(/^Registrazione salvata, senza limite:/)).toBeVisible();
+  await expect(page.getByText(/^Registrazione salvata\. Nessun limite impostato:/)).toBeVisible();
   // La demo ha già uno scongelamento di oggi: si cerca proprio quello appena registrato.
   const nuova = await page
     .getByRole('link', { name: 'Vedi la registrazione' })
@@ -57,5 +57,5 @@ test('Registri a evento: scongelamento collegato a una preparazione, durata calc
     .getByRole('listitem')
     .filter({ has: page.locator(`a[href="${nuova ?? ''}"]`) });
   await expect(voce).toContainText('Scongelamento in cella');
-  await expect(voce.getByText('senza limite')).toBeVisible();
+  await expect(voce.getByText('nessun limite impostato')).toBeVisible();
 });

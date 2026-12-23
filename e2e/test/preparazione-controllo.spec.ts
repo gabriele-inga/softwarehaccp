@@ -93,7 +93,7 @@ test('Preparazione al controllo: voci dai dati, link e stati neutri', async ({ p
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
+  await page.getByRole('link', { name: 'Mostra i registri a un ispettore' }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ispezione in corso' })).toBeVisible();
   await page
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
