@@ -26,6 +26,7 @@ import {
   schemaElencoExport,
   schemaErrore,
   schemaExport,
+  schemaParametriAllergeniMenu,
   schemaParametriPiano,
   schemaParametriRegistri,
   schemaParametriTenant,
@@ -41,6 +42,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
+import { lettoreNomi, riferimentoExport, type LettoreNomi } from './descrizione.js';
 import { ErroreApi, inviaErrore } from '../errori.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import { versioneLeggibile } from '../piano/in-vigore.js';
@@ -115,19 +117,25 @@ function periodo(e: RigaExport): {
 } {
   const p = schemaParametriRegistri.safeParse(e.parametri);
   const v = schemaParametriPiano.safeParse(e.parametri);
+  // F-298: anche la versione del cartello o della scheda allergeni del menu.
+  const m = e.tipo === 'allergeni_menu' ? schemaParametriAllergeniMenu.safeParse(e.parametri) : null;
   return {
     dal: p.success ? p.data.dal : null,
     al: p.success ? p.data.al : null,
-    versione: v.success ? v.data.numero : null,
+    versione: v.success ? v.data.numero : m?.success ? m.data.versione : null,
   };
 }
 
-/** Esportazione come la vede l'api (usata anche dalla stampa delle etichette F-307). */
+/**
+ * Esportazione come la vede l'api (usata anche dalla stampa delle etichette F-307). F-298: con il
+ * riferimento (prodotto, menu, sede…) letto nella transazione dell'azienda.
+ */
 export async function pubblico(
   tx: Tx,
   e: RigaExport,
   archivio: ArchivioFile,
   adesso: Date,
+  nomi: LettoreNomi = lettoreNomi(tx),
 ): Promise<Export> {
   const scaduto = e.stato === 'completato' && e.scadeIl !== null && e.scadeIl <= adesso;
   let url: string | null = null;
@@ -151,6 +159,7 @@ export async function pubblico(
     impronta: e.impronta,
     url,
     ...periodo(e),
+    ...(await riferimentoExport(e, nomi)),
   };
 }
 
@@ -361,8 +370,9 @@ export function rotteExport(
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const adesso = new Date();
         const righe = await elencoExport(tx);
+        const nomi = lettoreNomi(tx);
         const elenco = [];
-        for (const r of righe) elenco.push(await pubblico(tx, r, archivio, adesso));
+        for (const r of righe) elenco.push(await pubblico(tx, r, archivio, adesso, nomi));
         return { export: elenco };
       });
     },

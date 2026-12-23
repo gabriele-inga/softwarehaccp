@@ -204,8 +204,15 @@ export const schemaExport = z
     /** F-077: periodo dei registri. */
     dal: z.iso.date().nullable(),
     al: z.iso.date().nullable(),
-    /** F-078: numero della versione del piano. */
+    /** F-078: numero della versione del piano; F-298: anche del cartello allergeni del menu. */
     versione: z.number().int().nullable(),
+    /**
+     * F-298: a che cosa si riferisce il file (prodotto, menu, modello, sede…), letto dai dati
+     * dell'azienda; `null` se riguarda tutta l'azienda o non è più visibile.
+     */
+    riferimento: z.string().nullable(),
+    /** F-298: lotto dell'etichetta di prodotto. */
+    lotto: z.string().nullable(),
     stato: z.enum(STATI_EXPORT),
     creatoIl: z.iso.datetime({ offset: true }),
     completatoIl: z.iso.datetime({ offset: true }).nullable(),
