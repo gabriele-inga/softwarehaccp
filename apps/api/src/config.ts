@@ -44,7 +44,18 @@ const schemaEnv = z.object({
   // F-082: limiti sulle rotte di accesso (disattivabili solo fuori produzione, es. test E2E) e
   // fiducia nell'header X-Forwarded-For del reverse proxy (per l'IP dei limiti).
   LIMITI_ACCESSO: z.enum(['attivi', 'disattivati']).default('attivi'),
-  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  // F-410: login falliti da un solo indirizzo in 15 minuti prima di fermarlo (chi prova molte
+  // email). Contano solo i falliti: i colleghi sullo stesso wifi non si bloccano a vicenda.
+  // ESEMPIO – valore dimostrativo
+  LOGIN_FALLITI_PER_IP: z.coerce.number().int().min(1).max(100_000).default(100),
+  // `true` = fidati di ogni proxy; `false` = nessuno; altrimenti chi è fidato, come lo intende
+  // Fastify: `loopback` (il proxy sulla stessa macchina, es. Caddy sul VPS), indirizzi o reti
+  // separati da virgole (`10.0.0.0/8,127.0.0.1`), `linklocal`, `uniquelocal`.
+  TRUST_PROXY: z
+    .string()
+    .trim()
+    .regex(/^(true|false|[A-Za-z0-9.:/, ]+)$/, { error: 'TRUST_PROXY non valido' })
+    .default('false'),
   // F-100: ClamAV (clamd) per la scansione dei file caricati, es. `tcp://clamav:3310`;
   // assente = antivirus non configurato (i file restano con scansione `n/d`).
   CLAMAV_URL: z
@@ -86,7 +97,13 @@ export interface ConfigApi {
   /** F-100: antivirus configurato (la scansione la fa il worker con lo stesso `CLAMAV_URL`). */
   antivirus: boolean;
   /** F-082: limiti di accesso, HSTS (in produzione) e proxy fidato. */
-  sicurezza: { limitiAccesso: boolean; hsts: boolean; trustProxy: boolean };
+  sicurezza: {
+    limitiAccesso: boolean;
+    hsts: boolean;
+    /** Opzione `trustProxy` di Fastify: per chi vale l'header X-Forwarded-For. */
+    trustProxy: boolean | string;
+    loginFallitiPerIp: number;
+  };
   /** F-015: livello del log; DSN degli errori remoti (assente = disattivato) e ambiente. */
   log: { livello: string; dsnErrori?: string; ambiente: string };
   /** F-092: file del battito del worker controllato da `/ready` (assente = non controllato). */
@@ -164,7 +181,9 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     sicurezza: {
       limitiAccesso: e.LIMITI_ACCESSO === 'attivi',
       hsts: produzione,
-      trustProxy: e.TRUST_PROXY === 'true',
+      trustProxy:
+        e.TRUST_PROXY === 'true' ? true : e.TRUST_PROXY === 'false' ? false : e.TRUST_PROXY,
+      loginFallitiPerIp: e.LOGIN_FALLITI_PER_IP,
     },
     ...(e.WORKER_BATTITO_FILE ? { battitoWorkerFile: e.WORKER_BATTITO_FILE } : {}),
     log: {

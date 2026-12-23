@@ -87,6 +87,7 @@ const app = buildApp({
   documentazione: config.documentazione,
   fastify: { ...opzioniLog(config.log.livello), trustProxy: config.sicurezza.trustProxy },
   limitiAccesso: config.sicurezza.limitiAccesso,
+  loginFallitiPerIp: config.sicurezza.loginFallitiPerIp,
   ...(config.antivirus
     ? {
         accodaScansione: async (job: JobScansione) => {

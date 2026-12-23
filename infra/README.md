@@ -85,6 +85,15 @@ Tutto il resto è chiuso dal firewall (`ufw`, configurato da `installa.sh`): Pos
 solo attraverso l'api con URL firmati a scadenza breve. `prova.sh` controlla nella CI sia il
 firewall sia le porte locali.
 
+- **Indirizzo dei clienti (F-410):** i limiti di accesso e il registro degli accessi usano
+  l'indirizzo di chi si collega. Caddy lo passa all'api nell'header `X-Forwarded-For` (senza
+  `trusted_proxies` non si fida di quello scritto dal cliente) e l'api lo legge solo dalle
+  richieste del proxy locale: `TRUST_PROXY=loopback` in `/etc/haccp/haccp.env`. Su
+  un'installazione di prima c'è `TRUST_PROXY=true`: va cambiato a mano in `loopback` (poi
+  `sudo systemctl restart haccp-api`). Senza, tutti i clienti avrebbero l'indirizzo di Caddy.
+  Contano solo i login falliti: per coppia indirizzo + email e, con la soglia larga
+  `LOGIN_FALLITI_PER_IP` (100 in 15 minuti, valore di esempio), per indirizzo.
+
 - **TLS:** con `URL_PUBBLICO=https://…` Caddy ottiene e rinnova da solo il certificato di
   Let's Encrypt (servono il record DNS verso il VPS e le porte 80 e 443 aperte) e rimanda
   `http://` a `https://`. Le pagine e le risposte dell'api hanno l'header HSTS (un anno,
