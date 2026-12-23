@@ -213,6 +213,7 @@ describe('ruoli e configurazione RLS', () => {
       'tenant',
       'traduzione_etichetta',
       'valutazione_fornitore',
+      'verbale_visita',
       'verifica_interna',
       'verifica_strumento',
       'voce_campionamento',

@@ -184,6 +184,7 @@ const MAI_CANCELLATI = [
   'segnalazione_personale',
   'conservazione_dati',
   'intervallo_plausibilita',
+  'verbale_visita',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -321,6 +322,7 @@ const GRANT_ATTESI: Record<string, string> = {
   conservazione_dati: 'SIU',
   // F-407: «torna al valore di esempio» salva min/max vuoti (mai cancellata).
   intervallo_plausibilita: 'SIU',
+  verbale_visita: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

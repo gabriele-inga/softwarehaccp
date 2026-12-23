@@ -1443,6 +1443,20 @@
       "when": 1798001093890,
       "tag": "0205_plausibilita_azienda_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1798031059097,
+      "tag": "0206_verbale_visita",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1798031087100,
+      "tag": "0207_verbale_visita_rls",
+      "breakpoints": true
     }
   ]
 }
