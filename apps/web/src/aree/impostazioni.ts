@@ -6,6 +6,7 @@ export { PaginaAddetti } from '../pagine/addetti/PaginaAddetti.js';
 export { PaginaAvvio } from '../pagine/avvio/PaginaAvvio.js';
 export { PaginaAzienda } from '../pagine/azienda/PaginaAzienda.js';
 export { PaginaConservazione } from '../pagine/conservazione/PaginaConservazione.js';
+export { PaginaPlausibilita } from '../pagine/plausibilita/PaginaPlausibilita.js'; // F-407
 export { PaginaDatiLegali } from '../pagine/dati-legali/PaginaDatiLegali.js';
 export { PaginaDispositivi } from '../pagine/dispositivi/PaginaDispositivi.js';
 export { PaginaCategorie } from '../pagine/documenti/PaginaCategorie.js';
