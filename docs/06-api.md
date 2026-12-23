@@ -528,3 +528,15 @@ Reg. (CE) 852/2004, all. II, cap. XI bis; ricerca `docs/ricerche/F-233-cultura-s
 
 - PDF del piano (F-078): dopo la sezione `cultura_sicurezza` il worker aggiunge "Evidenze registrate nel programma al …" (conteggi della sede del piano, o di tutte le sedi per un piano aziendale, alla data del documento). Non fa parte dello snapshot approvato né dell'impronta.
 - La checklist di verifica di esempio (`CHECKLIST_CULTURA_ESEMPIO`) si crea con `POST /t/:t/checklist-verifica` (F-098, funzione `audit_interni`): nessuna frequenza, la verifica si pianifica a mano.
+
+### Verbali di visita (F-436)
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET · POST | `/t/:t/sedi/:s/verbali` | Elenco dal più recente · nuovo verbale in bozza `{dataVisita, presenti?, puntiVerificati?, rilievi[{testo, apriNc?}], azioni[{descrizione, responsabile, scadenza, rilievoId?}], note?}` (al massimo 100 rilievi e 100 azioni; gli id li assegna il server) | piano (lettura · scrittura) | crea |
+| GET · PUT | `/t/:t/sedi/:s/verbali/:id` | Dettaglio · modifica della bozza (sostituisce tutti i campi; un rilievo o un'azione con l'id già salvato lo conserva; un'azione può richiamare solo un rilievo già salvato del verbale, altrimenti 422 `RILIEVO_NON_VALIDO`); verbale chiuso ⇒ 409 `VERBALE_CHIUSO` | piano (lettura · scrittura) | modifica |
+| POST | `/t/:t/sedi/:s/verbali/:id/chiudi` | Chiude il verbale (poi non si modifica più, anche per il trigger del DB) e apre una NC con origine `manuale` per ogni rilievo con `apriNc` (`ncId` nel rilievo); già chiuso ⇒ 409 `VERBALE_CHIUSO` | piano:scrittura (+ nc:scrittura se apre NC) | chiude |
+| POST | `/t/:t/sedi/:s/verbali/:id/azioni/:azioneId` | `{fatta}`: segna l'azione come fatta oggi (`fattaIl`, giorno locale) o toglie il segno; vale anche a verbale chiuso | piano:scrittura | modifica |
+
+- PDF: `POST /t/:t/export {tipo: 'verbale_visita', sedeId, verbaleId}` (piano in lettura sulla sede; verbale di un'altra sede ⇒ 404), con l'avvertenza di `packages/pdf-templates/src/disclaimer.ts`.
+- Le azioni non fatte dei verbali chiusi entrano nello scadenziario del consulente (`GET /consulente/scadenze`, tipo `azione_verbale`, percorso `/t/:t/verbali/:s/:id`, lettura del piano) e nei conteggi `scadenze`/`scadute` di `GET /consulente/clienti`.
+- Il verbale resta all'azienda anche quando il consulente non ne fa più parte (mai cancellato).

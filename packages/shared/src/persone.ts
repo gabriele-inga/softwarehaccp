@@ -213,6 +213,8 @@ export const TIPI_SCADENZA_CONSULENTE = [
   // F-435: campionamenti del piano delle analisi e rivalutazioni dei fornitori.
   'campionamento',
   'fornitore',
+  // F-436: azioni concordate nei verbali di visita.
+  'azione_verbale',
 ] as const;
 export type TipoScadenzaConsulente = (typeof TIPI_SCADENZA_CONSULENTE)[number];
 export const STATI_SCADENZA_CONSULENTE = ['scaduta', 'in_scadenza', 'prevista'] as const;

@@ -545,6 +545,8 @@ export {
 export { tuttiIFornitori } from './fornitori.js';
 // F-401: invii ripetuti e modifiche concorrenti.
 export * from './idempotenza.js';
+// F-436: verbali di visita.
+export * from './verbali.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

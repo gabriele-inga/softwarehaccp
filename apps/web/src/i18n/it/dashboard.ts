@@ -335,6 +335,7 @@ export const testiDashboard = {
       manutenzione_intervento: 'intervento di manutenzione',
       strumento_misura: 'strumento di misura',
       verifica_interna: 'verifica interna',
+      verbale_visita: 'verbale di visita',
       fornitore: 'fornitore',
       materia_prima: 'materia prima',
       lotto: 'lotto',

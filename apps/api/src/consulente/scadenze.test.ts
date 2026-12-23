@@ -11,6 +11,7 @@ const { admin } = appTest;
 
 interface Voce {
   tenantId: string;
+  id: string;
   tipo: string;
   nome: string;
   sedeId: string | null;
@@ -188,5 +189,43 @@ describe('scadenziario del consulente', () => {
     // Qualifica dei fornitori spenta: nessuna rivalutazione, come negli avvisi del worker.
     await admin`update qualifica_fornitori_config set attiva = false where tenant_id = ${a.tenantId}`;
     expect((await leggi()).map((v) => v.nome)).toEqual(['Tampone A']);
+  });
+
+  // F-436: azioni concordate nei verbali di visita chiusi e non ancora fatte.
+  it('azioni dei verbali: solo verbali chiusi, azioni non fatte, sedi consentite', async () => {
+    const consulente = await utente('Sara');
+    const a = await azienda();
+    const id = randomUUID();
+    await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+      values (${id}, ${consulente.id}, ${a.tenantId}, 'consulente', 'attivo', false)`;
+    await admin`insert into membership_sede (tenant_id, membership_id, sede_id) values (${a.tenantId}, ${id}, ${a.s1})`;
+    const verbale = async (sedeId: string, chiuso: boolean, azioni: object[]) => {
+      const v = randomUUID();
+      await admin`insert into verbale_visita (id, tenant_id, sede_id, data_visita, azioni, redatto_da, stato, chiuso_il, chiuso_da)
+        values (${v}, ${a.tenantId}, ${sedeId}, '2021-01-02', ${admin.json(azioni as never)}, ${consulente.id},
+          ${chiuso ? 'chiuso' : 'bozza'}, ${chiuso ? new Date() : null}, ${chiuso ? consulente.id : null})`;
+      return v;
+    };
+    const azione = (descrizione: string, scadenza: string, fattaIl?: string) => ({
+      id: randomUUID(),
+      descrizione,
+      responsabile: 'Titolare',
+      scadenza,
+      rilievoId: null,
+      ...(fattaIl ? { fattaIl } : {}),
+    });
+    const cappa = azione('Pulire la cappa', '2021-01-10');
+    const v1 = await verbale(a.s1, true, [cappa, azione('Già fatta', '2021-01-10', '2021-01-05')]);
+    await verbale(a.s1, false, [azione('In bozza', '2021-01-10')]);
+    await verbale(a.s2, true, [azione('Altra sede', '2021-01-10')]);
+
+    const res = await chiama('GET', '/consulente/scadenze', consulente);
+    const voci = res.json<{ scadenze: Voce[] }>().scadenze;
+    expect(voci.map((v) => [v.tipo, v.nome])).toEqual([
+      ['azione_verbale', 'Pulire la cappa — Titolare'],
+    ]);
+    expect(voci[0]?.id).toBe(cappa.id);
+    expect(voci[0]?.stato).toBe('scaduta');
+    expect(voci[0]?.percorso).toBe(`/t/${a.tenantId}/verbali/${a.s1}/${v1}`);
   });
 });

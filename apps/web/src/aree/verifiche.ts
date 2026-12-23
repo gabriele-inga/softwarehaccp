@@ -17,6 +17,8 @@ export { PaginaVerifica } from '../pagine/verifiche/PaginaVerifica.js';
 export { PaginaVerifiche } from '../pagine/verifiche/PaginaVerifiche.js';
 // Pagine nuove: in fondo al blocco della propria corsia, come in `router.tsx`.
 // ── corsia A ──
+export { PaginaVerbale } from '../pagine/verbali/PaginaVerbale.js';
+export { PaginaVerbali } from '../pagine/verbali/PaginaVerbali.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
