@@ -188,3 +188,23 @@ describe('ricette in CSV', () => {
     ]);
   });
 });
+
+describe('F-299 (collaudo B-33): a capo dentro la cella del nome', () => {
+  it('diventa uno spazio nel nome della scheda, della ricetta e dell’ingrediente', () => {
+    const schede = analizzaCsvSchede(
+      'nome\r\n"Riga\r\nspezzata"\r\n" Due\n\nrighe\n"\r\n',
+      new Set(),
+    );
+    expect(schede.righe.map((r) => r.nome)).toEqual(['Riga spezzata', 'Due righe']);
+    const materie = new Set([chiaveNome('Farina 00')]);
+    const ricette = analizzaCsvRicette(
+      'ricetta;ingrediente;quantita;unita\r\n"Pane\r\ncasereccio";"Farina\n00";1;kg\r\n',
+      materie,
+      new Set(),
+    );
+    expect(ricette.errori).toEqual([]);
+    expect(
+      ricette.ricette.map((r) => [r.nome, r.errori, r.righe.map((x) => x.ingrediente)]),
+    ).toEqual([['Pane casereccio', [], ['Farina 00']]]);
+  });
+});
