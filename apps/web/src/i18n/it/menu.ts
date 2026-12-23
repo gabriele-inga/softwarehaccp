@@ -39,6 +39,18 @@ export const testiMenu = {
       azienda: 'Azienda attiva: {{nome}}. Apri il menu',
       cambiaAzienda: 'Apri il menu per cambiare azienda o sede.',
     },
+    // F-432: selettore dell'azienda con ricerca, quando le aziende sono molte.
+    sceltaAzienda: {
+      pulsante: 'Azienda: {{nome}}. Cambia azienda',
+      elenco: 'Aziende',
+      campo: 'Cerca un’azienda per nome',
+      segnaposto: 'Cerca per nome…',
+      aiuto: 'Frecce per scegliere, Invio per aprire, Esc per chiudere.',
+      attiva: 'attiva',
+      nessuna: 'Nessuna azienda con «{{q}}».',
+      trovate_one: '{{count}} azienda',
+      trovate_other: '{{count}} aziende',
+    },
     sezioni: {
       oggi: 'Oggi',
       produzione: 'Produzione e lotti',

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { salvaMenuCompresso } from '../menu-compresso.js';
+import { apriSceltaAziendaAlRientro, SOGLIA_RICERCA_AZIENDE } from './SceltaAziendaConRicerca.js';
 import { siglaAzienda } from './SelettoreAzienda.js';
 
 const classePulsante =
@@ -40,6 +41,7 @@ export function PulsanteMenu({ compresso }: { compresso: boolean }) {
 /**
  * F-294: nel menu compresso l'azienda attiva è la sua sigla; il nome (e la sede) si leggono al
  * passaggio del mouse. Per cambiarle si riapre il menu: lo fa questo stesso pulsante.
+ * F-432: con molte aziende il menu si riapre con l'elenco di ricerca già aperto.
  */
 export function AziendaCompressa({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation(['menu', 'comune']);
@@ -55,6 +57,7 @@ export function AziendaCompressa({ tenantId }: { tenantId: string }) {
         aria-label={t('menu:compresso.azienda', { nome: conSede })}
         data-testid="azienda-attiva"
         onClick={() => {
+          if ((data?.membership.length ?? 0) > SOGLIA_RICERCA_AZIENDE) apriSceltaAziendaAlRientro();
           salvaMenuCompresso(false);
         }}
         className={classePulsante}
