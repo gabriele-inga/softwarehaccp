@@ -54,6 +54,7 @@ export {
   type RigaAzienda,
 } from './azienda.js';
 export {
+  bloccaNomiLocali,
   contaSediAttive,
   creaLocale,
   creaSede,
@@ -580,6 +581,7 @@ export {
 } from './menu-allergeni.js';
 export {
   bloccaComposizioni,
+  bloccaNomiRicette,
   composizioneDi,
   creaRicetta,
   datiGrafoRicette,

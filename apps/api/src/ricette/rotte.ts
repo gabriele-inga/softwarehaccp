@@ -7,6 +7,7 @@
 import {
   audit,
   bloccaComposizioni,
+  bloccaNomiRicette,
   datiGrafoRicette,
   composizioneDi,
   creaRicetta,
@@ -26,6 +27,7 @@ import {
 import {
   calcolaNutrizione,
   can,
+  chiaveNome,
   costruisciGrafo,
   LIVELLI_MAX_RICETTA,
   livelliCatena,
@@ -68,6 +70,18 @@ const errori = {
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 const nomeDuplicato = () =>
   new ErroreApi(409, 'NOME_DUPLICATO', 'Esiste già una ricetta con questo nome');
+
+/**
+ * F-411 (collaudo B-32): il nome è già di un'altra ricetta del tenant, anche disattivata, senza
+ * contare maiuscole e spazi in più (come l'import CSV). Il blocco rende il controllo sicuro con
+ * due invii insieme; il vincolo `ricetta_nome_key` resta per il nome identico.
+ */
+async function controllaNomeLibero(tx: Tx, nome: string, escludi?: string): Promise<void> {
+  await bloccaNomiRicette(tx);
+  const chiave = chiaveNome(nome);
+  const ricette = await elencoRicette(tx, true);
+  if (ricette.some((r) => r.id !== escludi && chiaveNome(r.nome) === chiave)) throw nomeDuplicato();
+}
 
 export const ricettaPubblica = (r: RigaRicetta): Ricetta => ({
   id: r.id,
@@ -241,6 +255,7 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
       richiedi(ctx, 'config_registri', 'scrittura');
       const b = req.body;
       const r = await withTenant(db, contestoDb(ctx), async (tx) => {
+        await controllaNomeLibero(tx, b.nome);
         const riga = await creaRicetta(tx, {
           tenantId: ctx.tenantId,
           nome: b.nome,
@@ -306,6 +321,8 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
             ] as const
           ).flatMap((k) => (b[k] === undefined ? [] : [[k, b[k]]])),
         );
+        if (b.nome !== undefined && b.nome !== prima.nome)
+          await controllaNomeLibero(tx, b.nome, prima.id);
         let dopo;
         try {
           dopo = await modificaRicetta(tx, prima.id, { ...campi, aggiornatoDa: ctx.userId });
