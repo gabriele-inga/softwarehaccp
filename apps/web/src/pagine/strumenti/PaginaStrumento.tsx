@@ -42,11 +42,12 @@ import {
 import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { CellaVuota } from '../../componenti/elenco/TabellaElenco.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt } from '../documenti/comune.js';
-import { BadgeStatoStrumento, numeroDa, numeroIt } from './comune.js';
+import { BadgeStatoStrumento, numeroIt } from './comune.js';
 import { ModuloStrumento } from './ModuloStrumento.js';
 
 const rotta = getRouteApi('/t/$tenantId/strumenti/$sedeId/$strumentoId');
@@ -82,12 +83,13 @@ function NuovaVerifica({
   const [apriNc, setApriNc] = useState(true);
   const [tentato, setTentato] = useState(false);
 
-  const rif = numeroDa(riferimento);
-  const let_ = numeroDa(letto);
+  const numeri = useNumeri();
+  const riferimentoLetto = numeri.leggi(riferimento);
+  const lettoLetto = numeri.leggi(letto);
+  const rif = riferimentoLetto.valore;
+  const let_ = lettoLetto.valore;
   const numeriValidi =
-    (rif === null || Number.isFinite(rif)) &&
-    (let_ === null || Number.isFinite(let_)) &&
-    (rif === null) === (let_ === null);
+    !riferimentoLetto.errore && !lettoLetto.errore && (rif === null) === (let_ === null);
   const calcolo = numeriValidi
     ? valutaVerifica(rif, let_, scheda.tolleranza)
     : { scostamento: null, esito: null };
@@ -173,8 +175,9 @@ function NuovaVerifica({
           inputMode="decimal"
           value={riferimento}
           maxLength={20}
+          errori={riferimentoLetto.errore ? [riferimentoLetto.errore] : undefined}
           onChange={(e) => {
-            setRiferimento(e.target.value.replace(/[^\d.,-]/g, ''));
+            setRiferimento(e.target.value);
           }}
         />
         <Campo
@@ -182,8 +185,9 @@ function NuovaVerifica({
           inputMode="decimal"
           value={letto}
           maxLength={20}
+          errori={lettoLetto.errore ? [lettoLetto.errore] : undefined}
           onChange={(e) => {
-            setLetto(e.target.value.replace(/[^\d.,-]/g, ''));
+            setLetto(e.target.value);
           }}
         />
       </div>

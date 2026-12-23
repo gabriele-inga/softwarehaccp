@@ -23,6 +23,7 @@ import { AzioniRiga, type Azione } from '../../componenti/elenco/azioni.js';
 import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { AttesaElenco, ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazionePersone } from '../../componenti/illustrazioni/index.js';
 import { AvvisoOk } from '../accesso/comune.js';
@@ -59,7 +60,15 @@ function NuovoAttestato({
   const [preavviso, setPreavviso] = useState('');
   const [file, setFile] = useState<string[]>([]);
   const [tentato, setTentato] = useState(false);
-  const valido = addettoId !== '' && tipo.trim() !== '' && rilasciatoIl !== '';
+  const numeri = useNumeri();
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const valido =
+    addettoId !== '' && tipo.trim() !== '' && rilasciatoIl !== '' && !preavvisoLetto.errore;
   const obbligatorio = (v: string) => (tentato && !v.trim() ? [t('obbligatorio')] : undefined);
 
   function invia() {
@@ -72,7 +81,7 @@ function NuovoAttestato({
         ente,
         rilasciatoIl,
         scadeIl: scadeIl || null,
-        preavvisoGiorni: preavviso ? Number(preavviso) : null,
+        preavvisoGiorni: preavvisoLetto.valore,
         fileId: file[0] ?? null,
       },
       { onSuccess: onSalvato },
@@ -157,8 +166,10 @@ function NuovoAttestato({
         etichetta={t('preavviso')}
         inputMode="numeric"
         value={preavviso}
+        maxLength={6}
+        errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
         onChange={(e) => {
-          setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
+          setPreavviso(e.target.value);
         }}
       />
       <CampoAllegato
