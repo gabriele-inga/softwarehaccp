@@ -17,6 +17,7 @@ import { queryPericoliAnalisi } from '../../api/analisi.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { numeroDa, numeroIt } from '../strumenti/comune.js';
 import { testoCriterio } from './comune.js';
 
@@ -85,8 +86,8 @@ function aParametro(p: ParametroModulo): DatiParametroAnalisi | null {
   if (p.tipo === 'nessuno') return { ...comune, criterio: null };
   if (p.tipo === 'assenza')
     return { ...comune, criterio: { tipo: 'assenza', quantita: p.quantita } };
-  const m = numeroDa(p.limite);
-  const M = numeroDa(p.limiteMassimo);
+  const m = numeroDa(p.limite, { negativi: false });
+  const M = numeroDa(p.limiteMassimo, { negativi: false });
   if (m === null || !Number.isFinite(m) || m < 0 || !p.unita.trim()) return null;
   if (M !== null && (!Number.isFinite(M) || M <= m)) return null;
   return {
@@ -112,6 +113,11 @@ function EditorParametro({
   const id = useId();
   const cambia = (campi: Partial<ParametroModulo>) => {
     onCambia({ ...p, ...campi });
+  };
+  const numeri = useNumeri();
+  const erroreNumero = (testo: string) => {
+    const e = numeri.leggi(testo, { negativi: false }).errore;
+    return e ? [e] : undefined;
   };
   return (
     <fieldset className="flex flex-col gap-3 rounded-lg border border-bordo p-3">
@@ -151,8 +157,9 @@ function EditorParametro({
             inputMode="decimal"
             value={p.limite}
             maxLength={20}
+            errori={erroreNumero(p.limite)}
             onChange={(e) => {
-              cambia({ limite: e.target.value.replace(/[^\d.,]/g, '') });
+              cambia({ limite: e.target.value });
             }}
           />
           <Campo
@@ -160,8 +167,9 @@ function EditorParametro({
             inputMode="decimal"
             value={p.limiteMassimo}
             maxLength={20}
+            errori={erroreNumero(p.limiteMassimo)}
             onChange={(e) => {
-              cambia({ limiteMassimo: e.target.value.replace(/[^\d.,]/g, '') });
+              cambia({ limiteMassimo: e.target.value });
             }}
           />
           <Campo
@@ -264,12 +272,18 @@ export function ModuloVoceAnalisi({
   const [tentato, setTentato] = useState(false);
 
   const inviati = parametri.map(aParametro);
-  const n = ogni === '' ? null : Number(ogni);
-  const p = preavviso === '' ? null : Number(preavviso);
+  const numeri = useNumeri();
+  const ogniLetto = numeri.leggi(ogni, { decimali: 0, negativi: false, zero: false, massimo: 366 });
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const n = ogniLetto.valore;
+  const p = preavvisoLetto.valore;
   const numeriValidi =
-    inviati.every((x) => x !== null) &&
-    (n === null || (Number.isInteger(n) && n >= 1 && n <= 366)) &&
-    (p === null || (p >= 1 && p <= 365));
+    inviati.every((x) => x !== null) && !ogniLetto.errore && !preavvisoLetto.errore;
   const valido =
     nome.trim() !== '' &&
     oggetto.trim() !== '' &&
@@ -463,8 +477,10 @@ export function ModuloVoceAnalisi({
             etichetta={t('intervallo')}
             inputMode="numeric"
             value={ogni}
+            maxLength={6}
+            errori={ogniLetto.errore ? [ogniLetto.errore] : undefined}
             onChange={(e) => {
-              setOgni(e.target.value.replace(/\D/g, '').slice(0, 3));
+              setOgni(e.target.value);
             }}
           />
           <div className="flex flex-col gap-1">
@@ -499,8 +515,10 @@ export function ModuloVoceAnalisi({
           etichetta={t('preavviso')}
           inputMode="numeric"
           value={preavviso}
+          maxLength={6}
+          errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
           onChange={(e) => {
-            setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
+            setPreavviso(e.target.value);
           }}
         />
       </fieldset>

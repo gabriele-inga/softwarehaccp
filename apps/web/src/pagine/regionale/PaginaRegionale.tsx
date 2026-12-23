@@ -26,6 +26,7 @@ import { PulsanteAzione } from '../../componenti/elenco/azioni.js';
 import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
 import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato } from '../compila/CampoAllegato.js';
@@ -250,8 +251,15 @@ function NuovoAdempimento({
   const [file, setFile] = useState<string[]>([]);
   const [scadeIl, setScadeIl] = useState('');
   const [preavviso, setPreavviso] = useState('');
+  const numeri = useNumeri();
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
   const [tentato, setTentato] = useState(false);
-  const valido = titolo.trim() !== '';
+  const valido = titolo.trim() !== '' && !preavvisoLetto.errore;
 
   function invia() {
     setTentato(true);
@@ -265,7 +273,7 @@ function NuovoAdempimento({
         fonte,
         fileId: file[0] ?? null,
         scadeIl: scadeIl || null,
-        preavvisoGiorni: preavviso ? Number(preavviso) : null,
+        preavvisoGiorni: preavvisoLetto.valore,
       },
       { onSuccess: onSalvato },
     );
@@ -358,6 +366,7 @@ function NuovoAdempimento({
         min={1}
         max={365}
         value={preavviso}
+        errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
         onChange={(e) => {
           setPreavviso(e.target.value);
         }}

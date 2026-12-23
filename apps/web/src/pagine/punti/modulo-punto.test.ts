@@ -77,4 +77,26 @@ describe('modulo del punto di controllo (F-137)', () => {
       frequenza: { giorniMese: [1, 15] },
     });
   });
+
+  it('F-408: finestra e giorni del mese letti con il lettore unico', () => {
+    const base = {
+      ...statoFrequenza(null),
+      tipo: 'ricorrente' as const,
+      orari: '8:00',
+      finestraMinuti: '90',
+    };
+    expect(frequenzaDaStato({ ...base, finestraMinuti: '1.000' })).toMatchObject({
+      frequenza: { finestraMinuti: 1000 },
+    });
+    expect(frequenzaDaStato({ ...base, finestraMinuti: '90,' })).toMatchObject({
+      frequenza: { finestraMinuti: 90 },
+    });
+    for (const f of ['1e3', '2.000', '-5', '1,5'])
+      expect(frequenzaDaStato({ ...base, finestraMinuti: f })).toEqual({
+        errore: 'finestraNonValida',
+      });
+    expect(frequenzaDaStato({ ...base, periodo: 'mensile', giorniMese: '1e1' })).toEqual({
+      errore: 'giorniNonValidi',
+    });
+  });
 });

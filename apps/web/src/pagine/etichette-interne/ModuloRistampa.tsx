@@ -1,4 +1,5 @@
 import type { VoceRegistroEtichette } from '@haccp/shared';
+import { interoTra } from '@haccp/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRistampaEtichette } from '../../api/etichette-interne.js';
@@ -31,8 +32,10 @@ export function ModuloRistampa({
   const [scelto, setFormatoId] = useState<string | null>(null);
   const formatoId =
     scelto ?? (formati.some((f) => f.id === voce.formatoId) ? (voce.formatoId ?? '') : '');
-  const numero = Number(copie);
-  const valide = Number.isInteger(numero) && numero >= 1 && numero <= 100;
+  // F-408: copie lette con il lettore unico dei numeri.
+  const copieLette = interoTra(copie, 1, 100);
+  const numero = copieLette ?? 1;
+  const valide = copieLette !== null;
   return (
     <PannelloModulo
       titolo={tf('ristampa.titolo')}

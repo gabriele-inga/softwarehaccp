@@ -13,7 +13,8 @@ import { queryAttrezzature } from '../../api/attrezzature.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
-import { numeroDa, numeroIt } from './comune.js';
+import { useNumeri } from '../../componenti/numeri.js';
+import { numeroIt } from './comune.js';
 
 const classeCampo = classiControllo();
 type Unita = (typeof UNITA_FREQUENZA_MANUTENZIONE)[number];
@@ -63,13 +64,19 @@ export function ModuloStrumento({
   );
   const [tentato, setTentato] = useState(false);
 
-  const tol = numeroDa(tolleranza);
-  const n = ogni === '' ? null : Number(ogni);
-  const p = preavviso === '' ? null : Number(preavviso);
-  const numeriValidi =
-    (tol === null || (Number.isFinite(tol) && tol >= 0)) &&
-    (n === null || (Number.isInteger(n) && n >= 1 && n <= 366)) &&
-    (p === null || (p >= 1 && p <= 365));
+  const numeri = useNumeri();
+  const tolleranzaLetta = numeri.leggi(tolleranza, { negativi: false });
+  const ogniLetto = numeri.leggi(ogni, { decimali: 0, negativi: false, zero: false, massimo: 366 });
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const tol = tolleranzaLetta.valore;
+  const n = ogniLetto.valore;
+  const p = preavvisoLetto.valore;
+  const numeriValidi = !tolleranzaLetta.errore && !ogniLetto.errore && !preavvisoLetto.errore;
   const valido = nome.trim() !== '' && numeriValidi;
 
   function invia() {
@@ -175,8 +182,9 @@ export function ModuloStrumento({
           inputMode="decimal"
           value={tolleranza}
           maxLength={20}
+          errori={tolleranzaLetta.errore ? [tolleranzaLetta.errore] : undefined}
           onChange={(e) => {
-            setTolleranza(e.target.value.replace(/[^\d.,]/g, ''));
+            setTolleranza(e.target.value);
           }}
         />
         <div className="grid grid-cols-2 gap-2">
@@ -184,8 +192,10 @@ export function ModuloStrumento({
             etichetta={t('intervallo')}
             inputMode="numeric"
             value={ogni}
+            maxLength={6}
+            errori={ogniLetto.errore ? [ogniLetto.errore] : undefined}
             onChange={(e) => {
-              setOgni(e.target.value.replace(/\D/g, '').slice(0, 3));
+              setOgni(e.target.value);
             }}
           />
           <div className="flex flex-col gap-1">
@@ -220,8 +230,10 @@ export function ModuloStrumento({
           etichetta={t('preavviso')}
           inputMode="numeric"
           value={preavviso}
+          maxLength={6}
+          errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
           onChange={(e) => {
-            setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
+            setPreavviso(e.target.value);
           }}
         />
       </fieldset>

@@ -36,6 +36,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { AttesaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
@@ -537,15 +538,21 @@ function NuovaEvidenza({
   const [partecipanti, setPartecipanti] = useState('');
   const [allegati, setAllegati] = useState<string[]>([]);
   const [medie, setMedie] = useState<Record<string, string>>({});
+  const numeri = useNumeri();
+  const medieLette = Object.fromEntries(
+    Object.entries(medie).map(([k, v]) => [
+      k,
+      numeri.leggi(v, { decimali: 2, negativi: false, massimo: 5 }),
+    ]),
+  );
+  const medieValide = Object.values(medieLette).every((l) => !l.errore);
   const valoriMedie = Object.fromEntries(
-    Object.entries(medie)
-      .filter(([, v]) => v.trim() !== '')
-      .map(([k, v]) => [k, Number(v.replace(',', '.'))]),
+    Object.entries(medieLette).flatMap(([k, l]) => (l.valore === null ? [] : [[k, l.valore]])),
   ) as MedieQuestionario;
   const obbligatorio = (v: string) => (tentato && !v.trim() ? [t('obbligatorio')] : undefined);
   const invia = () => {
     setTentato(true);
-    if (!tipo.trim() || !descrizione.trim() || !data) return;
+    if (!tipo.trim() || !descrizione.trim() || !data || (questionario && !medieValide)) return;
     m.nuovaEvidenza.mutate(
       {
         data,
@@ -655,9 +662,10 @@ function NuovaEvidenza({
                 etichetta={t('mediaDi', { componente: t(`componenti.${c}`) })}
                 inputMode="decimal"
                 value={medie[c] ?? ''}
-                maxLength={4}
+                maxLength={5}
+                errori={medieLette[c]?.errore ? [medieLette[c].errore] : undefined}
                 onChange={(e) => {
-                  setMedie({ ...medie, [c]: e.target.value.replace(/[^\d.,]/g, '') });
+                  setMedie({ ...medie, [c]: e.target.value });
                 }}
               />
             ))}

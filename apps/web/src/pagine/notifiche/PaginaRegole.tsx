@@ -15,6 +15,7 @@ import { AzioniRiga } from '../../componenti/elenco/azioni.js';
 import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { CellaVuota, ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
@@ -70,7 +71,14 @@ function ModuloRegola({
   const [attiva, setAttiva] = useState(regola?.attiva ?? true);
   const alterna = (l: string[], x: string, si: boolean) =>
     si ? [...l, x] : l.filter((y) => y !== x);
+  const giorniLetto = useNumeri().leggi(giorni, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 999,
+  });
   function invia() {
+    if (anticipo && giorniLetto.errore) return;
     op.salva.mutate(
       {
         sedeId,
@@ -78,7 +86,10 @@ function ModuloRegola({
         ruoli: ruoli as Regola['ruoli'],
         utenti: regola?.utenti ?? [],
         canali: (canali.length > 0 ? canali : ['in_app']) as Regola['canali'],
-        anticipoMinuti: anticipo && giorni ? Math.min(Number(giorni) * unita, 525_600) : null,
+        anticipoMinuti:
+          anticipo && giorniLetto.valore !== null
+            ? Math.min(giorniLetto.valore * unita, 525_600)
+            : null,
         attiva,
       },
       { onSuccess: onSalvata },
@@ -133,8 +144,10 @@ function ModuloRegola({
           aiuto={t('aiutoAnticipo')}
           inputMode="numeric"
           value={giorni}
+          maxLength={6}
+          errori={giorniLetto.errore ? [giorniLetto.errore] : undefined}
           onChange={(e) => {
-            setGiorni(e.target.value.replace(/\D/g, '').slice(0, 3));
+            setGiorni(e.target.value);
           }}
         />
       ) : null}

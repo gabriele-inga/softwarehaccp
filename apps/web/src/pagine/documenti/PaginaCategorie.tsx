@@ -12,6 +12,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { AzioniRiga } from '../../componenti/elenco/azioni.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import {
   AttesaElenco,
   CellaVuota,
@@ -43,9 +44,15 @@ function ModuloCategoria({
   const [dipendenti, setDipendenti] = useState(iniziale?.visibileDipendenti ?? false);
   const [attiva, setAttiva] = useState(iniziale?.attiva ?? true);
   const [tentato, setTentato] = useState(false);
-  const giorni = preavviso ? Number(preavviso) : null;
-  const preavvisoValido =
-    giorni === null || (Number.isInteger(giorni) && giorni >= 1 && giorni <= 365);
+  const numeri = useNumeri();
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const giorni = preavvisoLetto.valore;
+  const preavvisoValido = !preavvisoLetto.errore;
 
   function invia() {
     setTentato(true);
@@ -99,9 +106,10 @@ function ModuloCategoria({
         aiuto={t('aiutoPreavviso')}
         inputMode="numeric"
         value={preavviso}
-        errori={preavvisoValido ? undefined : [t('preavvisoNonValido')]}
+        maxLength={6}
+        errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
         onChange={(e) => {
-          setPreavviso(e.target.value.replace(/\D/g, ''));
+          setPreavviso(e.target.value);
         }}
       />
       {spunta(t('richiedeApprovazione'), approvazione, setApprovazione)}

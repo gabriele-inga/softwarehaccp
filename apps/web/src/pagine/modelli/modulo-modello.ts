@@ -3,7 +3,7 @@
  * tecnica generata dall'etichetta (stabile per i campi già esistenti) e conversione nei campi
  * validati da `schemaCampi`. Nessun valore HACCP: i limiti si impostano sui punti di controllo.
  */
-import { schemaCampi, type CampoModello, type TipoCampo } from '@haccp/shared';
+import { interoTra, schemaCampi, type CampoModello, type TipoCampo } from '@haccp/shared';
 
 export interface BozzaCampo {
   /** Chiave già salvata (campi esistenti): non cambia anche se cambia l'etichetta. */
@@ -74,7 +74,8 @@ export function campiDaBozza(
         ...base,
         tipo: b.tipo,
         ...(b.unita.trim() ? { unita: b.unita.trim() } : {}),
-        ...(b.decimali !== '' ? { decimali: Number(b.decimali) } : {}),
+        // F-408: decimali da 0 a 3, letti con il lettore unico (il campo ammette solo 0–3).
+        ...(interoTra(b.decimali, 0, 3) !== null ? { decimali: interoTra(b.decimali, 0, 3) } : {}),
       };
     }
     if (b.tipo === 'scelta_singola' || b.tipo === 'scelta_multipla') {

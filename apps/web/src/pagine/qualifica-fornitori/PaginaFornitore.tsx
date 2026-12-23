@@ -30,6 +30,7 @@ import {
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { Campo } from '../../componenti/Campo.js';
 import { dataIt, StatoScadenzaDoc } from '../documenti/comune.js';
 import { BadgeStatoQualifica } from './comune.js';
@@ -273,16 +274,28 @@ function ModuloValutazione({
   };
   const daRispondere = scheda.criteri.filter((c) => c.tipoRisposta !== 'documento');
 
+  const numeri = useNumeri();
+  /** F-408: punteggio intero da 0 al massimo del criterio, letto con il lettore unico. */
+  const punteggioLetto = (c: CriterioQualifica) =>
+    numeri.leggi(risposte[c.id]?.valore ?? '', {
+      decimali: 0,
+      negativi: false,
+      massimo: c.punteggioMax ?? 0,
+    });
+  const punteggiValidi = daRispondere.every(
+    (c) => c.tipoRisposta !== 'punteggio' || !punteggioLetto(c).errore,
+  );
+
   function valoreDi(c: CriterioQualifica): 'si' | 'no' | 'na' | number | null {
     const v = risposte[c.id]?.valore ?? '';
     if (v === '') return null;
-    if (c.tipoRisposta === 'punteggio') return Number.parseInt(v, 10);
+    if (c.tipoRisposta === 'punteggio') return punteggioLetto(c).valore;
     return v === 'si' || v === 'no' || v === 'na' ? v : null;
   }
 
   function invia() {
     setTentato(true);
-    if (!motivazione.trim()) return;
+    if (!motivazione.trim() || !punteggiValidi) return;
     valuta.mutate(
       {
         stato,
@@ -353,6 +366,10 @@ function ModuloValutazione({
                   min={0}
                   max={c.punteggioMax ?? 0}
                   value={risposte[c.id]?.valore ?? ''}
+                  errori={(() => {
+                    const e = punteggioLetto(c).errore;
+                    return e ? [e] : undefined;
+                  })()}
                   onChange={(e) => {
                     imposta(c.id, 'valore', e.target.value);
                   }}
