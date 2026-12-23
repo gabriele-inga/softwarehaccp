@@ -1429,6 +1429,13 @@
       "when": 1797542195369,
       "tag": "0203_giro_iniziale",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1797994239340,
+      "tag": "0204_plausibilita_azienda",
+      "breakpoints": true
     }
   ]
 }
