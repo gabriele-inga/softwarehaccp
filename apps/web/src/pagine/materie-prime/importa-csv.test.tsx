@@ -108,12 +108,13 @@ function rispondi(errori: boolean) {
   });
 }
 
-async function scegliFile(testo: string) {
+async function scegliFile(testo: string | Uint8Array<ArrayBuffer>, attendi = true) {
   // F-270: importazione in un pannello, aperto dalle azioni della barra strumenti.
   fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
   fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
   const file = new File([testo], 'schede.csv', { type: 'text/csv' });
   fireEvent.change(await screen.findByLabelText('File CSV'), { target: { files: [file] } });
+  if (!attendi) return;
   await waitFor(() => {
     expect(
       (screen.getByRole('button', { name: 'Controlla il file' }) as HTMLButtonElement).disabled,
@@ -149,6 +150,30 @@ describe('import/export CSV delle schede (F-312)', () => {
       [false, false],
       [true, false],
     ]);
+  });
+
+  it('F-299: file di Excel in Windows-1252 letto con le lettere accentate', async () => {
+    rispondi(false);
+    await apriPagina(`/t/${T}/impostazioni/schede-materie`);
+    // «nome\nCaffè\n» in Windows-1252: «è» è il solo byte 0xE8, non UTF-8 valido.
+    await scegliFile(
+      new Uint8Array([...'nome\nCaff'].map((c) => c.charCodeAt(0)).concat(0xe8, 10)),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Controlla il file' }));
+    await waitFor(() => {
+      expect(corpi[0]?.csv).toBe('nome\nCaffè\n');
+    });
+  });
+
+  it('F-299: un file Excel (.xlsx rinominato .csv) ha un messaggio chiaro', async () => {
+    rispondi(false);
+    await apriPagina(`/t/${T}/impostazioni/schede-materie`);
+    await scegliFile(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]), false);
+    expect(await screen.findByText(/È un file Excel, non un CSV/)).toBeDefined();
+    expect(
+      (screen.getByRole('button', { name: 'Controlla il file' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(corpi).toEqual([]);
   });
 
   it('righe con errori: nessun pulsante di conferma', async () => {
