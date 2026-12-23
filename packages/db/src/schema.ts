@@ -4464,6 +4464,56 @@ export const intervalloPlausibilita = pgTable(
   ],
 );
 
+/**
+ * F-436: verbale di una visita (di solito del consulente) in una sede: presenti, punti
+ * verificati, rilievi `[{id, testo, ncId?}]` (un rilievo può aprire una NC) e azioni concordate
+ * `[{id, descrizione, responsabile, scadenza, rilievoId?, fattaIl?}]`. In bozza si modifica; da
+ * chiuso il trigger `verbale_visita_chiuso` lascia cambiare solo `fattaIl` delle azioni. Mai
+ * cancellato: resta all'azienda anche se il consulente non ne fa più parte.
+ */
+export const verbaleVisita = pgTable(
+  'verbale_visita',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    dataVisita: date('data_visita', { mode: 'string' }).notNull(),
+    presenti: text('presenti'),
+    puntiVerificati: text('punti_verificati'),
+    rilievi: jsonb('rilievi').notNull().default([]),
+    azioni: jsonb('azioni').notNull().default([]),
+    note: text('note'),
+    stato: text('stato').notNull().default('bozza'),
+    redattoDa: uuid('redatto_da')
+      .notNull()
+      .references(() => utente.id),
+    chiusoIl: timestamp('chiuso_il', { withTimezone: true }),
+    chiusoDa: uuid('chiuso_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('verbale_visita_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'verbale_visita_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    index('verbale_visita_sede_idx').on(t.tenantId, t.sedeId, t.dataVisita),
+    check('verbale_visita_stato', sql`${t.stato} IN ('bozza', 'chiuso')`),
+    check(
+      'verbale_visita_chiusura',
+      sql`(${t.stato} = 'chiuso') = (${t.chiusoIl} IS NOT NULL AND ${t.chiusoDa} IS NOT NULL)`,
+    ),
+    check(
+      'verbale_visita_elenchi',
+      sql`jsonb_typeof(${t.rilievi}) = 'array' AND jsonb_typeof(${t.azioni}) = 'array'`,
+    ),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

@@ -662,3 +662,21 @@ Intervalli «valore poco plausibile» (F-400) decisi dall'azienda. **Non sono li
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE e `tenant_isolation`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` («torna al valore di esempio» salva `min`/`max` vuoti, la riga non si cancella; prima/dopo nell'audit log). Migrazioni `0204_plausibilita_azienda.sql`, `0205_plausibilita_azienda_rls.sql`.
+
+### `verbale_visita` (F-436)
+Verbale di una visita in una sede (di solito del consulente, docs/ricerche/F-433-vista-consulente.md): presenti, punti verificati, rilievi e azioni concordate con chi le fa e una scadenza. In bozza si modifica; chiuso non si cambia più, tranne il segno «fatta» delle azioni. Non è un certificato e non attesta la conformità. Mai cancellato: resta all'azienda anche quando il consulente non ne fa più parte.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | FK `tenant`; unique `(tenant_id, id)` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `data_visita` | date not null | |
+| `presenti`, `punti_verificati`, `note` | text | testo libero |
+| `rilievi` | jsonb array | `[{id, testo, ncId?}]`; `ncId` = NC aperta dal rilievo |
+| `azioni` | jsonb array | `[{id, descrizione, responsabile, scadenza (YYYY-MM-DD), rilievoId?, fattaIl?}]` |
+| `stato` | text | `bozza` / `chiuso` |
+| `redatto_da`, `chiuso_da` | uuid → utente | |
+| `chiuso_il` | timestamptz | presente se e solo se `chiuso` (con `chiuso_da`) |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Il trigger `verbale_visita_chiuso` rifiuta ogni modifica di un verbale chiuso salvo `fattaIl` delle azioni (e `aggiornato_il`). Migrazioni `0206_verbale_visita.sql`, `0207_verbale_visita_rls.sql`.
