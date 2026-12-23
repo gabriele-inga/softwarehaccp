@@ -10,6 +10,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniRiga } from '../../componenti/elenco/azioni.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 
 const numero = (n: number) => String(n).replace('.', ',');
 
@@ -228,7 +229,12 @@ function ModuloMinimo({
       unita: esistente?.unita ?? m?.unita ?? '',
     });
   }
-  const minimo = Number(valori.minimo.replace(',', '.'));
+  const minimoLetto = useNumeri().leggi(valori.minimo, {
+    negativi: false,
+    zero: false,
+    massimo: 1_000_000,
+  });
+  const minimo = minimoLetto.valore ?? 0;
   const valido = Boolean(valori.materiaPrimaId) && minimo > 0 && Boolean(valori.unita.trim());
   function invia() {
     setTentato(true);
@@ -287,8 +293,9 @@ function ModuloMinimo({
           inputMode="decimal"
           value={valori.minimo}
           aria-invalid={tentato && !(minimo > 0) ? true : undefined}
+          errori={minimoLetto.errore ? [minimoLetto.errore] : undefined}
           onChange={(e) => {
-            setValori((v) => ({ ...v, minimo: e.target.value.replace(/[^\d,.]/g, '') }));
+            setValori((v) => ({ ...v, minimo: e.target.value }));
           }}
         />
         <Campo

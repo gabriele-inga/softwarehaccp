@@ -1,4 +1,5 @@
 import {
+  numeroOppureNull,
   validaValoriDocumento,
   type CampoDocumento,
   type ModelloDocumento,
@@ -39,6 +40,7 @@ import {
   Riepilogo,
 } from '../../componenti/dettaglio/Dettaglio.js';
 import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/modelli/$modelloId/compila');
@@ -48,8 +50,11 @@ const classeEtichetta = 'font-medium md:text-sm';
 type Valore = string | boolean | string[][];
 type Valori = Record<string, Valore>;
 
-/** Valori del modulo nella forma dell'api (numeri convertiti, vuoti tolti). */
-function perApi(
+/**
+ * Valori del modulo nella forma dell'api (numeri convertiti, vuoti tolti). F-408: numeri letti
+ * all'italiana («1.250,5» = 1250,5); un numero scritto male resta testo e la validazione lo segnala.
+ */
+export function perApi(
   m: ModelloDocumento,
   v: Valori,
 ): Record<string, string | number | boolean | string[][]> {
@@ -58,8 +63,8 @@ function perApi(
     const x = v[c.id];
     if (x === undefined || x === '') continue;
     if (c.tipo === 'numero' && typeof x === 'string') {
-      const n = Number(x.replace(',', '.'));
-      r[c.id] = Number.isFinite(n) ? n : x;
+      const n = numeroOppureNull(x);
+      r[c.id] = n !== null && Number.isFinite(n) ? n : x;
     } else r[c.id] = x;
   }
   return r;
@@ -270,6 +275,7 @@ function Modulo({
   const { t } = useTranslation('modelliDocumento');
   const { sede } = useSedeCorrente(tenantId);
   const compila = useCompila(tenantId);
+  const numeri = useNumeri();
   const categorie = useQuery(queryCategorie(tenantId));
   const [titolo, setTitolo] = useState(ricompila?.titolo ?? m.titolo);
   const [ambito, setAmbito] = useState<'sede' | 'azienda'>('sede');
@@ -287,6 +293,13 @@ function Modulo({
     e.preventDefault();
     const dati = perApi(m, valori);
     const locali = validaValoriDocumento(m.sezioni, dati).errori;
+    // F-408: per un numero scritto male, il motivo invece di «Numero non valido».
+    for (const c of m.sezioni.flatMap((s) => s.campi)) {
+      const x = valori[c.id];
+      if (c.tipo !== 'numero' || typeof x !== 'string') continue;
+      const motivo = numeri.leggi(x).errore;
+      if (motivo) locali[c.id] = motivo;
+    }
     if (!ricompila && archivia && !categoriaId) locali['categoria'] = t('scegliCategoria');
     setErrori(locali);
     if (Object.keys(locali).length > 0) return;

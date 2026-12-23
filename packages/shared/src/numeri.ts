@@ -87,3 +87,13 @@ export const testoNumero = (n: number | null, decimali = 4) =>
   n === null
     ? ''
     : n.toLocaleString('it-IT', { maximumFractionDigits: decimali, useGrouping: false });
+
+/**
+ * F-408: numero intero scritto da una persona tra `minimo` e `massimo` (compresi), letto con
+ * `leggiNumero` («1.000» = 1000, «1e3» rifiutato); `null` se vuoto, non valido o fuori intervallo.
+ */
+export function interoTra(testo: string, minimo: number, massimo: number): number | null {
+  const l = leggiNumero(testo, { decimali: 0 });
+  if (!l.ok || l.valore === null) return null;
+  return l.valore >= minimo && l.valore <= massimo ? l.valore : null;
+}
