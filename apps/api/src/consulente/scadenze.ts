@@ -4,13 +4,17 @@
  * attestati, manutenzioni, verifiche degli strumenti e riesami del piano fino a `a`; ogni voce
  * resta solo se la membership può leggere il modulo in quella sede (`verificaPermesso`, con gli
  * override), come farebbero le rotte dell'azienda.
+ * F-435: anche i campionamenti del piano delle analisi e le rivalutazioni dei fornitori, con le
+ * stesse funzioni che usano gli avvisi del worker (`apps/worker/src/scadenze.ts`).
  */
 import {
   attestatiInScadenza,
   documentiInScadenza,
   manutenzioniInScadenza,
   riesamiInScadenza,
+  rivalutazioniInScadenza,
   strumentiInScadenza,
+  vociCampionamentoInScadenza,
   withTenant,
   type Db,
   type ScadenzaDaValutare,
@@ -29,7 +33,8 @@ import { aziendeDaConsulente, inParallelo, PARALLELE, type AziendaConsulente } f
 
 interface Tipo {
   tipo: TipoScadenzaConsulente;
-  funzionalita: Funzionalita;
+  /** Basta la lettura di una di queste (le analisi si leggono con `piano` o con `registri`). */
+  funzionalita: readonly Funzionalita[];
   elenco: (tx: Tx, entro: string) => Promise<ScadenzaDaValutare[]>;
   /** Percorso della pagina dell'azienda che mostra la scadenza (gli stessi degli avvisi, F-070). */
   percorso: (t: string, s: ScadenzaDaValutare) => string;
@@ -38,33 +43,47 @@ interface Tipo {
 const TIPI: readonly Tipo[] = [
   {
     tipo: 'documento',
-    funzionalita: 'documenti',
+    funzionalita: ['documenti'],
     elenco: documentiInScadenza,
     percorso: (t, s) => `/t/${t}/documenti/${s.id}`,
   },
   {
     tipo: 'attestato',
-    funzionalita: 'formazione',
+    funzionalita: ['formazione'],
     elenco: attestatiInScadenza,
     percorso: (t) => `/t/${t}/formazione`,
   },
   {
     tipo: 'manutenzione',
-    funzionalita: 'manutenzioni',
+    funzionalita: ['manutenzioni'],
     elenco: manutenzioniInScadenza,
     percorso: (t, s) => `/t/${t}/attrezzature/${s.sedeId ?? ''}/${s.attrezzaturaId ?? ''}`,
   },
   {
     tipo: 'strumento',
-    funzionalita: 'manutenzioni',
+    funzionalita: ['manutenzioni'],
     elenco: strumentiInScadenza,
     percorso: (t, s) => `/t/${t}/strumenti/${s.sedeId ?? ''}/${s.id}`,
   },
   {
     tipo: 'riesame',
-    funzionalita: 'piano',
+    funzionalita: ['piano'],
     elenco: riesamiInScadenza,
     percorso: (t, s) => `/t/${t}/piano/${s.id}/riesame`,
+  },
+  {
+    // Come `richiediLettura` di apps/api/src/analisi/rotte.ts: `piano` oppure `registri`.
+    tipo: 'campionamento',
+    funzionalita: ['piano', 'registri'],
+    elenco: vociCampionamentoInScadenza,
+    percorso: (t, s) => `/t/${t}/analisi/${s.sedeId ?? ''}/${s.id}`,
+  },
+  {
+    // Dato aziendale (senza sede), letto con `anagrafica` come la scheda del fornitore.
+    tipo: 'fornitore',
+    funzionalita: ['anagrafica'],
+    elenco: rivalutazioniInScadenza,
+    percorso: (t, s) => `/t/${t}/fornitori/${s.id}`,
   },
 ];
 
@@ -106,7 +125,10 @@ export async function scadenzeConsulente(
         for (const s of await t.elenco(tx, filtro.a)) {
           if (filtro.da && s.scadenza < filtro.da) continue;
           // Anche la sede: il piano non ha la policy sede_scope (piani aziendali con sede nulla).
-          if (verificaPermesso(ctx, t.funzionalita, 'lettura', s.sedeId) !== 'consentito') continue;
+          const leggibile = t.funzionalita.some(
+            (f) => verificaPermesso(ctx, f, 'lettura', s.sedeId) === 'consentito',
+          );
+          if (!leggibile) continue;
           const stato = statoScadenza(s.scadenza, s.preavvisoGiorni, filtro.oggi);
           voci.push({
             tenantId: a.tenantId,

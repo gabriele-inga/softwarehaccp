@@ -119,4 +119,74 @@ describe('scadenziario del consulente', () => {
       scadenze: [],
     });
   });
+
+  // F-435: campionamenti del piano delle analisi e rivalutazioni dei fornitori.
+  it('campionamenti e fornitori, con sedi e permessi come le rotte delle analisi e dei fornitori', async () => {
+    const consulente = await utente('Paola');
+    const a = await azienda();
+    const b = await azienda();
+    const membro = async (x: typeof a, sedi: string[] | '*') => {
+      const id = randomUUID();
+      await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+        values (${id}, ${consulente.id}, ${x.tenantId}, 'consulente', 'attivo', ${sedi === '*'})`;
+      if (sedi !== '*')
+        for (const s of sedi)
+          await admin`insert into membership_sede (tenant_id, membership_id, sede_id) values (${x.tenantId}, ${id}, ${s})`;
+      return id;
+    };
+    await membro(a, [a.s1]);
+    const mb = await membro(b, '*');
+    const campionamento = async (x: typeof a, sedeId: string, nome: string, il: string) => {
+      const id = randomUUID();
+      await admin`insert into voce_campionamento (id, tenant_id, sede_id, nome, matrice, oggetto, pericolo_testo, prossimo_il)
+        values (${id}, ${x.tenantId}, ${sedeId}, ${nome}, 'superficie', 'Tagliere', 'Listeria', ${il})`;
+      return id;
+    };
+    const fornitore = async (x: typeof a, nome: string, il: string, attiva = true) => {
+      const id = randomUUID();
+      await admin`insert into qualifica_fornitori_config (tenant_id, attiva) values (${x.tenantId}, ${attiva})
+        on conflict (tenant_id) do update set attiva = ${attiva}`;
+      await admin`insert into fornitore (id, tenant_id, ragione_sociale, prossima_rivalutazione_il)
+        values (${id}, ${x.tenantId}, ${nome}, ${il})`;
+      return id;
+    };
+    const tampone = await campionamento(a, a.s1, 'Tampone A', '2021-01-10');
+    await campionamento(a, a.s2, 'Tampone fuori ambito', '2021-01-10');
+    const latte = await fornitore(a, 'Latteria A', '2021-01-20');
+    // B: niente lettura di piano e registri ⇒ niente campionamenti; niente anagrafica ⇒ niente
+    // fornitori. Solo `piano` tolto non basta: le analisi si leggono anche con `registri`.
+    await campionamento(b, b.s1, 'Tampone B', '2021-01-05');
+    await fornitore(b, 'Fornitore B nascosto', '2021-01-05');
+    const vieta = async (funzionalita: string) => {
+      await admin`insert into permesso_override (tenant_id, membership_id, sede_id, funzionalita, livello)
+        values (${b.tenantId}, ${mb}, null, ${funzionalita}, 'nessuno')`;
+    };
+    await vieta('piano');
+    await vieta('anagrafica');
+
+    const leggi = async () => {
+      const res = await chiama('GET', '/consulente/scadenze', consulente);
+      expect(res.statusCode).toBe(200);
+      return res.json<{ scadenze: Voce[] }>().scadenze;
+    };
+    expect((await leggi()).map((v) => [v.tipo, v.nome])).toEqual([
+      ['campionamento', 'Tampone B'],
+      ['campionamento', 'Tampone A'],
+      ['fornitore', 'Latteria A'],
+    ]);
+    const voci = await leggi();
+    expect(voci.find((v) => v.nome === 'Tampone A')?.percorso).toBe(
+      `/t/${a.tenantId}/analisi/${a.s1}/${tampone}`,
+    );
+    expect(voci.find((v) => v.tipo === 'fornitore')?.percorso).toBe(
+      `/t/${a.tenantId}/fornitori/${latte}`,
+    );
+    expect(voci.find((v) => v.tipo === 'fornitore')?.sedeId).toBeNull();
+
+    await vieta('registri');
+    expect((await leggi()).map((v) => v.nome)).toEqual(['Tampone A', 'Latteria A']);
+    // Qualifica dei fornitori spenta: nessuna rivalutazione, come negli avvisi del worker.
+    await admin`update qualifica_fornitori_config set attiva = false where tenant_id = ${a.tenantId}`;
+    expect((await leggi()).map((v) => v.nome)).toEqual(['Tampone A']);
+  });
 });

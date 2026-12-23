@@ -170,6 +170,9 @@ export const TIPI_SCADENZA_CONSULENTE = [
   'manutenzione',
   'strumento',
   'riesame',
+  // F-435: campionamenti del piano delle analisi e rivalutazioni dei fornitori.
+  'campionamento',
+  'fornitore',
 ] as const;
 export type TipoScadenzaConsulente = (typeof TIPI_SCADENZA_CONSULENTE)[number];
 export const STATI_SCADENZA_CONSULENTE = ['scaduta', 'in_scadenza', 'prevista'] as const;

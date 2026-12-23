@@ -1,7 +1,9 @@
 import {
   dataLocale,
   schemaScadenzeConsulente,
+  TIPI_SCADENZA_CONSULENTE,
   type Cliente,
+  type TipoScadenzaConsulente,
   type VoceScadenzaConsulente,
 } from '@haccp/shared';
 import { IndicatoreStato, Selezione } from '@haccp/ui';
@@ -43,12 +45,14 @@ const STATO_INDICATORE = {
  * F-431: scadenziario unico di tutte le aziende in cui si è Consulente. Elenco per data, diviso
  * per mese (la vista «calendario» dell'elenco), con filtro per azienda e periodo; un tocco apre
  * la scadenza nell'azienda giusta (stesso login, contesto dell'azienda della voce).
+ * F-435: filtro per tipo, applicato qui sulle voci già ricevute.
  */
 export function ScadenziarioClienti({ clienti }: { clienti: readonly Cliente[] }) {
   const { t, i18n } = useTranslation('clienti');
   const router = useRouter();
   const [periodo, setPeriodo] = useState<Periodo>('90');
   const [tenantId, setTenantId] = useState('');
+  const [tipo, setTipo] = useState<TipoScadenzaConsulente | ''>('');
   const a = finePeriodo(periodo);
   const scadenze = useQuery({
     queryKey: ['consulente', 'scadenze', a, tenantId] as const,
@@ -60,7 +64,9 @@ export function ScadenziarioClienti({ clienti }: { clienti: readonly Cliente[] }
       ),
   });
   const voci =
-    scadenze.data?.scadenze.filter((v) => periodo !== 'scadute' || v.stato === 'scaduta') ?? [];
+    scadenze.data?.scadenze.filter(
+      (v) => (periodo !== 'scadute' || v.stato === 'scaduta') && (!tipo || v.tipo === tipo),
+    ) ?? [];
   const mese = (d: string) =>
     new Intl.DateTimeFormat(i18n.language, {
       month: 'long',
@@ -112,11 +118,28 @@ export function ScadenziarioClienti({ clienti }: { clienti: readonly Cliente[] }
                 ))}
               </Selezione>
             </FiltroBarra>
+            <FiltroBarra etichetta={t('scadenziario.tipo')}>
+              <Selezione
+                className="md:w-56"
+                value={tipo}
+                onChange={(e) => {
+                  setTipo(TIPI_SCADENZA_CONSULENTE.find((x) => x === e.target.value) ?? '');
+                }}
+              >
+                <option value="">{t('scadenziario.tuttiTipi')}</option>
+                {TIPI_SCADENZA_CONSULENTE.map((x) => (
+                  <option key={x} value={x}>
+                    {t(`scadenziario.tipi.${x}`)}
+                  </option>
+                ))}
+              </Selezione>
+            </FiltroBarra>
           </>
         }
-        filtriAttivi={(tenantId ? 1 : 0) + (periodo === '90' ? 0 : 1)}
+        filtriAttivi={(tenantId ? 1 : 0) + (tipo ? 1 : 0) + (periodo === '90' ? 0 : 1)}
         onTogliFiltri={() => {
           setTenantId('');
+          setTipo('');
           setPeriodo('90');
         }}
       />

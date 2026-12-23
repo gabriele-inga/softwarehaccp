@@ -78,6 +78,8 @@ export const testiClienti = {
       },
       azienda: 'Azienda',
       tutte: 'Tutte le aziende',
+      tipo: 'Tipo',
+      tuttiTipi: 'Tutti i tipi',
       colonne: {
         voce: 'Scadenza',
         azienda: 'Azienda',
@@ -90,6 +92,8 @@ export const testiClienti = {
         manutenzione: 'Manutenzione',
         strumento: 'Verifica dello strumento',
         riesame: 'Riesame del piano',
+        campionamento: 'Campionamento (analisi)',
+        fornitore: 'Rivalutazione del fornitore',
       },
       stati: {
         scaduta: 'Scaduta il {{data}}',
@@ -99,7 +103,7 @@ export const testiClienti = {
       apri: 'Apri {{nome}} in {{azienda}}',
       nessuna: 'Nessuna scadenza nel periodo.',
       cambiaFiltri: 'Scegli un periodo più lungo o un’altra azienda.',
-      nota: 'Lo scadenziario mostra documenti, attestati di formazione, manutenzioni, verifiche degli strumenti e riesami del piano delle sedi a cui hai accesso, nei moduli che puoi consultare. Le date e i preavvisi sono quelli impostati da ciascuna azienda.',
+      nota: 'Lo scadenziario mostra documenti, attestati di formazione, manutenzioni, verifiche degli strumenti, riesami del piano, campionamenti del piano delle analisi e rivalutazioni dei fornitori delle sedi a cui hai accesso, nei moduli che puoi consultare. Le date e i preavvisi sono quelli impostati da ciascuna azienda.',
     },
     nota: 'La sintesi conta le sedi a cui hai accesso. Gli indicatori indicano lo stato della configurazione, dei controlli, delle non conformità e delle scadenze (documenti, formazione, manutenzioni), non la conformità normativa. Sono gravi le non conformità con la gravità di colore rosso nella matrice dell’azienda.',
   },
