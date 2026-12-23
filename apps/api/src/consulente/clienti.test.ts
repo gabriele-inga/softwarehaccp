@@ -25,6 +25,9 @@ interface Cliente {
   attesi: number;
   ultimaRegistrazione: string | null;
   registrazioniFerme: boolean;
+  ncGravePiuVecchia: string | null;
+  ncPiuVecchia: string | null;
+  scadutaPiuVecchia: string | null;
   stato: string;
 }
 
@@ -153,18 +156,19 @@ describe('i miei clienti', () => {
     const gravita = randomUUID();
     await admin`insert into gravita_nc (id, tenant_id, nome, ordine, colore)
       values (${gravita}, ${f.tenantId}, 'Prova grave', 99, 'rosso')`;
-    const nc = async (sedeId: string, grave: boolean) => {
+    // F-434: rilevate 9, 2 e 20 giorni fa (la più vecchia è nella sede 2, fuori ambito).
+    const nc = async (sedeId: string, grave: boolean, giorniFa: number) => {
       const ncId = (
         await chiama('POST', `${f.t}/sedi/${sedeId}/nc`, f.amministratore, {
           titolo: 'Prova',
-          rilevataIl: new Date().toISOString(),
+          rilevataIl: new Date(Date.now() - giorniFa * 86_400_000).toISOString(),
         })
       ).json<{ id: string }>().id;
       if (grave) await admin`update non_conformita set gravita_id = ${gravita} where id = ${ncId}`;
     };
-    await nc(f.s1, true);
-    await nc(f.s1, false);
-    await nc(f.s2, true);
+    await nc(f.s1, true, 9);
+    await nc(f.s1, false, 2);
+    await nc(f.s2, true, 20);
     // Punti con valori di ESEMPIO: uno per sede.
     for (const sedeId of [f.s1, f.s2])
       await chiama('POST', `${f.t}/sedi/${sedeId}/punti-controllo/guidata`, f.amministratore, {
@@ -202,7 +206,13 @@ describe('i miei clienti', () => {
       riesami: 1,
       daApprovare: 1,
       stato: 'attenzione',
+      // F-434: da quando (solo nell'ambito).
+      scadutaPiuVecchia: '2021-01-01',
     });
+    const giorniDa = (iso: unknown) =>
+      Math.round((Date.now() - Date.parse(typeof iso === 'string' ? iso : '')) / 86_400_000);
+    expect(giorniDa(clienti[0]?.ncGravePiuVecchia)).toBe(9);
+    expect(giorniDa(clienti[0]?.ncPiuVecchia)).toBe(2);
   });
 
   it('F-433: ultima registrazione nelle sedi consentite e registrazioni ferme', async () => {

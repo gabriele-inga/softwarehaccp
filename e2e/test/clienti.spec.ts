@@ -13,6 +13,9 @@ test('I miei clienti: semaforo e cambio di azienda', async ({ page }, info) => {
   await page.getByRole('button', { name: /Menu del profilo/ }).click();
   await page.getByRole('link', { name: 'I miei clienti' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'I miei clienti (2)' })).toBeVisible();
+  // F-434: si apre su «Da fare»; la tabella con le colonne è la vista «Riepilogo».
+  await expect(page.getByRole('link', { name: 'Apri Zafferano Bistrot (demo)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Riepilogo' }).click();
   const zafferano = page.getByRole('link', { name: 'Apri Zafferano Bistrot (demo)' });
   // Su desktop i dati stanno nelle altre celle della riga, sul telefono dentro il collegamento.
   const riga =

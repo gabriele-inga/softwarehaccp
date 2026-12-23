@@ -19,6 +19,9 @@ const cliente = (ragioneSociale: string, extra: Partial<Cliente>): Cliente => ({
   attesi: 0,
   ultimaRegistrazione: null,
   registrazioniFerme: false,
+  ncGravePiuVecchia: null,
+  ncPiuVecchia: null,
+  scadutaPiuVecchia: null,
   stato: 'in_ordine',
   ...extra,
 });

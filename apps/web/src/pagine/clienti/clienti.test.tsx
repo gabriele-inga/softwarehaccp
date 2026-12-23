@@ -108,6 +108,9 @@ function rispondi() {
               attesi: 40,
               ultimaRegistrazione: new Date(Date.now() - 6 * 86_400_000).toISOString(),
               registrazioniFerme: true,
+              ncGravePiuVecchia: new Date(Date.now() - 9 * 86_400_000).toISOString(),
+              ncPiuVecchia: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+              scadutaPiuVecchia: '2021-02-01',
               stato: 'attenzione',
             },
             {
@@ -127,6 +130,9 @@ function rispondi() {
               attesi: 0,
               ultimaRegistrazione: null,
               registrazioniFerme: false,
+              ncGravePiuVecchia: null,
+              ncPiuVecchia: null,
+              scadutaPiuVecchia: null,
               stato: 'da_configurare',
             },
             {
@@ -146,6 +152,9 @@ function rispondi() {
               attesi: 12,
               ultimaRegistrazione: new Date().toISOString(),
               registrazioniFerme: false,
+              ncGravePiuVecchia: null,
+              ncPiuVecchia: null,
+              scadutaPiuVecchia: null,
               stato: 'in_ordine',
             },
           ],
@@ -160,6 +169,8 @@ describe('i miei clienti', () => {
   it('elenco con semaforo e ricerca', async () => {
     rispondi();
     await apriPagina('/clienti');
+    // F-434: la tabella è la vista «Riepilogo»; si apre su «Da fare».
+    fireEvent.click(await screen.findByRole('button', { name: 'Riepilogo' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'I miei clienti (3)' }),
     ).toBeDefined();
@@ -221,6 +232,8 @@ describe('i miei clienti', () => {
     localStorage.removeItem('haccp.consulente.giorni-ferme');
     rispondi();
     await apriPagina('/clienti');
+    // F-434: la tabella è la vista «Riepilogo»; si apre su «Da fare».
+    fireEvent.click(await screen.findByRole('button', { name: 'Riepilogo' }));
     const trattoria = await screen.findByRole('link', { name: 'Apri Trattoria' });
     expect(within(trattoria).getByText('Registrazioni ferme da 6 giorni')).toBeDefined();
     expect(
@@ -240,6 +253,74 @@ describe('i miei clienti', () => {
         fetchFinto.mock.calls.map(([url]) => String(url)).some((u) => u.endsWith('giorniFermo=7')),
       ).toBe(true);
     });
+  });
+
+  it('F-434: «Da fare» divide i clienti per gruppo con i motivi in parole', async () => {
+    rispondi();
+    const { router } = await apriPagina('/clienti');
+    const chiama = await screen.findByRole('region', { name: 'Chiama ora (1 cliente)' });
+    const trattoria = within(chiama).getByRole('link', { name: 'Apri Trattoria' });
+    expect(trattoria).toBeDefined();
+    // Al massimo due motivi, i più importanti, con da quanto tempo; gli altri si contano.
+    expect(
+      within(chiama).getByRole('link', {
+        name: '1 non conformità grave aperta da 9 giorni: apri in Trattoria',
+      }),
+    ).toBeDefined();
+    expect(within(chiama).getByText('Registrazioni ferme da 6 giorni')).toBeDefined();
+    expect(within(chiama).getByText('e altri 6')).toBeDefined();
+    // Bar Centrale non ha punti: «Da configurare», non un allarme.
+    const configura = screen.getByRole('region', { name: 'Da configurare (1 cliente)' });
+    expect(within(configura).getByText('nessun punto di controllo')).toBeDefined();
+    // Pasticceria è in ordine: solo il conteggio, chiuso.
+    expect(screen.getByText('In ordine (1 cliente)')).toBeDefined();
+    // «Tocca a me»: per Trattoria restano riesami, approvazioni e configurazione.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.click(screen.getByLabelText('Solo quello che tocca a me'));
+    expect(screen.queryByRole('region', { name: /^Chiama ora/ })).toBeNull();
+    const settimana = screen.getByRole('region', { name: 'Questa settimana (1 cliente)' });
+    expect(within(settimana).getByText('1 versione da approvare')).toBeDefined();
+    fireEvent.click(
+      within(settimana).getByRole('link', { name: '1 versione da approvare: apri in Trattoria' }),
+    );
+    expect(router.state.location.pathname).toBe(`/t/${T}/piano`);
+  });
+
+  it('F-434: una scadenza superata apre lo scadenziario di quell’azienda', async () => {
+    rispondi();
+    const base = fetchFinto.getMockImplementation();
+    // Pasticceria con una sola scadenza superata (dal 1° febbraio 2021).
+    fetchFinto.mockImplementation(async (url, init) => {
+      const risposta = await (base ? base(url, init) : Promise.reject(new Error('nessuna')));
+      if (!String(url).includes('/consulente/clienti')) return risposta;
+      const corpo = (await risposta.json()) as { clienti: Record<string, unknown>[] };
+      return json({
+        clienti: corpo.clienti.map((c) =>
+          c.ragioneSociale === 'Pasticceria'
+            ? {
+                ...c,
+                scadenze: 1,
+                scadute: 1,
+                scadutaPiuVecchia: '2021-02-01',
+                stato: 'attenzione',
+              }
+            : c,
+        ),
+      });
+    });
+    await apriPagina('/clienti');
+    const chiama = await screen.findByRole('region', { name: 'Chiama ora (2 clienti)' });
+    fireEvent.click(
+      within(chiama).getByRole('button', {
+        name: /^1 scadenza superata da \d+ giorni: apri in Pasticceria$/,
+      }),
+    );
+    await screen.findByRole('button', { name: 'Apri Forno — Taratura in Trattoria' });
+    // Il filtro dell'azienda dello scadenziario (nel pannellino «Filtri» sul telefono).
+    fireEvent.click(screen.getByRole('button', { name: /^Filtri/ }));
+    const filtri = screen.getByRole('group', { name: 'Filtri' });
+    const azienda = within(filtri).getByRole('combobox', { name: 'Azienda' });
+    expect((azienda as HTMLSelectElement).value).toBe(T3);
   });
 
   it('F-435: lo scadenziario si filtra per tipo, anche campionamenti e fornitori', async () => {

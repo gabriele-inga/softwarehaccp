@@ -169,6 +169,10 @@ export const schemaCliente = z.object({
   ultimaRegistrazione: z.iso.datetime().nullable(),
   /** F-433: nessuna registrazione da almeno `giorniFermo` giorni, con controlli attesi. */
   registrazioniFerme: z.boolean(),
+  /** F-434: da quando: la NC grave e quella non grave aperte più vecchie, la prima scaduta. */
+  ncGravePiuVecchia: z.iso.datetime().nullable(),
+  ncPiuVecchia: z.iso.datetime().nullable(),
+  scadutaPiuVecchia: z.iso.date().nullable(),
   stato: z.enum(STATI_CLIENTE),
 });
 export type Cliente = z.infer<typeof schemaCliente>;

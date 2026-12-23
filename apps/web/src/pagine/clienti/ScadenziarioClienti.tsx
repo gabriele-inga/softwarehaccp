@@ -47,11 +47,18 @@ const STATO_INDICATORE = {
  * la scadenza nell'azienda giusta (stesso login, contesto dell'azienda della voce).
  * F-435: filtro per tipo, applicato qui sulle voci già ricevute.
  */
-export function ScadenziarioClienti({ clienti }: { clienti: readonly Cliente[] }) {
+export function ScadenziarioClienti({
+  clienti,
+  tenantIniziale = '',
+}: {
+  clienti: readonly Cliente[];
+  /** F-434: azienda già scelta quando lo si apre da «Da fare». */
+  tenantIniziale?: string;
+}) {
   const { t, i18n } = useTranslation('clienti');
   const router = useRouter();
   const [periodo, setPeriodo] = useState<Periodo>('90');
-  const [tenantId, setTenantId] = useState('');
+  const [tenantId, setTenantId] = useState(tenantIniziale);
   const [tipo, setTipo] = useState<TipoScadenzaConsulente | ''>('');
   const a = finePeriodo(periodo);
   const scadenze = useQuery({
