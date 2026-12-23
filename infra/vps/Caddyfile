@@ -8,6 +8,9 @@
 	# API e controlli di salute.
 	@api path /api/* /health /ready
 	handle @api {
+		# F-410: senza `trusted_proxies` Caddy non si fida degli X-Forwarded-For in arrivo e passa
+		# all'api l'indirizzo vero del cliente; l'api gli crede perché arriva da 127.0.0.1
+		# (`TRUST_PROXY=loopback` in /etc/haccp/haccp.env).
 		reverse_proxy 127.0.0.1:3000
 	}
 
