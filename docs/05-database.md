@@ -649,3 +649,16 @@ Durata di conservazione per **categoria di dati**, decisa dall'azienda (fonte: `
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE e `tenant_isolation` (nessun `sede_id`: vale per tutta l'azienda); GRANT `SELECT, INSERT, UPDATE` ad `app_user` (svuotare la durata salva `null`, la riga non si cancella; prima/dopo nell'audit log). Migrazioni `0199_conservazione_dati.sql`, `0200_conservazione_dati_rls.sql`.
+
+### `intervallo_plausibilita` (F-407)
+Intervalli «valore poco plausibile» (F-400) decisi dall'azienda. **Non sono limiti HACCP**: servono solo a far ricontrollare un probabile errore di battitura prima del salvataggio. Senza riga, o con `min`/`max` vuoti, valgono gli intervalli di esempio di `@haccp/shared` (`plausibilita.ts`, `// ESEMPIO – valore dimostrativo`). I limiti fisici (sotto lo zero assoluto, percentuali fuori 0–100) restano fissi e non stanno qui. Solo per azienda: l'intervallo dipende dal tipo di misura, non dalla sede.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | FK `tenant` |
+| `chiave` | text not null | template di registro per le temperature in °C (`temperatura`, `ricevimento`, `cottura_raffreddamento`, `abbattimento`, `scongelamento`, `mantenimento`, `trasporto`), `altri` (registri personalizzati), `date` (giorni rispetto a oggi: `min` negativo = giorni prima, `max` = giorni dopo); unique `(tenant_id, chiave)` |
+| `min`, `max` | numeric(8,1) | entrambi vuoti (valore di esempio) o entrambi pieni con `min < max` |
+| `aggiornato_da` | uuid → utente | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE e `tenant_isolation`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` («torna al valore di esempio» salva `min`/`max` vuoti, la riga non si cancella; prima/dopo nell'audit log). Migrazioni `0204_plausibilita_azienda.sql`, `0205_plausibilita_azienda_rls.sql`.

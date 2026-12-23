@@ -147,9 +147,52 @@ export const schemaCliente = z.object({
   punti: z.number().int(),
   puntiDaConfigurare: z.number().int(),
   ncAperte: z.number().int(),
+  /** F-430: colonne separate della vista riassuntiva. */
+  ncGravi: z.number().int(),
   mancati: z.number().int(),
   scadenze: z.number().int(),
+  scadute: z.number().int(),
+  valoriEsempio: z.number().int(),
+  riesami: z.number().int(),
+  daApprovare: z.number().int(),
   stato: z.enum(STATI_CLIENTE),
 });
 export type Cliente = z.infer<typeof schemaCliente>;
 export const schemaClienti = z.object({ clienti: z.array(schemaCliente) });
+
+/**
+ * F-431: scadenziario unico del consulente: le scadenze di tutte le aziende in cui è Consulente,
+ * nelle sole sedi e nei soli moduli che può leggere. `percorso` apre la scadenza nell'azienda.
+ */
+export const TIPI_SCADENZA_CONSULENTE = [
+  'documento',
+  'attestato',
+  'manutenzione',
+  'strumento',
+  'riesame',
+] as const;
+export type TipoScadenzaConsulente = (typeof TIPI_SCADENZA_CONSULENTE)[number];
+export const STATI_SCADENZA_CONSULENTE = ['scaduta', 'in_scadenza', 'prevista'] as const;
+const dataIso = z.iso.date();
+export const schemaVoceScadenzaConsulente = z.object({
+  tenantId: z.uuid(),
+  ragioneSociale: z.string(),
+  tipo: z.enum(TIPI_SCADENZA_CONSULENTE),
+  id: z.uuid(),
+  sedeId: z.uuid().nullable(),
+  nome: z.string(),
+  scadenza: dataIso,
+  stato: z.enum(STATI_SCADENZA_CONSULENTE),
+  percorso: z.string(),
+});
+export type VoceScadenzaConsulente = z.infer<typeof schemaVoceScadenzaConsulente>;
+export const schemaScadenzeConsulente = z.object({
+  scadenze: z.array(schemaVoceScadenzaConsulente),
+});
+/** Periodo massimo richiedibile in avanti da oggi (giorni): limita il lavoro su molte aziende. */
+export const ORIZZONTE_SCADENZIARIO_GIORNI = 731;
+export const schemaFiltroScadenzeConsulente = z.object({
+  da: dataIso.optional(),
+  a: dataIso.optional(),
+  tenantId: z.uuid().optional(),
+});

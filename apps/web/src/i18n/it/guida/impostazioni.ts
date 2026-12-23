@@ -537,6 +537,39 @@ export const guidaImpostazioni: AreaGuida = {
         'punti controllo limiti frequenza temperatura frigorifero qr etichette azioni correttive configurazione',
     },
     {
+      id: 'impostazioni-plausibilita',
+      titolo: '[[altro:plausibilita]]',
+      pagine: ['/t/$tenantId/impostazioni/plausibilita'],
+      intro:
+        'Qui scegli quando un valore scritto in un registro sembra un errore di battitura. Fuori da questi intervalli il programma chiede di ricontrollare prima di salvare.',
+      procedure: [
+        {
+          titolo: 'Cambiare un intervallo',
+          passi: [
+            'Apri [[altro:plausibilita]].',
+            'Nella scheda del tipo di registro scrivi [[plausibilitaAzienda:minimo]] e [[plausibilitaAzienda:massimo]].',
+            'Per le date scrivi [[plausibilitaAzienda:giorniPrima]] e [[plausibilitaAzienda:giorniDopo]].',
+            'Tocca [[plausibilitaAzienda:salva]].',
+          ],
+        },
+        {
+          titolo: 'Tornare al valore di esempio',
+          passi: [
+            'Nella scheda tocca [[plausibilitaAzienda:tornaEsempio]], oppure svuota i due campi.',
+            'Tocca [[plausibilitaAzienda:salva]].',
+          ],
+        },
+      ],
+      daSapere: [
+        'Non sono limiti critici: i limiti si impostano nei [[altro:punti]].',
+        'Un valore fuori intervallo si può salvare lo stesso, dopo averlo ricontrollato.',
+        'I valori impossibili, sotto lo zero assoluto o percentuali fuori da 0–100, restano sempre bloccati.',
+        'Puoi cambiare gli intervalli solo con il livello di gestione sulla [[permessi:funzioni.config_registri]].',
+      ],
+      parole:
+        'valori poco plausibili errore battitura intervallo temperatura date ricontrollare esempio',
+    },
+    {
       id: 'impostazioni-modelli',
       titolo: '[[altro:modelli]]',
       pagine: ['/t/$tenantId/impostazioni/modelli'],
