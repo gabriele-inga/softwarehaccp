@@ -2,6 +2,8 @@
 export const testiAllergeni = {
   allergeni: {
     titolo: 'Matrice degli allergeni',
+    // F-409 (collaudo): titolo della pagina quando è aperta la scheda «Menu e cartelli».
+    titoloMenu: 'Menu e cartelli degli allergeni',
     spiegazione:
       'Per ogni ricetta attiva, gli allergeni (Reg. UE 1169/2011, Allegato II) presenti negli ingredienti, anche attraverso i semilavorati. Dati dichiarati nelle schede delle materie prime: da verificare.',
     // F-270: due viste della stessa pagina, barra strumenti.

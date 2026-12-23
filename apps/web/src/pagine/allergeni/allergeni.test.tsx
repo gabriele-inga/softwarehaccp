@@ -203,6 +203,10 @@ describe('menu, cartelli e schede allergeni (F-320)', () => {
     // F-270: i menu sono la seconda vista della pagina.
     fireEvent.click(await screen.findByRole('button', { name: 'Menu e cartelli' }));
     const apri = await screen.findByRole('button', { name: 'Apri il menu Vetrina' });
+    // F-409: il titolo della pagina segue la scheda aperta.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Menu e cartelli degli allergeni' }),
+    ).toBeDefined();
     expect(screen.getByText('Versione 2 stampata il 10/12/2026')).toBeDefined();
     expect(screen.getByText('Da ristampare')).toBeDefined();
     expect(

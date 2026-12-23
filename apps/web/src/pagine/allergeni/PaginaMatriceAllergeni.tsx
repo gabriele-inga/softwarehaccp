@@ -47,7 +47,7 @@ export function PaginaMatriceAllergeni() {
   return (
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina
-        titolo={t('titolo')}
+        titolo={vista === 'menu' ? t('titoloMenu') : t('titolo')}
         sottotitolo={
           <span role="status" className="tabular-nums">
             {quanti}
