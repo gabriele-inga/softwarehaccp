@@ -4427,6 +4427,43 @@ export const conservazioneDati = pgTable(
   ],
 );
 
+/**
+ * F-407: intervalli «valore poco plausibile» (F-400) decisi dall'azienda, uno per chiave
+ * (`CHIAVI_PLAUSIBILITA` di @haccp/shared): template di registro per le temperature in °C,
+ * `altri` per i registri personalizzati, `date` per i giorni prima/dopo oggi. `min` e `max`
+ * vuoti = si usa il valore di esempio. Non sono limiti HACCP: servono solo a notare un errore
+ * di battitura.
+ */
+export const intervalloPlausibilita = pgTable(
+  'intervallo_plausibilita',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    chiave: text('chiave').notNull(),
+    min: numeric('min', { precision: 8, scale: 1, mode: 'number' }),
+    max: numeric('max', { precision: 8, scale: 1, mode: 'number' }),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('intervallo_plausibilita_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('intervallo_plausibilita_chiave_key').on(t.tenantId, t.chiave),
+    check(
+      'intervallo_plausibilita_chiave',
+      sql`${t.chiave} IN ('temperatura', 'ricevimento', 'cottura_raffreddamento', 'abbattimento', 'scongelamento', 'mantenimento', 'trasporto', 'altri', 'date')`,
+    ),
+    check(
+      'intervallo_plausibilita_valori',
+      sql`(${t.min} IS NULL AND ${t.max} IS NULL) OR (${t.min} IS NOT NULL AND ${t.max} IS NOT NULL AND ${t.min} < ${t.max})`,
+    ),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

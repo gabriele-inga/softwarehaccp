@@ -1,5 +1,5 @@
 import { classi, classiTabella, ElencoRighe, Scheda, Scheletro } from '@haccp/ui';
-import { ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
 import { Fragment, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSchermoTabella } from '../useDesktop.js';
@@ -10,6 +10,11 @@ export interface Colonna<V> {
   /** Classi di intestazione e celle: larghezza (`w-32`) e allineamento. */
   className?: string;
   cella: (voce: V) => ReactNode;
+  /**
+   * F-430: colonna ordinabile. L'intestazione diventa un pulsante e dichiara `aria-sort`;
+   * `direzione` è quella attuale se l'elenco è ordinato per questa colonna, altrimenti `null`.
+   */
+  ordinamento?: { direzione: 'asc' | 'desc' | null; onOrdina: () => void };
 }
 
 export interface ProprietaTabellaElenco<V> {
@@ -143,8 +148,23 @@ export function TabellaElenco<V>({
           <thead className={classiTabella.intestazione}>
             <tr>
               {colonne.map((c) => (
-                <th key={c.id} scope="col" className={classi(classeIntestazione, c.className)}>
-                  {c.titolo}
+                <th
+                  key={c.id}
+                  scope="col"
+                  className={classi(classeIntestazione, c.className)}
+                  aria-sort={
+                    c.ordinamento?.direzione === 'asc'
+                      ? 'ascending'
+                      : c.ordinamento?.direzione === 'desc'
+                        ? 'descending'
+                        : undefined
+                  }
+                >
+                  {c.ordinamento ? (
+                    <TitoloOrdinabile {...c.ordinamento} titolo={c.titolo} />
+                  ) : (
+                    c.titolo
+                  )}
                 </th>
               ))}
               {azioni ? (
@@ -204,6 +224,32 @@ export function TabellaElenco<V>({
         </table>
       </div>
     </Scheda>
+  );
+}
+
+/** F-430: il pulsante nell'intestazione di una colonna ordinabile. */
+function TitoloOrdinabile({
+  titolo,
+  direzione,
+  onOrdina,
+}: {
+  titolo: string;
+  direzione: 'asc' | 'desc' | null;
+  onOrdina: () => void;
+}) {
+  const Icona = direzione === 'asc' ? ArrowUp : direzione === 'desc' ? ArrowDown : ArrowUpDown;
+  return (
+    <button
+      type="button"
+      onClick={onOrdina}
+      className="inline-flex items-center gap-1 rounded-sm uppercase hover:text-neutro-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento"
+    >
+      {titolo}
+      <Icona
+        aria-hidden="true"
+        className={classi('size-3.5 shrink-0', direzione ? '' : 'opacity-50')}
+      />
+    </button>
   );
 }
 

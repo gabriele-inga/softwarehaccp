@@ -170,6 +170,15 @@ export function PaginaEsportazioni() {
   const voci = elenco.data?.export;
   const periodo = (e: Export) =>
     e.dal && e.al ? t('periodo', { dal: data(e.dal), al: data(e.al) }) : null;
+  /** F-298: prodotto, menu, modello o sede, con lotto e versione: distingue due file dello stesso tipo. */
+  const riferimento = (e: Export) =>
+    [
+      e.riferimento ?? (e.tipo === 'scheda_prodotto' ? t('tuttiProdotti') : null),
+      e.lotto ? t('lotto', { lotto: e.lotto }) : null,
+      e.versione !== null ? t('versione', { n: e.versione }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || null;
   const stato = (e: Export) => (
     <span role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <Badge tono={TONO[e.stato]}>{t(`stati.${e.stato}`)}</Badge>
@@ -234,7 +243,7 @@ export function PaginaEsportazioni() {
             {
               id: 'tipo',
               titolo: t('colonne.cosa'),
-              cella: (e) => <CellaNome nome={t(`tipi.${e.tipo}`)} />,
+              cella: (e) => <CellaNome nome={t(`tipi.${e.tipo}`)} sotto={riferimento(e)} />,
             },
             {
               id: 'periodo',
@@ -254,7 +263,7 @@ export function PaginaEsportazioni() {
             <ContenutoRiga
               nome={t(`tipi.${e.tipo}`)}
               stato={stato(e)}
-              dati={[periodo(e), t('richiestaIl', { data: dataOra(e.creatoIl) })]}
+              dati={[riferimento(e), periodo(e), t('richiestaIl', { data: dataOra(e.creatoIl) })]}
             />
           )}
           azioni={(e) =>

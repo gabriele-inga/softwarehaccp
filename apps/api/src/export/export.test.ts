@@ -226,4 +226,41 @@ describe('esportazioni', () => {
       403,
     );
   });
+
+  it('F-298: riferimento letto dai dati dell’azienda, mai da quelli di un’altra', async () => {
+    const { t, tenantId, s1, amministratore } = await azienda();
+    const [sede] = await admin<{ nome: string }[]>`select nome from sede where id = ${s1}`;
+    const reg = await chiama('POST', `${t}/export`, amministratore, {
+      tipo: 'registri',
+      sedeId: s1,
+      dal: '2026-12-01',
+      al: '2026-12-22',
+    });
+    expect(reg.json()).toMatchObject({ riferimento: sede?.nome, lotto: null });
+
+    // Etichette: una del proprio prodotto, una (forzata) con il prodotto di un'altra azienda.
+    const altra = await azienda();
+    const mia = randomUUID();
+    const sua = randomUUID();
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${mia}, ${tenantId}, 'Torta di mele', 'prodotto')`;
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${sua}, ${altra.tenantId}, 'Segreto altrui', 'prodotto')`;
+    const [u] = await admin<{ richiesto_da: string }[]>`
+      select richiesto_da from export_job where id = ${reg.json<Export>().id}`;
+    for (const [ricettaId, lotto] of [
+      [mia, 'L-1'],
+      [sua, 'L-2'],
+    ] as const)
+      await admin`insert into export_job (tenant_id, richiesto_da, tipo, parametri)
+        values (${tenantId}, ${u?.richiesto_da ?? ''}, 'etichetta_prodotto',
+          ${admin.json({ ricettaId, lotto, dataProduzione: null })})`;
+    const elenco = (await chiama('GET', `${t}/export`, amministratore)).json<{
+      export: (Export & { riferimento: string | null; lotto: string | null })[];
+    }>().export;
+    const etichette = elenco.filter((e) => e.lotto);
+    expect(etichette.map((e) => [e.lotto, e.riferimento]).sort()).toEqual([
+      ['L-1', 'Torta di mele'],
+      ['L-2', null],
+    ]);
+    expect(JSON.stringify(elenco)).not.toContain('Segreto altrui');
+  });
 });

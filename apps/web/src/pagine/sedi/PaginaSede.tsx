@@ -20,6 +20,7 @@ import { Archive, ArrowDown, ArrowUp, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
+import { ErroreApi } from '../../api/errori.js';
 import { chiaviQuery, queryContesto, queryLocali, querySede } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -110,6 +111,9 @@ export function PaginaSede() {
     if (preso) ids.splice(i + delta, 0, preso);
     ordina.mutate(ids);
   };
+  // F-411: il nome già usato nella sede si segnala accanto al campo.
+  const localeDoppio =
+    aggiungi.error instanceof ErroreApi && aggiungi.error.codice === 'NOME_DUPLICATO';
   const errore = salva.error ?? archivio.error ?? ordina.error ?? archiviaLocale.error;
 
   return (
@@ -248,7 +252,7 @@ export function PaginaSede() {
           azione={t('aggiungiLocale')}
           azioneInCorso={t('inCorso')}
           inCorso={aggiungi.isPending}
-          avviso={aggiungi.error ? <AvvisoErrore errore={aggiungi.error} /> : null}
+          avviso={aggiungi.error && !localeDoppio ? <AvvisoErrore errore={aggiungi.error} /> : null}
         >
           <Campo
             etichetta={t('nuovoLocale')}
@@ -256,9 +260,16 @@ export function PaginaSede() {
             name="nuovoLocale"
             data-autofocus=""
             value={nuovo}
-            errori={tentato && !nuovo.trim() ? [t('localeObbligatorio')] : undefined}
+            errori={
+              tentato && !nuovo.trim()
+                ? [t('localeObbligatorio')]
+                : localeDoppio
+                  ? [t('localeDoppio')]
+                  : undefined
+            }
             onChange={(e) => {
               setNuovo(e.currentTarget.value);
+              if (localeDoppio) aggiungi.reset();
             }}
           />
         </PannelloModulo>
