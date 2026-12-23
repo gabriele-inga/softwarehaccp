@@ -131,7 +131,10 @@ export function lettoreNomi(tx: Tx): LettoreNomi {
       'compilazione',
       async (id) => (await leggiCompilazione(tx, id))?.titolo ?? null,
     ),
-    modelloRegistro: una('modelloRegistro', async (id) => (await leggiModello(tx, id))?.nome ?? null),
+    modelloRegistro: una(
+      'modelloRegistro',
+      async (id) => (await leggiModello(tx, id))?.nome ?? null,
+    ),
     punto: una('punto', async (id) => (await leggiPunto(tx, id))?.nome ?? null),
     verifica: una('verifica', async (id) => (await leggiVerificaInterna(tx, id))?.titolo ?? null),
   };

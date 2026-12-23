@@ -208,11 +208,12 @@ export const schemaExport = z
     versione: z.number().int().nullable(),
     /**
      * F-298: a che cosa si riferisce il file (prodotto, menu, modello, sede…), letto dai dati
-     * dell'azienda; `null` se riguarda tutta l'azienda o non è più visibile.
+     * dell'azienda; `null` se riguarda tutta l'azienda o non è più visibile. Assente nelle
+     * risposte salvate prima di F-298 (app offline): vale `null`.
      */
-    riferimento: z.string().nullable(),
+    riferimento: z.string().nullable().default(null),
     /** F-298: lotto dell'etichetta di prodotto. */
-    lotto: z.string().nullable(),
+    lotto: z.string().nullable().default(null),
     stato: z.enum(STATI_EXPORT),
     creatoIl: z.iso.datetime({ offset: true }),
     completatoIl: z.iso.datetime({ offset: true }).nullable(),

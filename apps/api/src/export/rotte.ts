@@ -118,7 +118,8 @@ function periodo(e: RigaExport): {
   const p = schemaParametriRegistri.safeParse(e.parametri);
   const v = schemaParametriPiano.safeParse(e.parametri);
   // F-298: anche la versione del cartello o della scheda allergeni del menu.
-  const m = e.tipo === 'allergeni_menu' ? schemaParametriAllergeniMenu.safeParse(e.parametri) : null;
+  const m =
+    e.tipo === 'allergeni_menu' ? schemaParametriAllergeniMenu.safeParse(e.parametri) : null;
   return {
     dal: p.success ? p.data.dal : null,
     al: p.success ? p.data.al : null,
