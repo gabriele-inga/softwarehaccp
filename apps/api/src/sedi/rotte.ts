@@ -4,11 +4,13 @@
  */
 import {
   audit,
+  bloccaNomiLocali,
   contaSediAttive,
   creaLocale,
   creaSede,
   elencoLocali,
   elencoSedi,
+  leggiLocale,
   leggiSede,
   modificaLocale,
   modificaSede,
@@ -20,6 +22,7 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  chiaveNome,
   CONFIG_PIANI,
   schemaDatiLocale,
   schemaDatiSede,
@@ -80,6 +83,22 @@ function sedePubblica(s: RigaSede, completa: boolean) {
     giorniIspezione: s.giorniIspezione,
     archiviata: s.archiviataIl !== null,
   };
+}
+
+/**
+ * F-411 (collaudo B-32): il nome è già di un altro locale attivo della sede, senza contare
+ * maiuscole e spazi in più. Il blocco rende il controllo sicuro con due invii insieme.
+ */
+async function controllaNomeLocale(tx: Tx, sedeId: string, nome: string, escludi?: string) {
+  await bloccaNomiLocali(tx, sedeId);
+  const chiave = chiaveNome(nome);
+  const locali = await elencoLocali(tx, sedeId);
+  if (locali.some((l) => l.id !== escludi && chiaveNome(l.nome) === chiave))
+    throw new ErroreApi(
+      409,
+      'NOME_DUPLICATO',
+      'Esiste già un locale con questo nome in questa sede',
+    );
 }
 
 const localePubblico = (l: RigaLocale) => ({
@@ -333,6 +352,7 @@ export function rotteSedi(istanza: FastifyInstance, { db }: { db: Db }): void {
       richiedi(ctx, 'anagrafica', 'scrittura', sedeId);
       const l = await withTenant(db, contestoDb(ctx), async (tx) => {
         await sedeOppure404(tx, sedeId);
+        await controllaNomeLocale(tx, sedeId, req.body.nome);
         const nuovo = await creaLocale(tx, ctx.tenantId, sedeId, req.body.nome);
         await audit(tx, contestoAudit(ctx), {
           azione: 'crea',
@@ -364,6 +384,13 @@ export function rotteSedi(istanza: FastifyInstance, { db }: { db: Db }): void {
       const { sedeId, localeId } = req.params;
       richiedi(ctx, 'anagrafica', 'scrittura', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
+        const attuale = await leggiLocale(tx, localeId);
+        if (!attuale || attuale.sedeId !== sedeId) throw nonTrovato();
+        const nome = req.body.nome ?? attuale.nome;
+        const attivoDopo = !(req.body.archiviato ?? attuale.archiviatoIl !== null);
+        const ripristina = attuale.archiviatoIl !== null && req.body.archiviato === false;
+        if (attivoDopo && (nome !== attuale.nome || ripristina))
+          await controllaNomeLocale(tx, sedeId, nome, localeId);
         const esito = await modificaLocale(tx, localeId, {
           ...(req.body.nome === undefined ? {} : { nome: req.body.nome }),
           ...(req.body.archiviato === undefined

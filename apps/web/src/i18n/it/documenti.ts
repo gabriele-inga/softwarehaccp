@@ -337,6 +337,9 @@ export const testiDocumenti = {
       prepara: 'Prepara l’export completo',
     },
     versione: 'versione {{n}}',
+    // F-298: a che cosa si riferisce il file.
+    lotto: 'lotto {{lotto}}',
+    tuttiProdotti: 'tutti i prodotti attivi',
     periodo: 'dal {{dal}} al {{al}}',
     richiestaIl: 'Richiesto il {{data}}',
     stati: {

@@ -79,6 +79,16 @@ export async function leggiLocale(tx: Tx, id: string): Promise<RigaLocale | null
   return r ?? null;
 }
 
+/**
+ * F-411 (collaudo B-32): serializza fino a fine transazione la scelta del nome dei locali della
+ * sede, così il controllo dei doppioni (nell'api) non lascia passare due nomi «uguali» insieme.
+ */
+export async function bloccaNomiLocali(tx: Tx, sedeId: string): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended('locale_nome:' || app_tenant_id()::text || ':' || ${sedeId}, 0))`,
+  );
+}
+
 /** Nuovo locale in fondo all'elenco della sede. */
 export async function creaLocale(
   tx: Tx,

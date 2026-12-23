@@ -147,8 +147,14 @@ export const schemaCliente = z.object({
   punti: z.number().int(),
   puntiDaConfigurare: z.number().int(),
   ncAperte: z.number().int(),
+  /** F-430: colonne separate della vista riassuntiva. */
+  ncGravi: z.number().int(),
   mancati: z.number().int(),
   scadenze: z.number().int(),
+  scadute: z.number().int(),
+  valoriEsempio: z.number().int(),
+  riesami: z.number().int(),
+  daApprovare: z.number().int(),
   stato: z.enum(STATI_CLIENTE),
 });
 export type Cliente = z.infer<typeof schemaCliente>;

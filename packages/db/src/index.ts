@@ -54,6 +54,7 @@ export {
   type RigaAzienda,
 } from './azienda.js';
 export {
+  bloccaNomiLocali,
   contaSediAttive,
   creaLocale,
   creaSede,
@@ -491,6 +492,8 @@ export {
 export { AZIONI_STAMPA_ETICHETTA_LOTTO, stampeEtichettaLotto } from './lotti.js';
 // F-106: durate di conservazione e report «oltre il periodo».
 export * from './conservazione.js';
+// F-407: intervalli «valore poco plausibile» dell'azienda.
+export * from './plausibilita.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {
@@ -580,6 +583,7 @@ export {
 } from './menu-allergeni.js';
 export {
   bloccaComposizioni,
+  bloccaNomiRicette,
   composizioneDi,
   creaRicetta,
   datiGrafoRicette,

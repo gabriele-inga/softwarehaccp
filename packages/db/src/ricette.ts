@@ -106,6 +106,17 @@ export async function bloccaComposizioni(tx: Tx): Promise<void> {
   );
 }
 
+/**
+ * F-411 (collaudo B-32): serializza fino a fine transazione la scelta del nome delle ricette del
+ * tenant, così il controllo dei doppioni (senza maiuscole e spazi in più, nell'api) non lascia
+ * passare due nomi «uguali» inviati insieme.
+ */
+export async function bloccaNomiRicette(tx: Tx): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended('ricetta_nome:' || app_tenant_id()::text, 0))`,
+  );
+}
+
 /** Grafo ricetta → sotto-ricette del tenant (tutti gli archi). */
 export async function grafoRicette(tx: Tx): Promise<Map<string, string[]>> {
   const archi = await tx
