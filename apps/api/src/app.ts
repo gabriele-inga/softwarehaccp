@@ -91,6 +91,7 @@ import { rotteCultura } from './cultura/rotte.js';
 import { rotteScorte } from './lotti/scorte.js';
 import { rotteEtichettaLotto } from './lotti/etichetta.js';
 import { rotteConservazione } from './conservazione/rotte.js';
+import { rottePlausibilita } from './plausibilita/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -138,6 +139,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   accodaScansione?: (job: JobScansione) => Promise<void>;
   /** F-082: limiti di frequenza e blocco degli account sulle rotte di accesso (default attivi). */
   limitiAccesso?: boolean;
+  /** F-410: login falliti da un indirizzo prima di fermarlo (default in `sicurezza.ts`). */
+  loginFallitiPerIp?: number;
   /** F-082: header HSTS (solo dietro HTTPS, in produzione). */
   hsts?: boolean;
   /** F-015: errori imprevisti (500) inviati a Sentry/GlitchTip; senza, solo nel log. */
@@ -169,6 +172,7 @@ export function buildApp({
   subResponsabili = [],
   tracciatoErrori,
   limitiAccesso = true,
+  loginFallitiPerIp,
   accodaScansione,
   hsts = false,
   chiavePubblicaPush,
@@ -194,7 +198,9 @@ export function buildApp({
   app.setNotFoundHandler(gestoreNonTrovato);
   registraRequestId(app);
   registraIntestazioni(app, { hsts });
-  if (limitiAccesso) registraLimitiAccesso(app);
+  if (limitiAccesso) {
+    registraLimitiAccesso(app, undefined, loginFallitiPerIp ? { loginFallitiPerIp } : {});
+  }
   rotteSalute(app, { db: dipendenze.db, archivio, battitoWorker });
   usaSchemiZod(app);
   if (documentazione) registraDocumentazione(app);
@@ -315,6 +321,7 @@ export function buildApp({
         rotteScorte(t, dipendenze);
         rotteEtichettaLotto(t, { db: dipendenze.db, urlApp });
         rotteConservazione(t, dipendenze); // F-106
+        rottePlausibilita(t, dipendenze); // F-407
 
         // ── fine corsia A ──
         // ── corsia B ──

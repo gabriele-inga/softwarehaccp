@@ -61,7 +61,7 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
+  await page.getByRole('link', { name: 'Mostra i registri a un ispettore' }).first().click();
   const sezione = page.getByRole('region', { name: 'Manuale HACCP della sede' });
   await expect(sezione).toBeVisible();
   await expect(sezione.getByRole('button', { name: 'Apri Manuale HACCP' })).toBeVisible();

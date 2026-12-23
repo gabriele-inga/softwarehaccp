@@ -49,7 +49,7 @@ test('Link per l’organo di controllo: generazione, vista senza account, revoca
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
+  await page.getByRole('link', { name: 'Mostra i registri a un ispettore' }).first().click();
   await page.getByText('Link per l’organo di controllo (QR)').click();
   // Selezione minima proposta: niente dati personali.
   await expect(page.getByRole('checkbox', { name: /Impresa, titolare e SCIA/ })).not.toBeChecked();

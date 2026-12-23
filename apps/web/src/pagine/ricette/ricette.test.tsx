@@ -161,6 +161,11 @@ function rispondi() {
       'GET /ricette?tutte=true': () => json({ ricette }),
       'POST /ricette': () => {
         const c = corpi.at(-1)?.corpo as { nome: string; tipo: string };
+        if (ricette.some((x) => x.nome.toLowerCase() === c.nome.trim().toLowerCase()))
+          return json(
+            { errore: { codice: 'NOME_DUPLICATO', messaggio: 'Esiste già una ricetta' } },
+            409,
+          );
         const r = ricetta(CREMA, c.nome, c.tipo);
         ricette = [...ricette, r];
         return json(r, 201);
@@ -203,15 +208,21 @@ describe('ricette (F-300)', () => {
     expect(screen.getByText('Scrivi il nome della ricetta.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Nome della ricetta'), { target: { value: 'Crema' } });
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'semilavorato' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
+    // F-412: tre tocchi rapidi ⇒ un solo invio, poi si apre la ricetta.
+    const aggiungi = screen.getByRole('button', { name: 'Aggiungi la ricetta' });
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
     await waitFor(() => {
       expect(corpi.find((c) => c.k === 'POST /ricette')?.corpo).toEqual({
+        id: expect.any(String),
         nome: 'Crema',
         tipo: 'semilavorato',
       });
     });
     // L'editor si apre sulla ricetta appena creata.
     fireEvent.click(await screen.findByRole('button', { name: 'Aggiungi un ingrediente' }));
+    expect(corpi.filter((c) => c.k === 'POST /ricette')).toHaveLength(1);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -243,6 +254,21 @@ describe('ricette (F-300)', () => {
     expect(corpi.find((c) => c.k === `PUT /ricette/${CREMA}/composizione`)?.corpo).toEqual({
       righe: [{ materiaPrimaId: MP, quantita: 0.5, unita: 'l' }],
     });
+  });
+
+  it('F-411: nome già usato, il messaggio sta accanto al campo e sparisce scrivendo', async () => {
+    ricette = [ricetta(TORTA, 'Torta', 'prodotto')];
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova ricetta' }));
+    const campo = screen.getByLabelText('Nome della ricetta');
+    fireEvent.change(campo, { target: { value: 'TORTA ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
+    const messaggio = await screen.findByText('Esiste già una ricetta con questo nome.');
+    expect(messaggio.closest('[role="alert"]')).toBeNull();
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(campo, { target: { value: 'Torta di mele' } });
+    expect(screen.queryByText('Esiste già una ricetta con questo nome.')).toBeNull();
   });
 
   it('un semilavorato che finirebbe dentro sé stesso: messaggio con il percorso', async () => {

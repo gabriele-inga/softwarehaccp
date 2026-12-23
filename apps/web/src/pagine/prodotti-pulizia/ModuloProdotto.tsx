@@ -1,4 +1,5 @@
 import {
+  TEMPO_CONTATTO_MAX_MINUTI,
   TIPI_PRODOTTO_PULIZIA,
   type ProdottoPulizia,
   type TipoProdottoPulizia,
@@ -10,6 +11,7 @@ import { useProdottiPulizia } from '../../api/prodotti-pulizia.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { CampoAllegato } from '../compila/CampoAllegato.js';
 
 type Risciacquo = 'nd' | 'si' | 'no';
@@ -50,14 +52,21 @@ export function ModuloProdotto({
   const [note, setNote] = useState(prodotto?.note ?? '');
   const [tentato, setTentato] = useState(false);
 
+  // F-408: minuti letti con il lettore unico dei numeri, motivo sotto il campo.
+  const tempoLetto = useNumeri().leggi(tempo, {
+    decimali: 0,
+    negativi: false,
+    massimo: TEMPO_CONTATTO_MAX_MINUTI,
+  });
+
   function invia() {
     setTentato(true);
-    if (!nome.trim()) return;
+    if (!nome.trim() || tempoLetto.errore) return;
     const dati = {
       nome: nome.trim(),
       tipo,
       dosaggio,
-      tempoContattoMinuti: tempo === '' ? null : Number(tempo),
+      tempoContattoMinuti: tempoLetto.valore,
       risciacquo: daRisciacquo(risciacquo),
       schedaFileId: scheda[0] ?? null,
       note,
@@ -121,6 +130,7 @@ export function ModuloProdotto({
         min={0}
         max={1440}
         value={tempo}
+        errori={tempoLetto.errore ? [tempoLetto.errore] : undefined}
         onChange={(e) => {
           setTempo(e.target.value);
         }}

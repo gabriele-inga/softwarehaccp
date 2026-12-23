@@ -47,7 +47,7 @@ test('Controllo mancato: inserimento tardivo con motivo', async ({ page, dati },
     .getByLabel('Motivo del ritardo (obbligatorio)')
     .fill('Registro dimenticato a fine turno');
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+  await expect(page.getByText('Fatto! Valori nei limiti.')).toBeVisible();
 
   const r = await dati.riga<{ tardiva: boolean; motivo: string; eseguita: string; stato: string }>(
     `select r.tardiva, r.motivo_ritardo as motivo, r.eseguita_il::text as eseguita, c.stato

@@ -32,7 +32,7 @@ describe('leggiConfigApi', () => {
       documentazione: true,
       subResponsabili: [],
       log: { livello: 'info', ambiente: 'development' },
-      sicurezza: { limitiAccesso: true, hsts: false, trustProxy: false },
+      sicurezza: { limitiAccesso: true, hsts: false, trustProxy: false, loginFallitiPerIp: 100 },
       antivirus: false,
     });
   });
@@ -46,7 +46,14 @@ describe('leggiConfigApi', () => {
   it('F-082: limiti disattivabili solo fuori produzione; proxy fidato', () => {
     expect(
       leggiConfigApi({ ...base, LIMITI_ACCESSO: 'disattivati', TRUST_PROXY: 'true' }).sicurezza,
-    ).toEqual({ limitiAccesso: false, hsts: false, trustProxy: true });
+    ).toEqual({ limitiAccesso: false, hsts: false, trustProxy: true, loginFallitiPerIp: 100 });
+    // F-410: dietro Caddy sulla stessa macchina si crede solo al proxy locale.
+    const vps = leggiConfigApi({ ...base, TRUST_PROXY: 'loopback', LOGIN_FALLITI_PER_IP: '250' });
+    expect(vps.sicurezza).toMatchObject({ trustProxy: 'loopback', loginFallitiPerIp: 250 });
+    expect(() => leggiConfigApi({ ...base, TRUST_PROXY: 'tutti;rm' })).toThrow(/TRUST_PROXY/);
+    expect(() => leggiConfigApi({ ...base, LOGIN_FALLITI_PER_IP: '0' })).toThrow(
+      /LOGIN_FALLITI_PER_IP/,
+    );
     expect(() =>
       leggiConfigApi({ ...base, NODE_ENV: 'production', LIMITI_ACCESSO: 'disattivati' }),
     ).toThrow(/LIMITI_ACCESSO/);

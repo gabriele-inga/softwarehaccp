@@ -13,7 +13,7 @@ test('crea un punto con la procedura guidata e lo configura', async ({ page }, i
   await page.goto(`/t/${demo.tenantId}/altro`);
   await page.getByRole('link', { name: 'Punti di controllo' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Punti di controllo' })).toBeVisible();
-  await expect(page.getByText(/definiti dal consulente HACCP/).first()).toBeVisible();
+  await expect(page.getByText(/li decide il consulente HACCP/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Nuovo punto di controllo' }).click();
   await page.getByLabel(/Un punto per riga/).fill(nome);
   await page.getByRole('button', { name: 'Crea i punti' }).click();

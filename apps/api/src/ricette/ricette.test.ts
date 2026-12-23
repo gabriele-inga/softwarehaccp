@@ -2,6 +2,7 @@
  * Ricette e prodotti (F-300): composizione con quantità, semilavorati annidati, niente cicli
  * (anche con salvataggi concorrenti), massimo di livelli, permessi, audit, isolamento.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
@@ -130,6 +131,54 @@ describe('ricette (F-300)', () => {
     expect(
       (await chiama('PATCH', `${t}/ricette/${id}`, dipendente, { resaPercentuale: 80 })).statusCode,
     ).toBe(403);
+  });
+
+  it('F-412: nuova ricetta inviata più volte con lo stesso id ⇒ una sola, sempre 201', async () => {
+    const { t, tenantId, amministratore } = await azienda();
+    const id = randomUUID();
+    const invia = (nome = 'Tiramisù') =>
+      chiama('POST', `${t}/ricette`, amministratore, { id, nome, tipo: 'prodotto' });
+    const tre = await Promise.all([invia(), invia(), invia()]);
+    expect(tre.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    expect(new Set(tre.map((r) => r.json<{ id: string }>().id))).toEqual(new Set([id]));
+    expect((await invia()).json()).toMatchObject({ id, nome: 'Tiramisù' });
+    const [righe] = await admin<{ n: number }[]>`
+      select count(*)::int as n from ricetta where tenant_id = ${tenantId}`;
+    expect(righe?.n).toBe(1);
+    const [voci] = await admin<{ n: number }[]>`
+      select count(*)::int as n from audit_log where entita_id = ${id} and azione = 'crea'`;
+    expect(voci?.n).toBe(1);
+    const altro = await invia('Panna cotta');
+    expect(altro.statusCode).toBe(409);
+    expect(codiceErrore(altro)).toBe('ID_GIA_USATO');
+    expect(
+      codiceErrore(await chiama('POST', `${t}/ricette`, amministratore, { nome: 'Tiramisù' })),
+    ).toBe('NOME_DUPLICATO');
+  });
+
+  it('F-411: nome già usato anche con maiuscole o spazi diversi, in creazione e in modifica', async () => {
+    const { t, amministratore } = await azienda();
+    const crea = (nome: string) => chiama('POST', `${t}/ricette`, amministratore, { nome });
+    const crostata = await crea('Crostata di noci');
+    expect(crostata.statusCode, crostata.body).toBe(201);
+    for (const nome of ['crostata di noci ', 'CROSTATA  DI NOCI', ' Crostata di Noci']) {
+      const doppia = await crea(nome);
+      expect(doppia.statusCode, nome).toBe(409);
+      expect(codiceErrore(doppia)).toBe('NOME_DUPLICATO');
+    }
+    const sacher = (await crea('Sacher')).json<{ id: string }>().id;
+    const rinomina = (id: string, nome: string) =>
+      chiama('PATCH', `${t}/ricette/${id}`, amministratore, { nome });
+    expect(codiceErrore(await rinomina(sacher, 'crostata DI noci'))).toBe('NOME_DUPLICATO');
+    // Cambiare solo le maiuscole del proprio nome è permesso.
+    expect((await rinomina(sacher, 'SACHER')).statusCode).toBe(200);
+    // Anche una ricetta disattivata tiene il nome (come il vincolo sul nome identico).
+    const id = crostata.json<{ id: string }>().id;
+    await chiama('PATCH', `${t}/ricette/${id}`, amministratore, { attiva: false });
+    expect(codiceErrore(await crea('CROSTATA DI NOCI'))).toBe('NOME_DUPLICATO');
+    // Due invii insieme con nomi «uguali»: ne passa uno solo.
+    const insieme = await Promise.all([crea('Torta della nonna'), crea('torta della NONNA')]);
+    expect(insieme.map((r) => r.statusCode).sort()).toEqual([201, 409]);
   });
 
   it('isolamento: le ricette di un’altra azienda non si leggono né si usano', async () => {

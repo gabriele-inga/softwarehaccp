@@ -41,9 +41,10 @@ export const schemaRispostaUtente = z.object({ utente: schemaUtentePubblico });
 export type RispostaUtente = z.infer<typeof schemaRispostaUtente>;
 
 /**
- * F-402 (B-13): registrazione. Con un'email nuova l'account e la sessione (`utente`); con
- * un'email che ha già un account nessuna sessione e la stessa risposta del recupero password
- * (`esito: email_inviata`): al titolare arriva un'email di avviso.
+ * F-406: registrazione. Sempre la stessa risposta (`esito: email_inviata`) e nessuna sessione,
+ * con o senza account: con un'email nuova arriva il link di conferma (il primo accesso parte da
+ * lì), con un'email già registrata al titolare arriva un avviso. Solo con un invito valido per
+ * la stessa email l'account entra subito (`utente`, sessione aperta).
  */
 export const schemaRispostaRegistrazione = z.union([
   schemaRispostaUtente,

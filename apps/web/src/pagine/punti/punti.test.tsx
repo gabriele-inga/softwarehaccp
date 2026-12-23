@@ -158,7 +158,7 @@ describe('punti di controllo', () => {
     });
     await apriPagina(`/t/${T}/impostazioni/punti-controllo`);
     expect(await screen.findByText('Frigo carni')).toBeDefined();
-    expect(screen.getByText(/definiti dal consulente HACCP/)).toBeDefined();
+    expect(screen.getByText(/li decide il consulente HACCP/)).toBeDefined();
     expect(screen.getAllByText('Configurazione incompleta')).toHaveLength(1);
     expect(screen.getByText('Valori di ESEMPIO – da definire dal consulente HACCP')).toBeDefined();
 

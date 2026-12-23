@@ -40,7 +40,7 @@ export const testiAzienda = {
     introduzioneCrea:
       'Per iniziare inserisci i dati dell’azienda: ne diventerai Amministratore. Potrai completarli o modificarli in seguito.',
     titolo: 'Dati dell’azienda',
-    ragioneSociale: 'Ragione sociale',
+    ragioneSociale: 'Nome dell’azienda (ragione sociale)',
     piva: 'Partita IVA (facoltativa)',
     codiceFiscale: 'Codice fiscale (facoltativo)',
     tipologiaAttivita: 'Tipo di attività (facoltativo)',
@@ -82,6 +82,7 @@ export const testiAzienda = {
     nuovoLocaleBreve: 'Nuovo locale',
     aiutoLocale: 'Ad esempio cucina, magazzino, sala.',
     localeObbligatorio: 'Scrivi il nome del locale.',
+    localeDoppio: 'In questa sede c’è già un locale con questo nome.',
     archivio: 'Archivio',
     archiviate: 'Sedi archiviate',
     archiviata: 'archiviata',

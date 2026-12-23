@@ -22,7 +22,7 @@ function Accetta({ token, email }: { token: string; email: string }) {
       <div className="flex flex-col gap-3">
         <p>{t('serveAccount', { email })}</p>
         <Pulsante asChild dimensione="grande">
-          <Link to="/registrati" search={{ ritorno, email }}>
+          <Link to="/registrati" search={{ ritorno, email, invito: token }}>
             {t('creaAccount')}
           </Link>
         </Pulsante>

@@ -341,5 +341,5 @@ test('Tastiera: salto al contenuto, focus visibile e compilazione senza mouse', 
   const conferma = page.getByRole('button', { name: 'Conferma' });
   await conferma.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+  await expect(page.getByText('Fatto! Valori nei limiti.')).toBeVisible();
 });

@@ -7,6 +7,7 @@ import {
   type DatiCodiceEmail,
   type DatiLogin,
   type RispostaLogin,
+  VALIDITA_LINK_ORE,
 } from '@haccp/shared';
 import { Avviso, Pulsante } from '@haccp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -59,6 +60,44 @@ function AvvisoBlocco({ secondi }: { secondi: number }) {
           {t('recuperaPassword')}
         </Link>
       </p>
+    </Avviso>
+  );
+}
+
+/**
+ * F-406: password giusta ma indirizzo non ancora confermato. Il pulsante chiede un nuovo link
+ * per l'email scritta (la risposta dell'api è sempre la stessa).
+ */
+function AvvisoNonConfermata({ email }: { email: string }) {
+  const { t } = useTranslation(['accesso', 'comune']);
+  const rimanda = useMutation({
+    mutationFn: () => api.post('/auth/email/reinvia', { email }),
+  });
+  return (
+    <Avviso tono="attenzione" role="alert">
+      <div className="flex flex-col gap-2">
+        <p>{t('nonConfermata')}</p>
+        {rimanda.isSuccess ? (
+          <p role="status">
+            {t('linkRimandato', {
+              durata: t('comune:durataOre', { count: VALIDITA_LINK_ORE.verificaEmail }),
+            })}
+          </p>
+        ) : (
+          <Pulsante
+            type="button"
+            variante="secondario"
+            disabled={rimanda.isPending}
+            aria-busy={rimanda.isPending}
+            onClick={() => {
+              rimanda.mutate();
+            }}
+          >
+            {rimanda.isPending ? t('reinvioInCorso') : t('rimandaEmail')}
+          </Pulsante>
+        )}
+        {rimanda.error ? <AvvisoErrore errore={rimanda.error} /> : null}
+      </div>
     </Avviso>
   );
 }
@@ -232,6 +271,10 @@ export function PaginaAccedi() {
       ) : null}
       {attesaAccesso !== null ? (
         <AvvisoBlocco secondi={attesaAccesso} />
+      ) : accedi.error instanceof ErroreApi &&
+        accedi.error.codice === 'EMAIL_NON_CONFERMATA' &&
+        accedi.variables ? (
+        <AvvisoNonConfermata key={accedi.variables.email} email={accedi.variables.email} />
       ) : accedi.error ? (
         <AvvisoErrore errore={accedi.error} />
       ) : null}
@@ -272,7 +315,7 @@ export function PaginaAccedi() {
         {t('nessunAccount')}{' '}
         <Link
           to="/registrati"
-          search={{ ritorno, email: undefined }}
+          search={{ ritorno, email: undefined, invito: undefined }}
           className="font-medium text-accento underline"
         >
           {t('vaiRegistrazione')}

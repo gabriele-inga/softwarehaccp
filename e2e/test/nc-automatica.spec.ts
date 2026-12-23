@@ -17,7 +17,9 @@ test('Fuori limite ⇒ non conformità automatica', async ({ page, dati }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Congelatore 1' })).toBeVisible();
   await page.getByRole('button', { name: '5', exact: true }).click();
   await expect(page.getByText(/Fuori limite/).first()).toBeVisible();
-  const azione = page.getByRole('group', { name: 'Azione correttiva (obbligatoria)' });
+  const azione = page.getByRole('group', {
+    name: 'Che cosa hai fatto per sistemare? (obbligatorio)',
+  });
   await expect(azione.getByText(/Verrà aperta una non conformità/)).toBeVisible();
   await azione.getByLabel('Chiamato il tecnico').check();
   await page.getByRole('button', { name: 'Conferma' }).click();

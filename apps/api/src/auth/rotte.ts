@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import {
   auditAccesso,
   hashPasswordUtente,
+  invitoPerToken,
   leggiSessioneDispositivo,
   membershipAttive,
   giroInizialeDaFare,
@@ -21,6 +23,7 @@ import {
   schemaNuovaPassword,
   schemaRecuperoPassword,
   schemaRegistrazione,
+  schemaReinvioVerifica,
   schemaVerificaEmail,
   schemaRispostaLogin,
   schemaRispostaMe,
@@ -34,7 +37,12 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi, inviaErrore } from '../errori.js';
 import { metadatiRichiesta } from '../richiesta.js';
-import { CODICE_UTENTE_NON_ATTIVO, type AccodaEmail, type Auth } from './auth.js';
+import {
+  CODICE_UTENTE_NON_ATTIVO,
+  senzaLinkDiConferma,
+  type AccodaEmail,
+  type Auth,
+} from './auth.js';
 import { avviaSfidaCodiceEmail, rotteCodiceEmail } from './codice-email/rotte.js';
 import { aggiungiCookie } from './cookie.js';
 import { verificaPassword } from './password.js';
@@ -101,6 +109,25 @@ function emailDelLink(token: string): string | null {
   }
 }
 
+/** F-406: chiave del rinvio senza sessione, una per indirizzo (minuscole, senza spazi). */
+export const chiaveReinvioEmail = (email: string) => `email:${email.trim().toLowerCase()}`;
+
+/**
+ * Segna un invio per `chiave` se l'ultimo è più vecchio di `attesaMs` (`true` = si può inviare).
+ * Toglie le voci scadute: la mappa non cresce con le email inventate di chi non ha accesso.
+ */
+export function registraReinvio(
+  ultimi: Map<string, number>,
+  chiave: string,
+  attesaMs: number,
+  adesso = Date.now(),
+): boolean {
+  for (const [k, quando] of ultimi) if (adesso - quando >= attesaMs) ultimi.delete(k);
+  if (ultimi.has(chiave)) return false;
+  ultimi.set(chiave, adesso);
+  return true;
+}
+
 /** Traduce gli errori di Better Auth nel formato di docs/06; il resto diventa un 500. */
 function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
   if (!(e instanceof APIError)) throw e;
@@ -109,6 +136,14 @@ function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
     return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
   }
   switch (codice) {
+    // F-406: password giusta ma indirizzo non ancora confermato (lo dice solo a chi la conosce).
+    case 'EMAIL_NOT_VERIFIED':
+      return inviaErrore(
+        reply,
+        403,
+        'EMAIL_NON_CONFERMATA',
+        'Prima di accedere conferma il tuo indirizzo email: apri il collegamento che ti abbiamo mandato',
+      );
     case 'PASSWORD_TOO_SHORT':
     case 'PASSWORD_TOO_LONG':
       return inviaErrore(reply, 400, 'VALIDAZIONE', 'Password non valida');
@@ -158,21 +193,42 @@ export function rotteAuth(
 
   /** F-236: apre la sessione dopo la seconda fase del login (codice via email) e la registra. */
   async function completaAccesso(req: FastifyRequest, reply: FastifyReply, utenteId: string) {
-    let risultato;
+    let utente;
     try {
-      risultato = await auth.api.apriSessioneDueFattori({
-        body: { utenteId },
-        returnHeaders: true,
-      });
+      utente = await apriSessione(req, reply, utenteId);
     } catch (e) {
       return erroreAuth(reply, e);
     }
-    const { headers, response } = risultato;
+    return reply.send({ esito: 'accesso' as const, utente });
+  }
+
+  /**
+   * Apre una sessione per `utenteId` (Better Auth rifiuta un utente non attivo), scrive l'evento
+   * `login` e mette il cookie nella risposta. Usata dopo il codice via email (F-236), dal link di
+   * conferma e dalla registrazione con un invito (F-406).
+   */
+  async function apriSessione(req: FastifyRequest, reply: FastifyReply, utenteId: string) {
+    const { headers, response } = await auth.api.apriSessioneDueFattori({
+      body: { utenteId },
+      returnHeaders: true,
+    });
     await auditNuovaSessione(auth, response.token, () =>
       auditAccesso(db, { azione: 'login', utenteId, ...metadatiRichiesta(req) }),
     );
     for (const c of headers.getSetCookie()) aggiungiCookie(reply, c);
-    return reply.send({ esito: 'accesso' as const, utente: utentePubblico(response.user) });
+    return utentePubblico(response.user);
+  }
+
+  /** F-406: invito ancora valido (non usato, non scaduto, non revocato) per questa email. */
+  async function invitoValidoPer(token: string, email: string): Promise<boolean> {
+    const inv = await invitoPerToken(db, createHash('sha256').update(token).digest('hex'));
+    return Boolean(
+      inv &&
+      !inv.accettatoIl &&
+      !inv.revocatoIl &&
+      inv.scadeIl > new Date() &&
+      inv.email.toLowerCase() === email.toLowerCase(),
+    );
   }
 
   rotteCodiceEmail(istanza, dipendenze, completaAccesso);
@@ -220,41 +276,43 @@ export function rotteAuth(
       schema: {
         tags: ['auth'],
         summary:
-          'Registrazione con email e password (apre la sessione); email già registrata: risposta neutra',
+          'Registrazione con email e password: stessa risposta con o senza account, accesso dopo la conferma (con un invito valido subito)',
         body: schemaRegistrazione,
         response: { 201: schemaRispostaRegistrazione, 400: schemaErrore },
       },
     },
     async (req, reply) => {
-      const { email, password, nome, cognome } = req.body;
-      let risultato;
-      try {
-        risultato = await auth.api.signUpEmail({
+      const { email, password, nome, cognome, invito } = req.body;
+      // F-406: un invito valido per la stessa email vale come conferma dell'indirizzo.
+      const conInvito = invito ? await invitoValidoPer(invito, email) : false;
+      const registra = () =>
+        auth.api.signUpEmail({
           body: { email, password, name: nome, ...(cognome ? { cognome } : {}) },
           headers: fromNodeHeaders(req.headers),
-          returnHeaders: true,
         });
+      let risposta;
+      try {
+        risposta = await (conInvito ? senzaLinkDiConferma(email, registra) : registra());
       } catch (e) {
-        const codice = codiceAuth(e);
-        if (
-          codice === 'USER_ALREADY_EXISTS' ||
-          codice === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
-        ) {
-          await avvisaAccountEsistente(email);
-          return reply.code(201).send({ esito: 'email_inviata' as const });
-        }
         return erroreAuth(reply, e);
       }
-      const { headers, response } = risultato;
-      await auditNuovaSessione(auth, response.token, () =>
-        auditAccesso(db, {
+      // Con un'email già registrata Better Auth risponde con un account finto (id inesistente) e
+      // ha già accodato l'avviso al titolare: stessa risposta, nessuna sessione, nessun audit.
+      const contesto = await auth.$context;
+      const creato = await contesto.internalAdapter.findUserById(risposta.user.id);
+      if (creato) {
+        await auditAccesso(db, {
           azione: 'registrazione',
-          utenteId: response.user.id,
+          utenteId: creato.id,
           ...metadatiRichiesta(req),
-        }),
-      );
-      copiaCookie(reply, headers);
-      return reply.code(201).send({ utente: utentePubblico(response.user) });
+        });
+        if (conInvito) {
+          await contesto.internalAdapter.updateUser(creato.id, { emailVerified: true });
+          const utente = await apriSessione(req, reply, creato.id);
+          return reply.code(201).send({ utente });
+        }
+      }
+      return reply.code(201).send({ esito: 'email_inviata' as const });
     },
   );
 
@@ -265,7 +323,12 @@ export function rotteAuth(
         tags: ['auth'],
         summary: 'Login con email e password',
         body: schemaLogin,
-        response: { 200: schemaRispostaLogin, 401: schemaErrore, 429: schemaErrore },
+        response: {
+          200: schemaRispostaLogin,
+          401: schemaErrore,
+          403: schemaErrore,
+          429: schemaErrore,
+        },
       },
       // L'input non valido non diventa un 400: arriva all'handler, che risponde come a
       // credenziali errate e registra il tentativo.
@@ -444,36 +507,32 @@ export function rotteAuth(
       const prima = email
         ? await (await auth.$context).internalAdapter.findUserByEmail(email)
         : null;
+      const headers = fromNodeHeaders(req.headers);
       try {
-        await auth.api.verifyEmail({
-          query: { token: req.body.token },
-          headers: fromNodeHeaders(req.headers),
-        });
+        await auth.api.verifyEmail({ query: { token: req.body.token }, headers });
       } catch (e) {
         return erroreAuth(reply, e);
       }
-      return reply.send({ giaConfermata: prima?.user.emailVerified === true });
+      const giaConfermata = prima?.user.emailVerified === true;
+      // F-406: il primo accesso parte da qui. Solo alla prima conferma, senza un'altra sessione
+      // aperta su questo dispositivo e se il ruolo non chiede anche il codice via email (F-236).
+      let accesso = false;
+      if (prima && !giaConfermata) {
+        const sessione = await auth.api.getSession({ headers });
+        if (sessione) accesso = sessione.user.id === prima.user.id;
+        else if (!(await verificaEmailRichiesta(db, prima.user.id))) {
+          try {
+            await apriSessione(req, reply, prima.user.id);
+            accesso = true;
+          } catch (e) {
+            // Utente disattivato: indirizzo confermato, ma niente sessione.
+            if (codiceAuth(e) !== CODICE_UTENTE_NON_ATTIVO) throw e;
+          }
+        }
+      }
+      return reply.send({ giaConfermata, accesso });
     },
   );
-
-  // F-402 (B-13): al più un avviso «hai già un account» per utente ogni ora (in memoria, per
-  // istanza): ripetere la registrazione non inonda la casella del titolare.
-  const ultimoAvviso = new Map<string, number>();
-  async function avvisaAccountEsistente(email: string): Promise<void> {
-    const trovato = await (await auth.$context).internalAdapter.findUserByEmail(email);
-    if (!trovato) return;
-    const adesso = Date.now();
-    const ora = 3600 * 1000;
-    const precedente = ultimoAvviso.get(trovato.user.id);
-    if (precedente !== undefined && adesso - precedente < ora) return;
-    for (const [id, quando] of ultimoAvviso) if (adesso - quando >= ora) ultimoAvviso.delete(id);
-    ultimoAvviso.set(trovato.user.id, adesso);
-    await dipendenze.accodaEmail({
-      modello: 'account_esistente',
-      destinatario: { tipo: 'utente', utenteId: trovato.user.id },
-      parametri: {},
-    });
-  }
 
   // F-129. Una richiesta per utente ogni ATTESA_REINVIO_VERIFICA_SECONDI. Il limite è in memoria
   // (per istanza): il rate limit condiviso tra istanze arriva con F-082.
@@ -483,8 +542,10 @@ export function rotteAuth(
     {
       schema: {
         tags: ['auth'],
-        summary: "Invia di nuovo il link per confermare l'email dell'utente della sessione",
+        summary:
+          "Invia di nuovo il link per confermare l'email: dell'utente della sessione o, senza sessione, dell'email indicata (risposta sempre uguale)",
         security: [{ sessione: [] }],
+        body: schemaReinvioVerifica.optional(),
         response: {
           204: z.null().describe('Email accodata'),
           401: schemaErrore,
@@ -496,7 +557,18 @@ export function rotteAuth(
     async (req, reply) => {
       const headers = fromNodeHeaders(req.headers);
       const sessione = await auth.api.getSession({ headers });
-      if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      if (!sessione) {
+        // F-406: dall'accesso con l'email non confermata. Sempre 204: un'email inesistente, già
+        // confermata o a cui il link è appena partito non si distingue da una nuova richiesta
+        // (Better Auth tiene anche un tempo minimo di risposta).
+        const indirizzo = req.body?.email;
+        if (!indirizzo) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+        const attesaMs = ATTESA_REINVIO_VERIFICA_SECONDI * 1000;
+        if (registraReinvio(ultimoReinvio, chiaveReinvioEmail(indirizzo), attesaMs)) {
+          await auth.api.sendVerificationEmail({ body: { email: indirizzo } });
+        }
+        return reply.code(204).send(null);
+      }
       const { user } = sessione;
       if (user.emailVerified) {
         return inviaErrore(reply, 409, 'EMAIL_GIA_VERIFICATA', "L'email è già confermata");
@@ -516,10 +588,7 @@ export function rotteAuth(
           'Attendi prima di richiedere un nuovo invio',
         );
       }
-      for (const [id, quando] of ultimoReinvio) {
-        if (adesso - quando >= attesaMs) ultimoReinvio.delete(id);
-      }
-      ultimoReinvio.set(user.id, adesso);
+      registraReinvio(ultimoReinvio, user.id, attesaMs, adesso);
       await auth.api.sendVerificationEmail({ body: { email: user.email }, headers });
       return reply.code(204).send(null);
     },

@@ -26,7 +26,9 @@ test('UF-03 → UF-04: dal QR fuori limite alla NC chiusa con la firma', async (
   // ESEMPIO – da definire dal consulente HACCP: 9 °C è fuori dai limiti di esempio della demo.
   await page.getByRole('button', { name: '9', exact: true }).click();
   await expect(page.getByText(/Fuori limite/).first()).toBeVisible();
-  const azione = page.getByRole('group', { name: 'Azione correttiva (obbligatoria)' });
+  const azione = page.getByRole('group', {
+    name: 'Che cosa hai fatto per sistemare? (obbligatorio)',
+  });
   await expect(azione.getByText(/Verrà aperta una non conformità/)).toBeVisible();
   await azione.getByLabel('Prodotto spostato in altro frigorifero').check();
   await page.getByRole('button', { name: 'Conferma' }).click();

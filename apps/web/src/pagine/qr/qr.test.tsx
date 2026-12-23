@@ -234,7 +234,7 @@ describe('QR', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     await apriPagina(`/t/${T}/oggi`);
     fireEvent.click(
-      await within(screen.getByRole('main')).findByRole('link', { name: 'Scansiona QR' }),
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Leggi il codice QR' }),
     );
     expect(await screen.findByRole('heading', { level: 1, name: 'Frigo carni' })).toBeDefined();
     expect(ferma).toHaveBeenCalled();

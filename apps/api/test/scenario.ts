@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { AppTest } from './app-test.js';
-import { cookieDi, CSRF } from './app-test.js';
+import { CSRF, registraConfermato } from './app-test.js';
 
 export interface Utente {
   id: string;
@@ -13,20 +13,15 @@ export interface Utente {
 
 type Metodo = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-export function scenario({ app, admin }: Pick<AppTest, 'app' | 'admin'>) {
+export function scenario(t: Pick<AppTest, 'app' | 'admin' | 'email'>) {
+  const { app, admin } = t;
   async function utente(nome = 'U'): Promise<Utente> {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/registrazione',
-      headers: CSRF,
-      payload: {
-        email: `s-${randomUUID()}@esempio.test`,
-        password: 'una-password-lunga-1',
-        nome,
-      },
+    const { id, cookie } = await registraConfermato(t, {
+      email: `s-${randomUUID()}@esempio.test`,
+      password: 'una-password-lunga-1',
+      nome,
     });
-    const id = res.json<{ utente: { id: string } }>().utente.id;
-    return { id, cookie: cookieDi(res) };
+    return { id, cookie };
   }
 
   const chiama = (metodo: Metodo, url: string, u: Utente, payload?: object) =>

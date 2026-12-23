@@ -27,9 +27,9 @@ export const testiDashboard = {
     // Azioni rapide: `estesa` nei pulsanti del banner (desktop), `breve` nei riquadri (telefono).
     azioni: {
       titolo: 'Azioni rapide',
-      scansiona: { breve: 'Scansiona QR', estesa: 'Scansiona un QR' },
+      scansiona: { breve: 'Leggi QR', estesa: 'Leggi il codice QR' },
       controlli: { breve: 'Controlli di oggi', estesa: 'Registra un controllo' },
-      nc: { breve: 'Nuova NC', estesa: 'Nuova non conformità' },
+      nc: { breve: 'Segnala problema', estesa: 'Segnala un problema' },
       ricevi: { breve: 'Ricevi merce', estesa: 'Ricevi merce' },
       pulizie: { breve: 'Pulizie', estesa: 'Pulizie da fare' },
       etichette: { breve: 'Etichette', estesa: 'Stampa etichette' },
@@ -171,7 +171,7 @@ export const testiDashboard = {
         indice: 'Indice',
         mancati: 'Mancati',
         fuoriLimite: 'Fuori limite',
-        ncAperte: 'NC aperte',
+        ncAperte: 'Non conformità aperte',
       },
     },
     andamento: {
@@ -181,8 +181,8 @@ export const testiDashboard = {
       metrica: 'Metrica del grafico',
       metriche: {
         indice: 'Indice di completamento',
-        ncAperte: 'NC aperte',
-        ncChiuse: 'NC chiuse',
+        ncAperte: 'Non conformità aperte',
+        ncChiuse: 'Non conformità chiuse',
         fuoriLimite: 'Valori fuori limite',
       },
       intervallo: {

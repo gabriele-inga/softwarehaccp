@@ -1,6 +1,7 @@
 import {
   CATEGORIE_CONSERVAZIONE,
   categoriePiuLungheDellAudit,
+  interoTra,
   MESI_MASSIMI_CONSERVAZIONE,
   type CategoriaConservazione,
   type Conservazione,
@@ -21,13 +22,13 @@ const rotta = getRouteApi('/t/$tenantId/impostazioni/conservazione');
 const dataItaliana = (giorno: string) => giorno.split('-').reverse().join('/');
 type Valori = Record<CategoriaConservazione, string>;
 
-/** Testo vuoto = illimitata; altrimenti un intero 1–1200 (stessa regola dell'api). */
-function mesiDa(testo: string): number | null | undefined {
-  const s = testo.trim();
-  if (s === '') return null;
-  if (!/^\d+$/.test(s)) return undefined;
-  const n = Number(s);
-  return n >= 1 && n <= MESI_MASSIMI_CONSERVAZIONE ? n : undefined;
+/**
+ * Testo vuoto = illimitata; altrimenti un intero 1–1200 (stessa regola dell'api), letto con il
+ * lettore unico dei numeri (F-408: «1.200» = 1200).
+ */
+export function mesiDa(testo: string): number | null | undefined {
+  if (testo.trim() === '') return null;
+  return interoTra(testo, 1, MESI_MASSIMI_CONSERVAZIONE) ?? undefined;
 }
 
 function Situazione({ voce }: { voce: VoceConservazione }) {

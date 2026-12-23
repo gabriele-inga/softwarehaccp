@@ -63,7 +63,7 @@ test('Planimetrie: pianta con flussi, disegno con i tocchi e modalità ispezione
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
+  await page.getByRole('link', { name: 'Mostra i registri a un ispettore' }).first().click();
   const sezione = page.getByRole('region', { name: 'Planimetrie e flussi' });
   await expect(sezione).toBeVisible();
   await expect(sezione.getByRole('img', { name: 'Pianta di Cucina' })).toBeVisible();

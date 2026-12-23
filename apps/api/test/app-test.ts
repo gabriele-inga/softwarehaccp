@@ -32,6 +32,7 @@ export function creaAppTest(
     | 'fastify'
     | 'tracciatoErrori'
     | 'limitiAccesso'
+    | 'loginFallitiPerIp'
     | 'hsts'
     | 'accodaScansione'
     | 'chiavePubblicaPush'
@@ -93,6 +94,59 @@ export function creaAppTest(
 
 /** Header da aggiungere a ogni mutazione (anti-CSRF). */
 export const CSRF = { [HEADER_ANTI_CSRF.nome]: HEADER_ANTI_CSRF.valore };
+
+export interface DatiNuovoUtente {
+  email: string;
+  password: string;
+  nome: string;
+  cognome?: string;
+  /** Indirizzo da cui arrivano le richieste (per le prove dei limiti). */
+  remoteAddress?: string;
+}
+
+/** Token dell'ultima email `modello` accodata per l'utente. */
+export function tokenEmail(email: JobEmail[], utenteId: string, modello: string): string {
+  const job = email
+    .filter((j) => j.modello === modello)
+    .filter((j) => j.destinatario.tipo === 'utente' && j.destinatario.utenteId === utenteId)
+    .at(-1);
+  const token = job?.parametri?.['token'];
+  if (!token) throw new Error(`nessuna email ${modello} per ${utenteId}`);
+  return token;
+}
+
+/**
+ * F-406: utente registrato con l'api reale come un vero cliente: registrazione (nessuna
+ * sessione), poi il link di conferma ricevuto per email, che apre la prima sessione.
+ */
+export async function registraConfermato(
+  t: Pick<AppTest, 'app' | 'admin' | 'email'>,
+  dati: DatiNuovoUtente,
+): Promise<{ id: string; email: string; cookie: string }> {
+  const { remoteAddress, ...corpo } = dati;
+  const indirizzo = remoteAddress ? { remoteAddress } : {};
+  const reg = await t.app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/registrazione',
+    headers: CSRF,
+    payload: { ...corpo },
+    ...indirizzo,
+  });
+  if (reg.statusCode !== 201) throw new Error(`registrazione: ${String(reg.statusCode)}`);
+  const [riga] = await t.admin<{ id: string }[]>`
+    select id from utente where email = ${dati.email.trim().toLowerCase()}`;
+  if (!riga) throw new Error('utente non creato');
+  const conferma = await t.app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/email/verifica',
+    headers: CSRF,
+    payload: { token: tokenEmail(t.email, riga.id, 'verifica_email') },
+    ...indirizzo,
+  });
+  const cookie = cookieDi(conferma);
+  if (conferma.statusCode !== 200 || !cookie) throw new Error('conferma senza sessione');
+  return { id: riga.id, email: dati.email.trim().toLowerCase(), cookie };
+}
 
 /** Coppie `nome=valore` dei cookie impostati da una risposta, pronte per l'header `cookie`. */
 export function cookieDi(res: LightMyRequestResponse): string {

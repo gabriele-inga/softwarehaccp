@@ -44,7 +44,7 @@ test('Fornitori: anagrafica e ricevimento merci', async ({ page }, info) => {
   }
   if (respinta) {
     await page
-      .getByRole('group', { name: 'Azione correttiva (obbligatoria)' })
+      .getByRole('group', { name: 'Che cosa hai fatto per sistemare? (obbligatorio)' })
       .getByLabel('Merce respinta')
       .check();
   }
@@ -53,7 +53,7 @@ test('Fornitori: anagrafica e ricevimento merci', async ({ page }, info) => {
     page.getByText(
       respinta
         ? 'Registrazione salvata: fuori limite, azione correttiva registrata.'
-        : 'Registrazione salvata: nei limiti.',
+        : 'Fatto! Valori nei limiti.',
     ),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Vedi la registrazione' }).click();

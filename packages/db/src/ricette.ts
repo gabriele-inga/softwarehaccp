@@ -30,7 +30,7 @@ export async function creaRicetta(
     Partial<
       Pick<
         RigaRicetta,
-        'tipo' | 'resaPercentuale' | 'pesoPorzioneG' | 'porzioniPerRicetta' | 'aggiornatoDa'
+        'id' | 'tipo' | 'resaPercentuale' | 'pesoPorzioneG' | 'porzioniPerRicetta' | 'aggiornatoDa'
       >
     >,
 ): Promise<RigaRicetta | null> {
@@ -103,6 +103,17 @@ export async function composizioneDi(tx: Tx, ricettaIds: readonly string[]) {
 export async function bloccaComposizioni(tx: Tx): Promise<void> {
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('ricetta_composizione:' || app_tenant_id()::text))`,
+  );
+}
+
+/**
+ * F-411 (collaudo B-32): serializza fino a fine transazione la scelta del nome delle ricette del
+ * tenant, così il controllo dei doppioni (senza maiuscole e spazi in più, nell'api) non lascia
+ * passare due nomi «uguali» inviati insieme.
+ */
+export async function bloccaNomiRicette(tx: Tx): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended('ricetta_nome:' || app_tenant_id()::text, 0))`,
   );
 }
 

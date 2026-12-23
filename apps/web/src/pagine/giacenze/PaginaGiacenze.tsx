@@ -1,4 +1,4 @@
-import type { EsitoGiacenza, Giacenza } from '@haccp/shared';
+import { PREAVVISO_GIACENZE_MAX, type EsitoGiacenza, type Giacenza } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante, Segmenti } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -19,6 +19,7 @@ import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
 import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import {
   AttesaElenco,
@@ -336,15 +337,19 @@ function AnticipoAvviso({
   const { t } = useTranslation('giacenze');
   const salva = useSalvaImpostazioniGiacenze(tenantId);
   const [giorni, setGiorni] = useState(iniziale === null ? '' : String(iniziale));
+  // F-408: giorni letti con il lettore unico dei numeri, motivo sotto il campo.
+  const giorniLetto = useNumeri().leggi(giorni, {
+    decimali: 0,
+    negativi: false,
+    massimo: PREAVVISO_GIACENZE_MAX,
+  });
   return (
     <PannelloModulo
       titolo={t('impostazioni.titolo')}
       onChiudi={onChiudi}
       onInvia={() => {
-        salva.mutate(
-          { preavvisoGiorni: giorni.trim() === '' ? null : Number(giorni) },
-          { onSuccess: onSalvato },
-        );
+        if (giorniLetto.errore) return;
+        salva.mutate({ preavvisoGiorni: giorniLetto.valore }, { onSuccess: onSalvato });
       }}
       azione={t('impostazioni.salva')}
       azioneInCorso={t('impostazioni.salvataggio')}
@@ -361,6 +366,7 @@ function AnticipoAvviso({
         min={0}
         max={365}
         value={giorni}
+        errori={giorniLetto.errore ? [giorniLetto.errore] : undefined}
         onChange={(e) => {
           setGiorni(e.target.value);
         }}

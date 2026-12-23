@@ -1,9 +1,10 @@
 /** Anagrafica azienda (F-017) su PostgreSQL reale: creazione, permessi, audit, logo. */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
 
-const { app, admin, archivio, chiudi } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, archivio, chiudi } = appTest;
 afterAll(chiudi);
 
 interface Utente {
@@ -12,19 +13,12 @@ interface Utente {
 }
 
 async function utente(): Promise<Utente> {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/registrazione',
-    headers: CSRF,
-    payload: {
-      email: `a-${randomUUID()}@esempio.test`,
-      password: 'una-password-lunga-1',
-      nome: 'A',
-    },
+  const { id, cookie } = await registraConfermato(appTest, {
+    email: `a-${randomUUID()}@esempio.test`,
+    password: 'una-password-lunga-1',
+    nome: 'A',
   });
-  expect(res.statusCode).toBe(201);
-  const id = res.json<{ utente: { id: string } }>().utente.id;
-  return { id, cookie: cookieDi(res) };
+  return { id, cookie };
 }
 
 const richiesta = (metodo: 'GET' | 'POST' | 'PATCH', url: string, u?: Utente, payload?: object) =>

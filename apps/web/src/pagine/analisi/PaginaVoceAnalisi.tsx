@@ -46,6 +46,7 @@ import {
 import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { CellaVuota } from '../../componenti/elenco/TabellaElenco.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
@@ -80,7 +81,7 @@ const VUOTO: Compilato = {
 
 /** Dati del risultato e suo esito (calcolato o a mano); `null` se il valore non è valido. */
 function risultatoDa(p: ParametroAnalisi, c: Compilato) {
-  const valore = numeroDa(c.valore);
+  const valore = numeroDa(c.valore, { negativi: false });
   if (valore !== null && (!Number.isFinite(valore) || valore < 0)) return null;
   const rilevato = c.rilevato === '' ? null : c.rilevato === 'si';
   const calcolato = valutaRisultatoAnalisi(p.criterio, {
@@ -115,6 +116,7 @@ function RisultatoParametro({
     onCambia({ ...c, ...campi });
   };
   const r = risultatoDa(p, c);
+  const erroreValore = useNumeri().leggi(c.valore, { negativi: false }).errore;
   return (
     <fieldset className="flex flex-col gap-2 rounded-lg border border-bordo p-3">
       <legend className="px-1 font-medium">
@@ -162,8 +164,9 @@ function RisultatoParametro({
                 inputMode="decimal"
                 value={c.valore}
                 maxLength={20}
+                errori={erroreValore ? [erroreValore] : undefined}
                 onChange={(e) => {
-                  cambia({ valore: e.target.value.replace(/[^\d.,]/g, '') });
+                  cambia({ valore: e.target.value });
                 }}
               />
               <label className="flex min-h-tocco items-center gap-3 md:min-h-9">

@@ -4,14 +4,40 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { creaAppTest, CSRF } from '../test/app-test.js';
+import { creaAppTest, CSRF, registraConfermato } from '../test/app-test.js';
 import { codiceErrore, scenario } from '../test/scenario.js';
 import { LIMITE_EXPORT } from './export/rotte.js';
-import { BLOCCO_ACCOUNT, LIMITI_PER_IP, Limitatore, RECUPERO_PER_EMAIL } from './sicurezza.js';
+import {
+  BLOCCO_ACCOUNT,
+  LIMITI_PER_IP,
+  LOGIN_FALLITI_PER_IP_PREDEFINITO,
+  Limitatore,
+  RECUPERO_PER_EMAIL,
+} from './sicurezza.js';
 
 const appTest = creaAppTest({ limitiAccesso: true, hsts: true });
-afterAll(appTest.chiudi);
+// F-410: soglia piccola dei login falliti per indirizzo, per provarla in pochi tentativi.
+const FALLITI_PER_IP = 5;
+const conSogliaPiccola = creaAppTest({ limitiAccesso: true, loginFallitiPerIp: FALLITI_PER_IP });
+// F-410: come sul VPS, l'api crede all'X-Forwarded-For solo del proxy sulla stessa macchina.
+const dietroCaddy = creaAppTest({ limitiAccesso: true, fastify: { trustProxy: 'loopback' } });
+afterAll(async () => {
+  await appTest.chiudi();
+  await conSogliaPiccola.chiudi();
+  await dietroCaddy.chiudi();
+});
 const { app } = appTest;
+
+/** Utente registrato e confermato con il link dell'email (F-406), pronto per il login. */
+async function utenteConPassword(email: string, password: string) {
+  await registraConfermato(appTest, {
+    email,
+    password,
+    nome: 'B',
+    // Indirizzi diversi: il limite delle registrazioni per indirizzo non c'entra con la prova.
+    remoteAddress: `10.9.${String(Math.floor(Math.random() * 250))}.1`,
+  });
+}
 
 const rotte: { method: string; url: string }[] = [];
 app.addHook('onRoute', (r) => {
@@ -54,30 +80,72 @@ describe('sicurezza', () => {
     }
   });
 
-  it('limite per IP sul login: oltre la soglia 429 con Retry-After', async () => {
-    const soglia = LIMITI_PER_IP['/api/v1/auth/login']?.massimo ?? 0;
-    for (let i = 0; i < soglia; i++) {
-      expect((await login(`ip-${String(i)}@esempio.test`, 'x', '10.0.0.9')).statusCode).toBe(401);
+  it('F-410: i colleghi sullo stesso wifi entrano tutti, anche dopo qualche password sbagliata', async () => {
+    expect(LIMITI_PER_IP['/api/v1/auth/login']).toBeUndefined();
+    const password = 'una-password-lunga-1';
+    const colleghi = Array.from({ length: 3 }, () => `wifi-${randomUUID()}@esempio.test`);
+    for (const email of colleghi) await utenteConPassword(email, password);
+    // Inizio turno: 40 accessi riusciti dallo stesso indirizzo (prima il limite era 30).
+    for (let i = 0; i < 40; i++) {
+      const email = colleghi[i % colleghi.length] ?? '';
+      expect((await login(email, password, '10.3.0.1')).statusCode).toBe(200);
     }
-    const oltre = await login('ip-oltre@esempio.test', 'x', '10.0.0.9');
+    // Qualche password sbagliata di un collega non ferma gli altri.
+    for (let i = 0; i < 5; i++) {
+      expect((await login(colleghi[0] ?? '', 'sbagliata', '10.3.0.1')).statusCode).toBe(401);
+    }
+    expect((await login(colleghi[1] ?? '', password, '10.3.0.1')).statusCode).toBe(200);
+    expect((await login(colleghi[0] ?? '', password, '10.3.0.1')).statusCode).toBe(200);
+    expect(LOGIN_FALLITI_PER_IP_PREDEFINITO).toBeGreaterThan(BLOCCO_ACCOUNT.massimo);
+  });
+
+  it('F-410: troppi login falliti da un indirizzo su email diverse ⇒ 429 con Retry-After', async () => {
+    const loginDa = (email: string, ip: string) =>
+      conSogliaPiccola.app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        headers: CSRF,
+        payload: { email, password: 'x' },
+        remoteAddress: ip,
+      });
+    for (let i = 0; i < FALLITI_PER_IP; i++) {
+      expect((await loginDa(`ip-${String(i)}@esempio.test`, '10.0.0.9')).statusCode).toBe(401);
+    }
+    const oltre = await loginDa('ip-oltre@esempio.test', '10.0.0.9');
     expect(oltre.statusCode).toBe(429);
     expect(codiceErrore(oltre)).toBe('TROPPI_TENTATIVI');
     expect(Number(oltre.headers['retry-after'])).toBeGreaterThan(0);
     // Un altro indirizzo non è toccato.
-    expect((await login('ip-altro@esempio.test', 'x', '10.0.0.10')).statusCode).toBe(401);
+    expect((await loginDa('ip-altro@esempio.test', '10.0.0.10')).statusCode).toBe(401);
+  });
+
+  it('F-410: dietro il proxy locale l’indirizzo letto è quello del cliente, non falsificabile', async () => {
+    const ipRegistrato = async (remoteAddress: string, inoltrato: string) => {
+      const email = `proxy-${randomUUID()}@esempio.test`;
+      const res = await dietroCaddy.app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        headers: { ...CSRF, 'x-forwarded-for': inoltrato },
+        payload: { email, password: 'x' },
+        remoteAddress,
+      });
+      expect(res.statusCode).toBe(401);
+      const [r] = await dietroCaddy.admin<{ ip: string | null }[]>`
+        select ip from audit_accessi where azione = 'login_fallito' and email = ${email}`;
+      return r?.ip;
+    };
+    // Caddy (127.0.0.1) aggiunge l'indirizzo del cliente in fondo all'header.
+    expect(await ipRegistrato('127.0.0.1', '203.0.113.7')).toBe('203.0.113.7');
+    // Un valore scritto dal cliente prima di quello di Caddy non conta.
+    expect(await ipRegistrato('127.0.0.1', '198.51.100.99, 203.0.113.8')).toBe('203.0.113.8');
+    // Senza passare dal proxy l'header si ignora.
+    expect(await ipRegistrato('198.51.100.4', '203.0.113.9')).toBe('198.51.100.4');
   });
 
   it('blocco dell’account dopo i login falliti, anche da indirizzi diversi; altre email libere', async () => {
     const email = `blocco-${randomUUID()}@esempio.test`;
     const password = 'una-password-lunga-1';
-    const reg = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/registrazione',
-      headers: CSRF,
-      payload: { email, password, nome: 'B' },
-      remoteAddress: '10.1.0.1',
-    });
-    expect(reg.statusCode).toBe(201);
+    await registraConfermato(appTest, { email, password, nome: 'B', remoteAddress: '10.1.0.1' });
     // Un accesso riuscito azzera i fallimenti precedenti.
     expect((await login(email, 'sbagliata', '10.1.0.2')).statusCode).toBe(401);
     expect((await login(email, password, '10.1.0.2')).statusCode).toBe(200);

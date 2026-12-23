@@ -1,4 +1,5 @@
 import type { DurataInterna } from '@haccp/shared';
+import { interoTra } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -89,8 +90,9 @@ function Modulo({
   const [nonValidi, setNonValidi] = useState(false);
   function invia(e: FormEvent) {
     e.preventDefault();
-    const n = giorni.trim() === '' ? null : Number(giorni);
-    if (n !== null && (!Number.isInteger(n) || n < 0 || n > 3650)) {
+    // F-408: intero letto con il lettore unico dei numeri («1e3» non valido).
+    const n = giorni.trim() === '' ? null : interoTra(giorni, 0, 3650);
+    if (giorni.trim() !== '' && n === null) {
       setNonValidi(true);
       return;
     }

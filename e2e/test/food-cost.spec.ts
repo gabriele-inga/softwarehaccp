@@ -20,8 +20,8 @@ test('Food cost: costo dei ravioli, dati incompleti della pizza, filtro e parame
     .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
     .first()
     .click();
-  await page.getByRole('link', { name: 'Food cost' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Food cost' })).toBeVisible();
+  await page.getByRole('link', { name: 'Costo delle ricette' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Costo delle ricette' })).toBeVisible();
 
   // F-270: tabella da 1280 px (valori sotto le colonne), righe con le parole sul telefono.
   const ravioli = page.getByTestId('food-cost').filter({ hasText: 'Ravioli ricotta e mozzarella' });
@@ -35,10 +35,10 @@ test('Food cost: costo dei ravioli, dati incompleti della pizza, filtro e parame
   // Sul telefono il filtro sta nel pannellino «Filtri».
   const telefono = info.project.name === 'mobile';
   if (telefono) await page.getByRole('button', { name: 'Filtri' }).click();
-  await page.getByLabel('Mostra').selectOption('incompleti');
+  await page.getByRole('combobox', { name: /^Mostra/ }).selectOption('incompleti');
   await expect(page.getByTestId('food-cost').filter({ hasText: 'Pizza margherita' })).toBeVisible();
   await expect(page.getByTestId('food-cost').filter({ hasText: 'Ravioli' })).toHaveCount(0);
-  await page.getByLabel('Mostra').selectOption('tutti');
+  await page.getByRole('combobox', { name: /^Mostra/ }).selectOption('tutti');
   if (telefono) await page.keyboard.press('Escape');
 
   await ravioli.getByRole('button', { name: 'Parametri' }).click();
