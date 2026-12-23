@@ -28,8 +28,9 @@ import {
   type Colonna,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { contiene } from '../lotti/ricerca.js';
+import { DaFare, SogliaFerme } from './DaFare.js';
 import { ScadenziarioClienti } from './ScadenziarioClienti.js';
-import { SCELTE_GIORNI_FERME, useGiorniFerme } from './soglia-ferme.js';
+import { useGiorniFerme } from './soglia-ferme.js';
 import {
   CHIAVI_ORDINE,
   direzioneIniziale,
@@ -143,7 +144,10 @@ export function PaginaClienti() {
   const [giorniFermo, setGiorniFermo] = useGiorniFerme();
   const clienti = useQuery(queryClienti(giorniFermo));
   const [q, setQ] = useState('');
-  const [vista, setVista] = useState<'riepilogo' | 'scadenziario'>('riepilogo');
+  // F-434: si apre su «Da fare»; la tabella di F-430 resta come «Riepilogo».
+  const [vista, setVista] = useState<'dafare' | 'riepilogo' | 'scadenziario'>('dafare');
+  /** F-434: lo scadenziario aperto da un motivo parte filtrato su quell'azienda. */
+  const [scadenzeDi, setScadenzeDi] = useState('');
   const [soloProblemi, setSoloProblemi] = useState(false);
   const [ordine, setOrdine] = useState<Ordine>({ chiave: 'problemi', direzione: 'desc' });
   const tutti = clienti.data?.clienti;
@@ -190,17 +194,30 @@ export function PaginaClienti() {
       {tutti && tutti.length > 0 ? (
         <Segmenti
           etichetta={t('viste.etichetta')}
-          opzioni={(['riepilogo', 'scadenziario'] as const).map((v) => ({
+          opzioni={(['dafare', 'riepilogo', 'scadenziario'] as const).map((v) => ({
             valore: v,
             etichetta: t(`viste.${v}`),
           }))}
           valore={vista}
-          onCambia={setVista}
-          className="w-full md:w-80"
+          onCambia={(v) => {
+            setScadenzeDi('');
+            setVista(v);
+          }}
+          className="w-full md:w-[28rem]"
         />
       ) : null}
       {vista === 'scadenziario' && tutti && tutti.length > 0 ? (
-        <ScadenziarioClienti clienti={tutti} />
+        <ScadenziarioClienti key={scadenzeDi} clienti={tutti} tenantIniziale={scadenzeDi} />
+      ) : vista === 'dafare' && tutti && tutti.length > 0 ? (
+        <DaFare
+          clienti={tutti}
+          giorniFermo={giorniFermo}
+          onGiorniFermo={setGiorniFermo}
+          onScadenze={(tenantId) => {
+            setScadenzeDi(tenantId);
+            setVista('scadenziario');
+          }}
+        />
       ) : (
         <>
           <BarraStrumenti
@@ -227,22 +244,7 @@ export function PaginaClienti() {
                     ))}
                   </Selezione>
                 </FiltroBarra>
-                <FiltroBarra etichetta={t('ferme.soglia')}>
-                  <Selezione
-                    className="md:w-44"
-                    value={giorniFermo}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      setGiorniFermo(SCELTE_GIORNI_FERME.find((s) => s === n) ?? giorniFermo);
-                    }}
-                  >
-                    {SCELTE_GIORNI_FERME.map((n) => (
-                      <option key={n} value={n}>
-                        {t('ferme.giorni', { count: n })}
-                      </option>
-                    ))}
-                  </Selezione>
-                </FiltroBarra>
+                <SogliaFerme giorni={giorniFermo} onCambia={setGiorniFermo} />
                 <FiltroCasella
                   etichetta={t('soloProblemi')}
                   attivo={soloProblemi}

@@ -27,9 +27,18 @@ export interface SintesiCliente {
   ultimaRegistrazione: string | null;
   /** F-433: controlli attesi finiti negli ultimi `giorniFermo` giorni, non annullati. */
   attesiNelPeriodo: number;
+  /** F-434: rilevazione (ISO) della NC grave aperta più vecchia; nulla se nessuna. */
+  ncGravePiuVecchia: string | null;
+  /** F-434: rilevazione (ISO) della NC aperta non grave più vecchia; nulla se nessuna. */
+  ncPiuVecchia: string | null;
+  /** F-434: la scadenza già superata più vecchia (YYYY-MM-DD); nulla se nessuna. */
+  scadutaPiuVecchia: string | null;
 }
 
 const OGGI = sql`(now() at time zone 'Europe/Rome')::date`;
+
+/** Secondi dall'epoca (da `extract(epoch …)`) in ISO; nulli restano nulli. */
+const iso = (s: number | null | undefined) => (s == null ? null : new Date(s * 1000).toISOString());
 
 export async function sintesiCliente(tx: Tx, giorniFermo = 7): Promise<SintesiCliente> {
   const [r] = await tx.execute<{
@@ -47,9 +56,15 @@ export async function sintesiCliente(tx: Tx, giorniFermo = 7): Promise<SintesiCl
     attesi: number;
     ultima: number | null;
     attesi_periodo: number;
+    nc_grave_da: number | null;
+    nc_da: number | null;
+    scaduta_da: string | null;
   }>(sql`
     with
-      nc as (select n.gravita_id from non_conformita n where n.stato not in ('chiusa', 'annullata')),
+      nc as (
+        select n.gravita_id, n.rilevata_il, coalesce(g.colore = 'rosso', false) as grave
+          from non_conformita n left join gravita_nc g on g.id = n.gravita_id
+          where n.stato not in ('chiusa', 'annullata')),
       sc as (
         select d.scadenza as il, coalesce(c.preavviso_scadenza_giorni, 0) as preavviso
           from documento d join categoria_documento c on c.id = d.categoria_id
@@ -67,8 +82,10 @@ export async function sintesiCliente(tx: Tx, giorniFermo = 7): Promise<SintesiCl
       (select count(*)::int from punto_controllo where attivo) as punti,
       (select count(*)::int from punto_controllo where attivo and not configurato) as incompleti,
       (select count(*)::int from nc) as nc,
-      (select count(*)::int from nc join gravita_nc g on g.id = nc.gravita_id
-        where g.colore = 'rosso') as nc_gravi,
+      (select count(*)::int from nc where nc.grave) as nc_gravi,
+      (select extract(epoch from min(rilevata_il))::float8 from nc where nc.grave) as nc_grave_da,
+      (select extract(epoch from min(rilevata_il))::float8 from nc where not nc.grave) as nc_da,
+      (select to_char(min(sc.il), 'YYYY-MM-DD') from sc where sc.il < ${OGGI}) as scaduta_da,
       (select count(*)::int from controllo_atteso
         where finestra_inizio >= now() - interval '7 days'
           and (stato = 'mancato' or (stato = 'atteso' and finestra_fine <= now()))) as mancati,
@@ -108,7 +125,10 @@ export async function sintesiCliente(tx: Tx, giorniFermo = 7): Promise<SintesiCl
     riesami: r?.riesami ?? 0,
     daApprovare: r?.da_approvare ?? 0,
     attesi: r?.attesi ?? 0,
-    ultimaRegistrazione: r?.ultima == null ? null : new Date(r.ultima * 1000).toISOString(),
+    ultimaRegistrazione: iso(r?.ultima),
     attesiNelPeriodo: r?.attesi_periodo ?? 0,
+    ncGravePiuVecchia: iso(r?.nc_grave_da),
+    ncPiuVecchia: iso(r?.nc_da),
+    scadutaPiuVecchia: r?.scaduta_da ?? null,
   };
 }
