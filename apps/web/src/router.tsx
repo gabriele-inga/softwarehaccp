@@ -181,6 +181,7 @@ const PaginaStrumento = daArea('verifiche', 'PaginaStrumento');
 const PaginaVoceAnalisi = daArea('verifiche', 'PaginaVoceAnalisi');
 const PaginaCodiciLotto = daArea('impostazioni', 'PaginaCodiciLotto');
 const PaginaConservazione = daArea('impostazioni', 'PaginaConservazione');
+const PaginaPlausibilita = daArea('impostazioni', 'PaginaPlausibilita'); // F-407
 const PaginaDatiLegali = daArea('impostazioni', 'PaginaDatiLegali');
 const PaginaFornitore = daArea('impostazioni', 'PaginaFornitore');
 const PaginaPlanimetrie = daArea('impostazioni', 'PaginaPlanimetrie');
@@ -875,6 +876,12 @@ const testoDocumento = createRoute({
   component: PaginaTestoDocumento,
   validateSearch: conModello,
 });
+// F-407: intervalli «valore poco plausibile» dell'azienda (configurazione dei registri).
+const plausibilita = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/plausibilita',
+  component: PaginaPlausibilita,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -1183,6 +1190,7 @@ const alberoRotte = radice.addChildren([
     cruscottoProduzione,
     scriviDocumento,
     testoDocumento,
+    plausibilita, // F-407
 
     // ── fine corsia A ──
     // ── corsia B ──

@@ -209,4 +209,39 @@ describe('locali', () => {
     expect((await chiama('POST', base, dipendente, { nome: 'Bagno' })).statusCode).toBe(403);
     expect((await chiama('GET', base, dipendente)).statusCode).toBe(200);
   });
+
+  it('F-411: nome già usato nella sede, anche con maiuscole o spazi diversi', async () => {
+    const { tenantId, amministratore } = await azienda();
+    await admin`update tenant set piano = 'pro' where id = ${tenantId}`;
+    const nuova = async (nome: string) =>
+      (await nuovaSede(tenantId, amministratore, nome)).json<{ id: string }>().id;
+    const sedeId = await nuova('Via Verdi');
+    const altraSede = await nuova('Via Bianchi');
+    const base = `/t/${tenantId}/sedi/${sedeId}/locali`;
+    const crea = (nome: string, b = base) => chiama('POST', b, amministratore, { nome });
+    const lab = await crea('Laboratorio');
+    expect(lab.statusCode).toBe(201);
+    for (const nome of ['laboratorio', ' LABORATORIO ', 'Laboratorio']) {
+      const doppio = await crea(nome);
+      expect(doppio.statusCode, nome).toBe(409);
+      expect(codice(doppio)).toBe('NOME_DUPLICATO');
+    }
+    // In un'altra sede lo stesso nome va bene.
+    expect((await crea('Laboratorio', `/t/${tenantId}/sedi/${altraSede}/locali`)).statusCode).toBe(
+      201,
+    );
+    const sala = (await crea('Sala')).json<{ id: string }>().id;
+    const modifica = (id: string, corpo: object) =>
+      chiama('PATCH', `${base}/${id}`, amministratore, corpo);
+    expect(codice(await modifica(sala, { nome: 'laboratorio ' }))).toBe('NOME_DUPLICATO');
+    expect((await modifica(sala, { nome: 'SALA' })).statusCode).toBe(200);
+    // Un locale archiviato libera il nome; il ripristino è rifiutato se il nome è stato ripreso.
+    const labId = lab.json<{ id: string }>().id;
+    expect((await modifica(labId, { archiviato: true })).statusCode).toBe(200);
+    expect((await crea('LABORATORIO')).statusCode).toBe(201);
+    expect(codice(await modifica(labId, { archiviato: false }))).toBe('NOME_DUPLICATO');
+    // Due invii insieme con nomi «uguali»: ne passa uno solo.
+    const insieme = await Promise.all([crea('Magazzino'), crea('magazzino')]);
+    expect(insieme.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+  });
 });

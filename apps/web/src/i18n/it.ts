@@ -51,6 +51,7 @@ import { testiPlanimetrie } from './it/planimetrie.js';
 import { testiQualificaFornitori } from './it/qualifica-fornitori.js';
 import { testiCultura } from './it/cultura.js';
 import { testiConservazione } from './it/conservazione.js';
+import { testiPlausibilita } from './it/plausibilita.js';
 import { testiCampoSegreto } from './it/campo-segreto.js';
 import { testiBarraStrumenti } from './it/barra-strumenti.js';
 import { testiDettaglio } from './it/dettaglio.js';
@@ -126,6 +127,7 @@ export const it = {
   ...testiQualificaFornitori,
   ...testiCultura,
   ...testiConservazione,
+  ...testiPlausibilita,
   ...testiCampoSegreto,
   ...testiMenu,
   ...testiBarraStrumenti,
