@@ -373,7 +373,7 @@ function rispondi(livello = 'scrittura', anagrafica = livello) {
       },
       'POST /materie-prime': () => {
         const c = corpi.at(-1)?.corpo as Record<string, unknown>;
-        const m = { id: MP, categoria: null, unita: null, fornitori: [], ...c, attiva: true };
+        const m = { categoria: null, unita: null, fornitori: [], ...c, id: MP, attiva: true };
         materie = [m];
         return json(m, 201);
       },
@@ -574,9 +574,14 @@ describe('lotti e materie prime', () => {
       target: { value: 'kg' },
     });
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Latteria Rossi' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    // F-412: tre tocchi rapidi ⇒ un solo invio.
+    const aggiungi = screen.getByRole('button', { name: 'Aggiungi' });
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
     await waitFor(() => {
       expect(corpi.find((c) => c.k === 'POST /materie-prime')?.corpo).toEqual({
+        id: expect.any(String),
         nome: 'Mozzarella',
         categoria: null,
         unita: 'kg',
@@ -585,6 +590,7 @@ describe('lotti e materie prime', () => {
       });
     });
     expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
+    expect(corpi.filter((c) => c.k === 'POST /materie-prime')).toHaveLength(1);
     expect(screen.getByText('Mozzarella aggiunta.')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
   });

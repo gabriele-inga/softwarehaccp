@@ -34,6 +34,7 @@ import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
@@ -44,7 +45,6 @@ const elenco = (v: string) =>
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
-const intero = (v: string) => (v.trim() === '' ? null : Number.parseInt(v, 10));
 
 function ModuloConfigurazione({
   tenantId,
@@ -70,17 +70,39 @@ function ModuloConfigurazione({
     iniziale.preavvisoRivalutazioneGiorni?.toString() ?? '',
   );
 
+  const numeri = useNumeri();
+  const sogliaLetto = numeri.leggi(soglia, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 1000,
+  });
+  const ogniLetto = numeri.leggi(ogni, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 366,
+  });
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const numeriValidi = !sogliaLetto.errore && !ogniLetto.errore && !preavvisoLetto.errore;
+
   function invia(e: FormEvent) {
     e.preventDefault();
-    const n = intero(ogni);
+    if (!numeriValidi) return;
+    const n = ogniLetto.valore;
     configura.mutate({
       attiva,
       tipiFornitore: elenco(tipi),
       conRiserva,
       azioneRicevimento: azione,
-      sogliaNcRiesame: intero(soglia),
+      sogliaNcRiesame: sogliaLetto.valore,
       rivalutazioneIntervallo: n ? { ogni: n, unita } : null,
-      preavvisoRivalutazioneGiorni: intero(preavviso),
+      preavvisoRivalutazioneGiorni: preavvisoLetto.valore,
     });
   }
 
@@ -140,6 +162,7 @@ function ModuloConfigurazione({
           inputMode="numeric"
           min={1}
           value={soglia}
+          errori={sogliaLetto.errore ? [sogliaLetto.errore] : undefined}
           onChange={(e) => {
             setSoglia(e.target.value);
           }}
@@ -152,6 +175,7 @@ function ModuloConfigurazione({
             inputMode="numeric"
             min={1}
             value={ogni}
+            errori={ogniLetto.errore ? [ogniLetto.errore] : undefined}
             onChange={(e) => {
               setOgni(e.target.value);
             }}
@@ -184,6 +208,7 @@ function ModuloConfigurazione({
           min={1}
           max={365}
           value={preavviso}
+          errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
           onChange={(e) => {
             setPreavviso(e.target.value);
           }}
@@ -232,7 +257,13 @@ function ModuloCriterio({
   const [fonte, setFonte] = useState(iniziale?.fonte ?? '');
   const [tentato, setTentato] = useState(false);
   const attive = categorie.data?.categorie.filter((c) => c.attiva) ?? [];
-  const maxValido = tipo !== 'punteggio' || (intero(max) ?? 0) >= 1;
+  const maxLetto = useNumeri().leggi(max, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 100,
+  });
+  const maxValido = tipo !== 'punteggio' || (!maxLetto.errore && maxLetto.valore !== null);
   const categoriaValida = tipo !== 'documento' || categoria !== '';
 
   function invia() {
@@ -244,7 +275,7 @@ function ModuloCriterio({
         nome: nome.trim(),
         descrizione,
         tipoRisposta: tipo,
-        punteggioMax: tipo === 'punteggio' ? intero(max) : null,
+        punteggioMax: tipo === 'punteggio' ? maxLetto.valore : null,
         categoriaDocumentoId: tipo === 'documento' ? categoria : null,
         obbligatorio,
         tipiFornitore: elenco(tipi),
@@ -313,7 +344,13 @@ function ModuloCriterio({
           min={1}
           max={100}
           value={max}
-          errori={tentato && !maxValido ? [t('obbligatoria')] : undefined}
+          errori={
+            maxLetto.errore
+              ? [maxLetto.errore]
+              : tentato && !maxValido
+                ? [t('obbligatoria')]
+                : undefined
+          }
           onChange={(e) => {
             setMax(e.target.value);
           }}

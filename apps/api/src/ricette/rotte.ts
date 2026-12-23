@@ -6,6 +6,7 @@
  */
 import {
   audit,
+  bloccaChiave,
   bloccaComposizioni,
   bloccaNomiRicette,
   datiGrafoRicette,
@@ -68,6 +69,7 @@ const errori = {
   422: schemaErrore,
 };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+const idUsato = () => new ErroreApi(409, 'ID_GIA_USATO', 'Identificativo già usato');
 const nomeDuplicato = () =>
   new ErroreApi(409, 'NOME_DUPLICATO', 'Esiste già una ricetta con questo nome');
 
@@ -246,7 +248,8 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
         summary: 'Nuova ricetta o prodotto',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
-        body: schemaDatiRicetta,
+        // F-412: `id` facoltativo deciso dal client, uguale nei nuovi tentativi.
+        body: schemaDatiRicetta.extend({ id: z.uuid().optional() }),
         response: { 201: schemaRicetta, ...errori },
       },
     },
@@ -255,8 +258,19 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
       richiedi(ctx, 'config_registri', 'scrittura');
       const b = req.body;
       const r = await withTenant(db, contestoDb(ctx), async (tx) => {
+        // F-412 (collaudo B-34): stesso id = stesso invio ripetuto (doppio tocco, nuovo tentativo
+        // dopo una risposta persa) ⇒ la ricetta già creata, non «Esiste già una ricetta».
+        if (b.id) {
+          await bloccaChiave(tx, `ricetta:${b.id}`);
+          const esistente = await leggiRicetta(tx, b.id);
+          if (esistente) {
+            if (esistente.nome !== b.nome) throw idUsato();
+            return ricettaPubblica(esistente);
+          }
+        }
         await controllaNomeLibero(tx, b.nome);
         const riga = await creaRicetta(tx, {
+          ...(b.id ? { id: b.id } : {}),
           tenantId: ctx.tenantId,
           nome: b.nome,
           note: b.note ?? null,

@@ -1,6 +1,6 @@
 /** F-400 (collaudo B-03, B-18): lettura dei numeri scritti all'italiana. */
 import { describe, expect, it } from 'vitest';
-import { leggiNumero, numeroOppureNull, testoNumero } from './numeri.js';
+import { interoTra, leggiNumero, numeroOppureNull, testoNumero } from './numeri.js';
 
 const valore = (testo: string, opzioni?: Parameters<typeof leggiNumero>[1]) => {
   const l = leggiNumero(testo, opzioni);
@@ -65,5 +65,21 @@ describe('numeroOppureNull e testoNumero', () => {
   it('testo modificabile senza punto delle migliaia', () => {
     expect(testoNumero(1250.5)).toBe('1250,5');
     expect(testoNumero(null)).toBe('');
+  });
+});
+
+describe('interoTra (F-408)', () => {
+  it('intero nell’intervallo, letto all’italiana', () => {
+    expect(interoTra('3', 1, 99)).toBe(3);
+    expect(interoTra('1.000', 1, 5000)).toBe(1000);
+    expect(interoTra('4,', 1, 99)).toBe(4);
+    expect(interoTra('0', 0, 10)).toBe(0);
+  });
+  it('null se vuoto, non valido, con decimali o fuori intervallo', () => {
+    expect(interoTra('', 1, 99)).toBeNull();
+    expect(interoTra('1e1', 1, 99)).toBeNull();
+    expect(interoTra('2,5', 1, 99)).toBeNull();
+    expect(interoTra('-1', 0, 99)).toBeNull();
+    expect(interoTra('100', 1, 99)).toBeNull();
   });
 });

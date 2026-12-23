@@ -45,6 +45,7 @@ import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
 import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { useNumeri } from '../../componenti/numeri.js';
 import { Firma } from '../../componenti/Firma.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
@@ -134,9 +135,22 @@ function ModuloScadenza({
     c.preavvisoGiorni == null ? '' : String(c.preavvisoGiorni),
   );
   const [tentato, setTentato] = useState(false);
-  const n = ogni === '' ? null : Number(ogni);
-  const p = preavviso === '' ? null : Number(preavviso);
-  const validi = (n === null || (n >= 1 && n <= 366)) && (p === null || (p >= 1 && p <= 365));
+  const numeri = useNumeri();
+  const ogniLetto = numeri.leggi(ogni, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 366,
+  });
+  const preavvisoLetto = numeri.leggi(preavviso, {
+    decimali: 0,
+    negativi: false,
+    zero: false,
+    massimo: 365,
+  });
+  const n = ogniLetto.valore;
+  const p = preavvisoLetto.valore;
+  const validi = !ogniLetto.errore && !preavvisoLetto.errore;
 
   function invia() {
     setTentato(true);
@@ -176,8 +190,10 @@ function ModuloScadenza({
           etichetta={t('intervallo')}
           inputMode="numeric"
           value={ogni}
+          maxLength={6}
+          errori={ogniLetto.errore ? [ogniLetto.errore] : undefined}
           onChange={(e) => {
-            setOgni(e.target.value.replace(/\D/g, '').slice(0, 3));
+            setOgni(e.target.value);
           }}
         />
         <div className="flex flex-col gap-1">
@@ -212,8 +228,10 @@ function ModuloScadenza({
         etichetta={t('preavviso')}
         inputMode="numeric"
         value={preavviso}
+        maxLength={6}
+        errori={preavvisoLetto.errore ? [preavvisoLetto.errore] : undefined}
         onChange={(e) => {
-          setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
+          setPreavviso(e.target.value);
         }}
       />
     </PannelloModulo>

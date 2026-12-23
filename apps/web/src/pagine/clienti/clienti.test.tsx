@@ -60,6 +60,34 @@ function rispondi() {
             },
           ],
         }),
+      // F-431: scadenze di tutti i clienti (la rotta filtra azienda e periodo nel server).
+      '/consulente/scadenze': () =>
+        json({
+          scadenze: [
+            {
+              tenantId: T,
+              ragioneSociale: 'Trattoria',
+              tipo: 'manutenzione',
+              id: '6f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              sedeId: '7f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              nome: 'Forno — Taratura',
+              scadenza: '2021-02-01',
+              stato: 'scaduta',
+              percorso: `/t/${T}/attrezzature/7f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/8f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
+            },
+            {
+              tenantId: T2,
+              ragioneSociale: 'Bar Centrale',
+              tipo: 'riesame',
+              id: '9f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              sedeId: null,
+              nome: 'Piano HACCP',
+              scadenza: '2021-03-01',
+              stato: 'scaduta',
+              percorso: `/t/${T2}/piano/9f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/riesame`,
+            },
+          ],
+        }),
       '/consulente/clienti': () =>
         json({
           clienti: [
@@ -114,7 +142,7 @@ function rispondi() {
           ],
         }),
     };
-    const g = mappa[k];
+    const g = mappa[k.split('?')[0] ?? k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
   });
 }
@@ -159,5 +187,24 @@ describe('i miei clienti', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+  });
+
+  it('F-431: scadenziario di tutti i clienti diviso per mese; un tocco apre l’azienda giusta', async () => {
+    rispondi();
+    const { router } = await apriPagina('/clienti');
+    await screen.findByRole('link', { name: 'Apri Trattoria' });
+    fireEvent.click(screen.getByRole('button', { name: 'Scadenziario' }));
+    const forno = await screen.findByRole('button', { name: 'Apri Forno — Taratura in Trattoria' });
+    expect(within(forno).getByText('Scaduta il 01/02/2021')).toBeDefined();
+    expect(screen.getByText('febbraio 2021')).toBeDefined();
+    expect(screen.getByText('marzo 2021')).toBeDefined();
+    const richiesta = fetchFinto.mock.calls
+      .map(([url]) => String(url))
+      .find((u) => u.includes('/consulente/scadenze'));
+    expect(richiesta).toMatch(/\?a=\d{4}-\d{2}-\d{2}$/);
+    fireEvent.click(forno);
+    expect(router.state.location.pathname).toBe(
+      `/t/${T}/attrezzature/7f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/8f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
+    );
   });
 });

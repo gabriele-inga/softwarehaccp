@@ -1,4 +1,5 @@
 import {
+  numeroOppureNull,
   UNITA_INGREDIENTE,
   type DettaglioRicetta,
   type MateriaPrima,
@@ -39,10 +40,9 @@ import { PannelloNutrizione } from './Nutrizione.js';
 const VISTE = ['ricetta', 'allergeni', 'nutrizione'] as const;
 type Vista = (typeof VISTE)[number];
 
-/** Testo numerico del campo → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
+/** F-408: lettore unico dei numeri («1.000» = 1000, «1e3» non valido). Testo numerico del campo → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
 function numero(testo: string): number | null {
-  const s = testo.trim().replace(',', '.');
-  return s === '' ? null : Number(s);
+  return numeroOppureNull(testo);
 }
 const testoDi = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
 

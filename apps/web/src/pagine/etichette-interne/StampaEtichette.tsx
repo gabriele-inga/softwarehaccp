@@ -1,4 +1,5 @@
 import {
+  interoTra,
   FONTE_BONIFICA,
   TRATTAMENTI_PARASSITI,
   type AbbattimentoEtichetta,
@@ -137,17 +138,18 @@ function ModuloStampa({
   const formato = formati.find((f) => f.id === formatoId) ?? null;
   const [salta, setSalta] = useState('0');
   const postiFoglio = formato?.tipo === 'foglio' ? formato.colonne * formato.righe : 0;
-  const saltaNumero = Number(salta);
-  const saltaValido =
-    postiFoglio === 0 ||
-    (Number.isInteger(saltaNumero) && saltaNumero >= 0 && saltaNumero < postiFoglio);
+  // F-408: interi letti con il lettore unico dei numeri; posti da saltare vuoti = nessuno.
+  const saltaLetto = postiFoglio === 0 ? 0 : interoTra(salta.trim() || '0', 0, postiFoglio - 1);
+  const saltaNumero = saltaLetto ?? 0;
+  const saltaValido = saltaLetto !== null;
   const [copie, setCopie] = useState('1');
   const [scadenza, setScadenza] = useState(p.scadenza ?? '');
   const [conservazione, setConservazione] = useState(p.conservazione ?? '');
   const [registrazioneId, setRegistrazioneId] = useState('');
   const abbattimento = p.abbattimenti.find((a) => a.registrazioneId === registrazioneId) ?? null;
-  const numero = Number(copie);
-  const copieValide = Number.isInteger(numero) && numero >= 1 && numero <= 100;
+  const copieLette = interoTra(copie, 1, 100);
+  const numero = copieLette ?? 1;
+  const copieValide = copieLette !== null;
   const [tentato, setTentato] = useState(false);
   function invia() {
     setTentato(true);

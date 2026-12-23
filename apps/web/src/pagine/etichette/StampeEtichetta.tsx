@@ -1,4 +1,5 @@
 import {
+  interoTra,
   LIMITI_STAMPA_ETICHETTE,
   MISURE_FORMATO_ETICHETTA,
   etichettaEntra,
@@ -70,11 +71,13 @@ export function StampeEtichetta({
   const misure = MISURE_FORMATO_ETICHETTA[etichetta.formato];
   const nelPosto = adattabile && formato ? etichettaNelPosto(etichetta, formato, opzioni) : null;
   const posti = formato ? postiPerPagina(formato) : 1;
-  const nCopie = Number(copie);
-  const nSalta = formato?.tipo === 'foglio' ? Number(salta) : 0;
-  const copieValide =
-    Number.isInteger(nCopie) && nCopie >= 1 && nCopie <= LIMITI_STAMPA_ETICHETTE.copieMax;
-  const saltaValido = Number.isInteger(nSalta) && nSalta >= 0 && nSalta < posti;
+  // F-408: interi letti con il lettore unico dei numeri; posti da saltare vuoti = nessuno.
+  const copieLette = interoTra(copie, 1, LIMITI_STAMPA_ETICHETTE.copieMax);
+  const saltaLetto = formato?.tipo === 'foglio' ? interoTra(salta.trim() || '0', 0, posti - 1) : 0;
+  const nCopie = copieLette ?? 1;
+  const nSalta = saltaLetto ?? 0;
+  const copieValide = copieLette !== null;
+  const saltaValido = saltaLetto !== null;
   const [inviato, setInviato] = useState(false);
   function invia(ev: FormEvent) {
     ev.preventDefault();
@@ -369,8 +372,9 @@ function ModuloRistampa(props: {
   const formatoId =
     scelto ??
     (props.formati.some((f) => f.id === props.formatoIniziale) ? props.formatoIniziale : '');
-  const n = Number(copie);
-  const valide = Number.isInteger(n) && n >= 1 && n <= LIMITI_STAMPA_ETICHETTE.copieMax;
+  const copieLette = interoTra(copie, 1, LIMITI_STAMPA_ETICHETTE.copieMax);
+  const n = copieLette ?? 1;
+  const valide = copieLette !== null;
   function invia(ev: FormEvent) {
     ev.preventDefault();
     if (!valide || !formatoId) return;
