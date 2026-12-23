@@ -35,11 +35,14 @@ function post(
   });
 }
 
-async function registrato(): Promise<{ id: string; email: string; cookie: string }> {
+/** Registrato con l'api e indirizzo confermato nel DB (F-406), senza ancora nessun accesso. */
+async function registrato(): Promise<{ id: string; email: string }> {
   const email = nuovaEmail();
   const res = await post('/auth/registrazione', { email, password: PASSWORD, nome: 'Rita' });
   expect(res.statusCode).toBe(201);
-  return { id: res.json<{ utente: { id: string } }>().utente.id, email, cookie: cookieDi(res) };
+  const [riga] = await admin<{ id: string }[]>`
+    update utente set email_verificata = true where email = ${email} returning id`;
+  return { id: riga?.id ?? '', email };
 }
 
 function eventiUtente(utenteId: string) {

@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { creaAppTest, CSRF } from '../test/app-test.js';
+import { creaAppTest, CSRF, registraConfermato } from '../test/app-test.js';
 import { codiceErrore, scenario } from '../test/scenario.js';
 import { LIMITE_EXPORT } from './export/rotte.js';
 import { BLOCCO_ACCOUNT, LIMITI_PER_IP, Limitatore, RECUPERO_PER_EMAIL } from './sicurezza.js';
@@ -70,14 +70,7 @@ describe('sicurezza', () => {
   it('blocco dell’account dopo i login falliti, anche da indirizzi diversi; altre email libere', async () => {
     const email = `blocco-${randomUUID()}@esempio.test`;
     const password = 'una-password-lunga-1';
-    const reg = await app.inject({
-      method: 'POST',
-      url: '/api/v1/auth/registrazione',
-      headers: CSRF,
-      payload: { email, password, nome: 'B' },
-      remoteAddress: '10.1.0.1',
-    });
-    expect(reg.statusCode).toBe(201);
+    await registraConfermato(appTest, { email, password, nome: 'B', remoteAddress: '10.1.0.1' });
     // Un accesso riuscito azzera i fallimenti precedenti.
     expect((await login(email, 'sbagliata', '10.1.0.2')).statusCode).toBe(401);
     expect((await login(email, password, '10.1.0.2')).statusCode).toBe(200);

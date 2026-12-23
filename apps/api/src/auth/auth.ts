@@ -48,6 +48,23 @@ const pluginSessioneDueFattori = {
   },
 };
 
+/**
+ * F-406: email in corso di registrazione con un invito valido (già controllato dalla rotta):
+ * per loro Better Auth non accoda il link di conferma, l'indirizzo si segna subito confermato.
+ */
+const registrazioniConInvito = new Set<string>();
+
+/** Esegue `fn` (la registrazione) senza accodare il link di conferma per `email`. */
+export async function senzaLinkDiConferma<T>(email: string, fn: () => Promise<T>): Promise<T> {
+  const chiave = email.toLowerCase();
+  registrazioniConInvito.add(chiave);
+  try {
+    return await fn();
+  } finally {
+    registrazioniConInvito.delete(chiave);
+  }
+}
+
 /** Codice interno usato quando un utente disattivato/pseudonimizzato tenta l'accesso. */
 export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';
 
@@ -57,6 +74,23 @@ export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';
  * `auth.api.*`, così path, validazione ed errori restano quelli di docs/06.
  */
 export function creaAuth({ db, segreto, baseUrl, accodaEmail }: OpzioniAuth) {
+  // F-402 (B-13): al più un avviso «hai già un account» per utente ogni ora (in memoria, per
+  // istanza): ripetere la registrazione non inonda la casella del titolare.
+  const ultimoAvviso = new Map<string, number>();
+  async function avvisaAccountEsistente(utenteId: string): Promise<void> {
+    const adesso = Date.now();
+    const ora = 3600 * 1000;
+    const precedente = ultimoAvviso.get(utenteId);
+    if (precedente !== undefined && adesso - precedente < ora) return;
+    for (const [id, quando] of ultimoAvviso) if (adesso - quando >= ora) ultimoAvviso.delete(id);
+    ultimoAvviso.set(utenteId, adesso);
+    await accodaEmail({
+      modello: 'account_esistente',
+      destinatario: { tipo: 'utente', utenteId },
+      parametri: {},
+    });
+  }
+
   return betterAuth({
     appName: 'HACCP',
     secret: segreto,
@@ -126,10 +160,12 @@ export function creaAuth({ db, segreto, baseUrl, accodaEmail }: OpzioniAuth) {
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
       password: { hash: hashPassword, verify: verificaPassword },
-      // F-010: l'accesso non attende la verifica dell'email (la verifica è un segnale, non un
-      // blocco: gli inviti e i ruoli la potranno richiedere).
-      requireEmailVerification: false,
-      autoSignIn: true,
+      // F-406: si entra solo dopo aver confermato l'email (il primo accesso parte dal link di
+      // conferma, `/auth/email/verifica`). Con un'email già registrata la registrazione risponde
+      // come con una nuova (account finto, nessuna sessione) e il titolare riceve un avviso.
+      requireEmailVerification: true,
+      autoSignIn: false,
+      onExistingUserSignUp: ({ user }) => avvisaAccountEsistente(user.id),
       // Link monouso: il token vive in `verifica_auth` e viene cancellato al primo uso.
       resetPasswordTokenExpiresIn: SCADENZA_RESET_PASSWORD,
       revokeSessionsOnPasswordReset: true,
@@ -144,14 +180,20 @@ export function creaAuth({ db, segreto, baseUrl, accodaEmail }: OpzioniAuth) {
     },
     emailVerification: {
       sendOnSignUp: true,
+      // Il link nuovo lo chiede il pulsante «Rimanda l'email», non ogni tentativo di accesso.
+      sendOnSignIn: false,
+      // La sessione la apre la rotta, dopo i controlli del ruolo (F-236) e l'audit.
       autoSignInAfterVerification: false,
       expiresIn: SCADENZA_VERIFICA_EMAIL,
-      sendVerificationEmail: ({ user, token }) =>
-        accodaEmail({
+      sendVerificationEmail: async ({ user, token }) => {
+        // F-406: chi si registra con un invito valido ha già l'indirizzo confermato.
+        if (registrazioniConInvito.has(user.email.toLowerCase())) return;
+        await accodaEmail({
           modello: 'verifica_email',
           destinatario: { tipo: 'utente', utenteId: user.id },
           parametri: { token },
-        }),
+        });
+      },
     },
     plugins: [pluginSessioneDueFattori],
     advanced: {

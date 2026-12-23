@@ -1,9 +1,16 @@
 /** Integrazione su PostgreSQL reale: registrazione, login, logout, sessioni e `/me` (F-003). */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import {
+  cookieDi,
+  creaAppTest,
+  CSRF,
+  registraConfermato,
+  tokenEmail,
+} from '../../test/app-test.js';
 
-const { app, admin, chiudi, email: accodate } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, chiudi, email: accodate } = appTest;
 afterAll(chiudi);
 
 const PASSWORD = 'una-password-lunga-1';
@@ -50,15 +57,18 @@ function me(cookie?: string) {
   return app.inject({ method: 'GET', url: '/api/v1/me', headers: cookie ? { cookie } : {} });
 }
 
-async function utenteRegistrato(): Promise<{ id: string; email: string; cookie: string }> {
-  const email = nuovaEmail();
-  const res = await registra({ email, password: PASSWORD, nome: 'Mario', cognome: 'Rossi' });
-  expect(res.statusCode).toBe(201);
-  return { id: res.json<RispostaUtente>().utente.id, email, cookie: cookieDi(res) };
+/** Registrato e confermato: la prima sessione l'ha aperta il link di conferma (F-406). */
+function utenteRegistrato(): Promise<{ id: string; email: string; cookie: string }> {
+  return registraConfermato(appTest, {
+    email: nuovaEmail(),
+    password: PASSWORD,
+    nome: 'Mario',
+    cognome: 'Rossi',
+  });
 }
 
 describe('registrazione', () => {
-  it('crea utente e sessione con cookie HttpOnly, Secure, SameSite=Lax', async () => {
+  it('F-406: crea l’utente senza sessione; il link di conferma apre la sessione con cookie HttpOnly, Secure, SameSite=Lax', async () => {
     const email = nuovaEmail();
     const res = await registra({
       email: email.toUpperCase(),
@@ -68,13 +78,28 @@ describe('registrazione', () => {
     });
 
     expect(res.statusCode).toBe(201);
-    expect(res.json<RispostaUtente>().utente).toMatchObject({
-      email,
-      nome: 'Anna',
-      cognome: 'Bianchi',
-      emailVerificata: false,
+    expect(res.json()).toEqual({ esito: 'email_inviata' });
+    expect(res.headers['set-cookie']).toBeUndefined();
+    const [riga] = await admin<
+      { id: string; nome: string; cognome: string; email_verificata: boolean }[]
+    >`select id, nome, cognome, email_verificata from utente where email = ${email}`;
+    expect(riga).toMatchObject({ nome: 'Anna', cognome: 'Bianchi', email_verificata: false });
+    const [sessioni] = await admin<{ n: number }[]>`
+      select count(*)::int as n from sessione where utente_id = ${riga?.id ?? ''}`;
+    expect(sessioni?.n).toBe(0);
+
+    const conferma = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/email/verifica',
+      headers: CSRF,
+      payload: { token: tokenEmail(accodate, riga?.id ?? '', 'verifica_email') },
     });
-    const setCookie = [res.headers['set-cookie']].flat().join('\n');
+    expect(conferma.json()).toEqual({ giaConfermata: false, accesso: true });
+    expect((await me(cookieDi(conferma))).json<RispostaUtente>().utente).toMatchObject({
+      email,
+      emailVerificata: true,
+    });
+    const setCookie = [conferma.headers['set-cookie']].flat().join('\n');
     expect(setCookie).toMatch(/__Secure-haccp\.session_token=/);
     const sessione = setCookie.split('\n').find((c) => c.includes('session_token=')) ?? '';
     expect(sessione).toMatch(/HttpOnly/i);
@@ -107,8 +132,9 @@ describe('registrazione', () => {
     expect(Object.keys(dettagli).sort()).toEqual(['email', 'nome']);
   });
 
-  it('F-402: email già registrata (anche maiuscola) → 201 neutro, nessuna sessione, avviso al titolare', async () => {
+  it('F-402, F-406: email già registrata (anche maiuscola) → stessa risposta di un’email nuova, nessuna sessione, avviso al titolare', async () => {
     const { id, email } = await utenteRegistrato();
+    const nuova = await registra({ email: nuovaEmail(), password: PASSWORD, nome: 'Altro' });
     const avvisi = () =>
       accodate.filter(
         (j) =>
@@ -117,10 +143,21 @@ describe('registrazione', () => {
           j.destinatario.utenteId === id,
       ).length;
     const res = await registra({ email: email.toUpperCase(), password: PASSWORD, nome: 'Altro' });
-    expect(res.statusCode).toBe(201);
+    expect(res.statusCode).toBe(nuova.statusCode);
+    expect(res.json()).toEqual(nuova.json());
     expect(res.json()).toEqual({ esito: 'email_inviata' });
     expect(res.headers['set-cookie']).toBeUndefined();
+    expect(nuova.headers['set-cookie']).toBeUndefined();
     expect(avvisi()).toBe(1);
+    // Nessun link di conferma al titolare: l'account c'è già.
+    expect(
+      accodate.filter(
+        (j) =>
+          j.modello === 'verifica_email' &&
+          j.destinatario.tipo === 'utente' &&
+          j.destinatario.utenteId === id,
+      ),
+    ).toHaveLength(1);
     // Di nuovo entro un'ora: stessa risposta, nessun secondo avviso.
     const ancora = await registra({ email, password: 'altra-password-lunga-9', nome: 'Altro' });
     expect(ancora.json()).toEqual({ esito: 'email_inviata' });
@@ -281,7 +318,7 @@ describe('/me e membership', () => {
       email: utente.email,
       nome: 'Mario',
       cognome: 'Rossi',
-      emailVerificata: false,
+      emailVerificata: true,
     });
     expect(corpo.membership.map((m) => m.id).sort()).toEqual([ATTIVA, ATTIVA_CON_SCADENZA].sort());
     expect(corpo.membership.find((m) => m.id === ATTIVA)).toEqual({

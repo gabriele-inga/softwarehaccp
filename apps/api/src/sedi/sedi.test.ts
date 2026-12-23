@@ -1,9 +1,10 @@
 /** Sedi e locali (F-018) su PostgreSQL reale: limite del piano, permessi, ambito, audit. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
 
-const { app, admin, chiudi } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, chiudi } = appTest;
 afterAll(chiudi);
 
 interface Utente {
@@ -12,18 +13,12 @@ interface Utente {
 }
 
 async function utente(): Promise<Utente> {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/registrazione',
-    headers: CSRF,
-    payload: {
-      email: `s-${randomUUID()}@esempio.test`,
-      password: 'una-password-lunga-1',
-      nome: 'S',
-    },
+  const { id, cookie } = await registraConfermato(appTest, {
+    email: `s-${randomUUID()}@esempio.test`,
+    password: 'una-password-lunga-1',
+    nome: 'S',
   });
-  const id = res.json<{ utente: { id: string } }>().utente.id;
-  return { id, cookie: cookieDi(res) };
+  return { id, cookie };
 }
 
 const chiama = (

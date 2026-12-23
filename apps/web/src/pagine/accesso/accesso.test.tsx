@@ -224,8 +224,33 @@ describe('accedi', () => {
   });
 });
 
+describe('accedi con l’email non confermata (F-406)', () => {
+  it('spiega che cosa fare e rimanda il collegamento all’email scritta', async () => {
+    fetchFinto.mockImplementation((url) => {
+      const u = String(url);
+      if (u.endsWith('/auth/login')) {
+        return Promise.resolve(errore(403, 'EMAIL_NON_CONFERMATA'));
+      }
+      if (u.endsWith('/auth/email/reinvia')) return Promise.resolve(vuota());
+      return Promise.resolve(errore(401, 'NON_AUTENTICATO'));
+    });
+    await apriPagina('/accedi');
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+    expect(await screen.findByText(/conferma il tuo indirizzo email/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Rimanda l’email' }));
+    expect(await screen.findByText(/ti abbiamo mandato un nuovo collegamento/)).toBeDefined();
+    expect(chiamate('/auth/email/reinvia')).toEqual([
+      { metodo: 'POST', corpo: { email: 'anna@esempio.it' } },
+    ]);
+  });
+});
+
 describe('registrati', () => {
-  it('password troppo corta ⇒ errore locale; dati validi ⇒ account creato', async () => {
+  const INVITO = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+
+  it('F-406: dall’invito password troppo corta ⇒ errore locale; dati validi ⇒ si entra subito', async () => {
     fetchFinto.mockImplementation((url) =>
       Promise.resolve(
         String(url).endsWith('/auth/registrazione')
@@ -235,7 +260,7 @@ describe('registrati', () => {
             : errore(401, 'NON_AUTENTICATO'),
       ),
     );
-    const { router } = await apriPagina('/registrati');
+    const { router } = await apriPagina(`/registrati?invito=${INVITO}`);
     compila('Nome', 'Anna');
     compila('Email', 'anna@esempio.it');
     compila('Password', 'corta');
@@ -253,10 +278,11 @@ describe('registrati', () => {
       nome: 'Anna',
       email: 'anna@esempio.it',
       password: 'una-password-lunga-1',
+      invito: INVITO,
     });
   });
 
-  it('F-402: email già registrata ⇒ messaggio neutro, si resta fuori', async () => {
+  it('F-402, F-406: senza invito (account nuovo o già registrato) ⇒ messaggio neutro, si resta fuori', async () => {
     fetchFinto.mockImplementation(() => Promise.resolve(json({ esito: 'email_inviata' }, 201)));
     const { router } = await apriPagina('/registrati');
     compila('Nome', 'Anna');
@@ -338,21 +364,30 @@ describe('nuova password', () => {
 
 describe('verifica email', () => {
   it('conferma l’indirizzo all’apertura del link', async () => {
-    fetchFinto.mockResolvedValue(json({ giaConfermata: false }));
+    fetchFinto.mockResolvedValue(json({ giaConfermata: false, accesso: true }));
     await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
     expect(
       (await screen.findByText('Indirizzo email confermato. Grazie!')).textContent,
     ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Vai all’inizio' })).toBeDefined();
     expect(chiamate('/auth/email/verifica')).toEqual([
       { metodo: 'POST', corpo: { token: 'eyJhbGciOiJIUzI1NiJ9.abc.def' } },
     ]);
   });
 
   it('F-402: link riaperto dopo la conferma ⇒ «era già confermato»', async () => {
-    fetchFinto.mockResolvedValue(json({ giaConfermata: true }));
+    fetchFinto.mockResolvedValue(json({ giaConfermata: true, accesso: false }));
     await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
     expect(await screen.findByText(/era già confermato/)).toBeDefined();
     expect(screen.queryByText('Indirizzo email confermato. Grazie!')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Accedi' }).getAttribute('href')).toBe('/accedi');
+  });
+
+  it('F-406: confermato senza sessione aperta ⇒ «ora accedi»', async () => {
+    fetchFinto.mockResolvedValue(json({ giaConfermata: false, accesso: false }));
+    await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
+    expect(await screen.findByText(/Ora accedi con email e password/)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Accedi' })).toBeDefined();
   });
 
   it('link non valido ⇒ messaggio di errore', async () => {

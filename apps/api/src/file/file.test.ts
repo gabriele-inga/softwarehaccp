@@ -1,10 +1,11 @@
 /** File (F-012) su PostgreSQL reale: due fasi, controlli sul contenuto, permessi, audit. */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
+import { creaAppTest, CSRF, registraConfermato } from '../../test/app-test.js';
 import { SCADENZA_URL_SECONDI } from './rotte.js';
 
-const { app, admin, archivio, chiudi } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, archivio, chiudi } = appTest;
 afterAll(chiudi);
 
 const PASSWORD = 'una-password-lunga-1';
@@ -19,15 +20,12 @@ const PDF = Buffer.from('%PDF-1.7\nun documento di prova');
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 
 async function utente(): Promise<{ id: string; cookie: string }> {
-  const res = await app.inject({
-    method: 'POST',
-    url: '/api/v1/auth/registrazione',
-    headers: CSRF,
-    payload: { email: `f-${randomUUID()}@esempio.test`, password: PASSWORD, nome: 'Prova' },
+  const { id, cookie } = await registraConfermato(appTest, {
+    email: `f-${randomUUID()}@esempio.test`,
+    password: PASSWORD,
+    nome: 'Prova',
   });
-  expect(res.statusCode).toBe(201);
-  const id = res.json<{ utente: { id: string } }>().utente.id;
-  return { id, cookie: cookieDi(res) };
+  return { id, cookie };
 }
 
 async function membro(utenteId: string, tenantId: string, ruolo: string, sedi: string[] | '*') {

@@ -53,11 +53,18 @@ class Dati {
    */
   async utente(nome = 'Anna', { giroDaFare = false } = {}): Promise<UtenteE2E> {
     const email = `e2e-${randomUUID().slice(0, 8)}@esempio.it`;
-    const res = await this.request.post('/api/v1/auth/registrazione', {
+    const reg = await this.request.post('/api/v1/auth/registrazione', {
       headers: CSRF,
       data: { email, password: PASSWORD, nome },
     });
-    expect(res.status()).toBe(201);
+    expect(reg.status()).toBe(201);
+    // F-406: si entra solo con l'email confermata; qui la conferma si segna nel DB.
+    await this.sql`update utente set email_verificata = true where email = ${email}`;
+    const res = await this.request.post('/api/v1/auth/login', {
+      headers: CSRF,
+      data: { email, password: PASSWORD },
+    });
+    expect(res.status()).toBe(200);
     const { utente } = (await res.json()) as { utente: { id: string } };
     if (!giroDaFare)
       await this.sql`update utente set giro_iniziale_il = now() where id = ${utente.id}`;

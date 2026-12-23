@@ -27,7 +27,7 @@ const rotta = getRouteApi('/registrati');
 
 export function PaginaRegistrati() {
   const { t } = useTranslation('registrazione');
-  const { ritorno, email } = rotta.useSearch();
+  const { ritorno, email, invito } = rotta.useSearch();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [campi, setCampi] = useState<ErroriCampi>({});
@@ -36,7 +36,8 @@ export function PaginaRegistrati() {
     mutationFn: (dati: DatiRegistrazione) =>
       api.post('/auth/registrazione', dati, schemaRispostaRegistrazione),
     onSuccess: async (risposta) => {
-      // F-402 (B-13): email già registrata ⇒ nessuna sessione, si resta qui con il messaggio.
+      // F-406: senza invito nessuna sessione (con o senza account): si resta qui con il messaggio
+      // e il primo accesso parte dal link di conferma.
       if ('esito' in risposta) return;
       // `all` come dopo l'accesso: la risposta «nessuna sessione» può essere già in memoria.
       await queryClient.invalidateQueries({ queryKey: chiaviQuery.me, refetchType: 'all' });
@@ -51,7 +52,7 @@ export function PaginaRegistrati() {
     const esito = erroriLocali(schemaRegistrazione, cognome ? valori : resto);
     if (schemaRegistrazione.safeParse(esito).success) {
       setCampi({});
-      registra.mutate(esito as DatiRegistrazione);
+      registra.mutate({ ...(esito as DatiRegistrazione), ...(invito ? { invito } : {}) });
     } else {
       setCampi(esito as ErroriCampi);
     }

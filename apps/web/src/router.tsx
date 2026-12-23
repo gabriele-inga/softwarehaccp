@@ -250,6 +250,11 @@ const registrati = createRoute({
       typeof search['email'] === 'string' && search['email'].length <= 254
         ? search['email']
         : undefined,
+    // F-406: token dell'invito, per entrare subito senza il link di conferma.
+    invito:
+      typeof search['invito'] === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(search['invito'])
+        ? search['invito']
+        : undefined,
   }),
 });
 // F-020: link dell'invito ricevuto per email.

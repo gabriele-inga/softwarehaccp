@@ -26,17 +26,24 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
   const cookie = new Map<string, string>();
   const id = new Map<string, string>();
   for (const u of UTENTI) {
-    const r = await api.chiama<{ utente: { id: string } }>('POST', '/auth/registrazione', {
+    await api.chiama('POST', '/auth/registrazione', {
       email: u.email,
       password: PASSWORD_DEMO,
       nome: u.nome,
       cognome: u.cognome,
     });
+  }
+  // Email di prova: già confermate (nessuna email da aprire per provare la demo). F-406: senza
+  // conferma non si entra, quindi la sessione si apre dopo, con il login.
+  await sql`update utente set email_verificata = true where email in ${sql(UTENTI.map((u) => u.email))}`;
+  for (const u of UTENTI) {
+    const r = await api.chiama<{ utente: { id: string } }>('POST', '/auth/login', {
+      email: u.email,
+      password: PASSWORD_DEMO,
+    });
     cookie.set(u.email, r.cookie);
     id.set(u.email, r.corpo.utente.id);
   }
-  // Email di prova: già confermate (nessuna email da aprire per provare la demo).
-  await sql`update utente set email_verificata = true where email in ${sql(UTENTI.map((u) => u.email))}`;
 
   const marco = cookie.get('marco@esempio.it') ?? '';
   const azienda = await api.chiama<{ id: string }>(
