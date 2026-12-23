@@ -144,6 +144,7 @@ describe('ruoli e configurazione RLS', () => {
       'impostazioni_etichetta_interna',
       'impostazioni_giacenze',
       'impostazioni_igiene_personale',
+      'intervallo_plausibilita',
       'invito',
       'layout_etichetta',
       'locale',
