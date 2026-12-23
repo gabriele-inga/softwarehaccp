@@ -21,7 +21,7 @@
     "@haccp/pdf-templates": "workspace:^",
     "@haccp/shared": "workspace:^",
     "@node-rs/argon2": "^2.2.1",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.16",
     "fastify": "^5.12.5",
     "fastify-type-provider-zod": "^7",
     "openapi-types": "^12.1.3",
