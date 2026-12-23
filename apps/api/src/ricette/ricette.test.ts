@@ -2,6 +2,7 @@
  * Ricette e prodotti (F-300): composizione con quantità, semilavorati annidati, niente cicli
  * (anche con salvataggi concorrenti), massimo di livelli, permessi, audit, isolamento.
  */
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
@@ -130,6 +131,29 @@ describe('ricette (F-300)', () => {
     expect(
       (await chiama('PATCH', `${t}/ricette/${id}`, dipendente, { resaPercentuale: 80 })).statusCode,
     ).toBe(403);
+  });
+
+  it('F-412: nuova ricetta inviata più volte con lo stesso id ⇒ una sola, sempre 201', async () => {
+    const { t, tenantId, amministratore } = await azienda();
+    const id = randomUUID();
+    const invia = (nome = 'Tiramisù') =>
+      chiama('POST', `${t}/ricette`, amministratore, { id, nome, tipo: 'prodotto' });
+    const tre = await Promise.all([invia(), invia(), invia()]);
+    expect(tre.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    expect(new Set(tre.map((r) => r.json<{ id: string }>().id))).toEqual(new Set([id]));
+    expect((await invia()).json()).toMatchObject({ id, nome: 'Tiramisù' });
+    const [righe] = await admin<{ n: number }[]>`
+      select count(*)::int as n from ricetta where tenant_id = ${tenantId}`;
+    expect(righe?.n).toBe(1);
+    const [voci] = await admin<{ n: number }[]>`
+      select count(*)::int as n from audit_log where entita_id = ${id} and azione = 'crea'`;
+    expect(voci?.n).toBe(1);
+    const altro = await invia('Panna cotta');
+    expect(altro.statusCode).toBe(409);
+    expect(codiceErrore(altro)).toBe('ID_GIA_USATO');
+    expect(
+      codiceErrore(await chiama('POST', `${t}/ricette`, amministratore, { nome: 'Tiramisù' })),
+    ).toBe('NOME_DUPLICATO');
   });
 
   it('isolamento: le ricette di un’altra azienda non si leggono né si usano', async () => {

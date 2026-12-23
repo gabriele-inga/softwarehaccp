@@ -30,7 +30,7 @@ export async function creaRicetta(
     Partial<
       Pick<
         RigaRicetta,
-        'tipo' | 'resaPercentuale' | 'pesoPorzioneG' | 'porzioniPerRicetta' | 'aggiornatoDa'
+        'id' | 'tipo' | 'resaPercentuale' | 'pesoPorzioneG' | 'porzioniPerRicetta' | 'aggiornatoDa'
       >
     >,
 ): Promise<RigaRicetta | null> {

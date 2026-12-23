@@ -10,6 +10,7 @@ import {
 import { Pulsante } from '@haccp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useMateriePrime } from '../../api/lotti.js';
 import { useSchedeMaterie } from '../../api/materie-prime.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -58,46 +59,42 @@ export function NuovaMateriaPrima({
     durata: '',
   });
   const [tentato, setTentato] = useState(false);
+  // F-412 (collaudo B-34): un solo invio per tocchi ripetuti e stesso id nei nuovi tentativi, così
+  // non compare un errore per la materia prima appena creata.
+  const invio = useInvioUnico();
+  const [id] = useState(() => crypto.randomUUID());
   const nome = nuova.nome.trim();
   const durataGiorni = leggiDurata(nuova.durata);
   function invia() {
     setTentato(true);
     if (!nome || durataGiorni === undefined) return;
-    crea.mutate(
-      {
+    void invio(async () => {
+      const creata = await crea.mutateAsync({
+        id,
         nome,
         categoria: nuova.categoria.trim() || null,
         unita: nuova.unita.trim() || null,
         fornitori: nuova.fornitori,
         durataGiorni,
-      },
-      {
-        onSuccess: (creata) => {
-          if (!alimento) {
-            onCreata(nome, 'nessuno');
-            return;
-          }
-          // La materia prima esiste già: se la scheda non si salva lo si dice, senza perderla.
-          salva.mutate(
-            {
-              id: creata.id,
-              nutrienti: nutrientiDaBancaDati(alimento).nutrienti,
-              riferimentoNutrienti: alimento.riferimento,
-              baseNutrienti: 'dati_generali',
-              fonteNutrienti: fonteNutrientiBancaDati(alimento),
-            },
-            {
-              onSuccess: () => {
-                onCreata(nome, 'salvati');
-              },
-              onError: () => {
-                onCreata(nome, 'non_salvati');
-              },
-            },
-          );
-        },
-      },
-    );
+      });
+      if (!alimento) {
+        onCreata(nome, 'nessuno');
+        return;
+      }
+      // La materia prima esiste già: se la scheda non si salva lo si dice, senza perderla.
+      try {
+        await salva.mutateAsync({
+          id: creata.id,
+          nutrienti: nutrientiDaBancaDati(alimento).nutrienti,
+          riferimentoNutrienti: alimento.riferimento,
+          baseNutrienti: 'dati_generali',
+          fonteNutrienti: fonteNutrientiBancaDati(alimento),
+        });
+        onCreata(nome, 'salvati');
+      } catch {
+        onCreata(nome, 'non_salvati');
+      }
+    });
   }
   function scegli(a: AlimentoBancaDati) {
     setAlimento(a);

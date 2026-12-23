@@ -2,6 +2,7 @@ import { TIPI_RICETTA, type Ricetta, type TipoRicetta } from '@haccp/shared';
 import { Selezione } from '@haccp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvioUnico } from '../../api/invio-unico.js';
 import { useRicette } from '../../api/ricette.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
@@ -24,6 +25,10 @@ export function NuovaRicetta({
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState<TipoRicetta>('prodotto');
   const [tentato, setTentato] = useState(false);
+  // F-412 (collaudo B-34): un solo invio per tocchi ripetuti e stesso id nei nuovi tentativi, così
+  // la ricetta creata si apre invece di «Esiste già una ricetta con questo nome».
+  const invio = useInvioUnico();
+  const [id] = useState(() => crypto.randomUUID());
   return (
     <PannelloModulo
       titolo={t('nuova')}
@@ -31,7 +36,10 @@ export function NuovaRicetta({
       onChiudi={onChiudi}
       onInvia={() => {
         setTentato(true);
-        if (nome.trim()) crea.mutate({ nome: nome.trim(), tipo }, { onSuccess: onCreata });
+        if (!nome.trim()) return;
+        void invio(async () => {
+          onCreata(await crea.mutateAsync({ id, nome: nome.trim(), tipo }));
+        });
       }}
       azione={t('crea')}
       azioneInCorso={t('salvataggio')}

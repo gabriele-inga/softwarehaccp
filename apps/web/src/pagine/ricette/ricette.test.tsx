@@ -203,15 +203,21 @@ describe('ricette (F-300)', () => {
     expect(screen.getByText('Scrivi il nome della ricetta.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Nome della ricetta'), { target: { value: 'Crema' } });
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'semilavorato' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
+    // F-412: tre tocchi rapidi ⇒ un solo invio, poi si apre la ricetta.
+    const aggiungi = screen.getByRole('button', { name: 'Aggiungi la ricetta' });
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
+    fireEvent.click(aggiungi);
     await waitFor(() => {
       expect(corpi.find((c) => c.k === 'POST /ricette')?.corpo).toEqual({
+        id: expect.any(String),
         nome: 'Crema',
         tipo: 'semilavorato',
       });
     });
     // L'editor si apre sulla ricetta appena creata.
     fireEvent.click(await screen.findByRole('button', { name: 'Aggiungi un ingrediente' }));
+    expect(corpi.filter((c) => c.k === 'POST /ricette')).toHaveLength(1);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });

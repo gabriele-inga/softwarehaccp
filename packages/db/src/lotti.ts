@@ -35,7 +35,7 @@ export async function leggiMateriaPrima(tx: Tx, id: string): Promise<RigaMateria
 export async function creaMateriaPrima(
   tx: Tx,
   d: Pick<RigaMateriaPrima, 'tenantId' | 'nome' | 'categoria' | 'unita' | 'fornitori'> &
-    Partial<Pick<RigaMateriaPrima, 'durataGiorni'>>,
+    Partial<Pick<RigaMateriaPrima, 'id' | 'durataGiorni'>>,
 ): Promise<RigaMateriaPrima | null> {
   const [r] = await tx.insert(materiaPrima).values(d).onConflictDoNothing().returning();
   return r ?? null;

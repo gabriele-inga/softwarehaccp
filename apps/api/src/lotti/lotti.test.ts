@@ -174,6 +174,34 @@ describe('materie prime e lotti', () => {
     ).toEqual([]);
   });
 
+  it('F-412: nuova materia prima inviata più volte con lo stesso id ⇒ una sola, sempre 201', async () => {
+    const { t, tenantId, amministratore } = await azienda();
+    const id = randomUUID();
+    const invia = () =>
+      chiama('POST', `${t}/materie-prime`, amministratore, { id, nome: 'Mozzarella' });
+    const tre = await Promise.all([invia(), invia(), invia()]);
+    expect(tre.map((r) => r.statusCode)).toEqual([201, 201, 201]);
+    expect(new Set(tre.map((r) => r.json<{ id: string }>().id))).toEqual(new Set([id]));
+    // Nuovo tentativo dopo una risposta persa: stessa risposta.
+    expect((await invia()).json()).toMatchObject({ id, nome: 'Mozzarella' });
+    const [righe] = await admin<{ n: number }[]>`
+      select count(*)::int as n from materia_prima where tenant_id = ${tenantId}`;
+    expect(righe?.n).toBe(1);
+    const [voci] = await admin<{ n: number }[]>`
+      select count(*)::int as n from audit_log where entita_id = ${id} and azione = 'crea'`;
+    expect(voci?.n).toBe(1);
+    // Lo stesso id con un altro nome non è un invio ripetuto.
+    const altro = await chiama('POST', `${t}/materie-prime`, amministratore, { id, nome: 'Burro' });
+    expect(altro.statusCode).toBe(409);
+    expect(codiceErrore(altro)).toBe('ID_GIA_USATO');
+    // Senza id resta il controllo del nome già usato.
+    expect(
+      codiceErrore(
+        await chiama('POST', `${t}/materie-prime`, amministratore, { nome: 'Mozzarella' }),
+      ),
+    ).toBe('NOME_DUPLICATO');
+  });
+
   it('F-140: DDT con le pagine, fornitore del ricevimento, ricerca e ambito di sede', async () => {
     const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
     const fornitoreId = (

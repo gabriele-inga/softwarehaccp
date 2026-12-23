@@ -50,7 +50,9 @@ export function useRicette(tenantId: string) {
   const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
   return {
     crea: useMutation({
-      mutationFn: (d: DatiRicetta) => api.post(`${t(tenantId)}/ricette`, d, schemaRicetta),
+      // F-412: `id` deciso dal client, uguale nei nuovi tentativi (nessun «Esiste già»).
+      mutationFn: (d: DatiRicetta & { id?: string }) =>
+        api.post(`${t(tenantId)}/ricette`, d, schemaRicetta),
       onSuccess: aggiorna,
     }),
     modifica: useMutation({
