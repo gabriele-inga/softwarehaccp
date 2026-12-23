@@ -51,6 +51,10 @@ chiama() { # metodo percorso [corpo]
 }
 echo '--- file: caricamento e scaricamento con URL firmati, salvati su disco'
 chiama POST /auth/registrazione '{"email":"prova@esempio.it","password":"una-password-di-prova-lunga","nome":"Prova"}' >/dev/null
+# F-406: si entra solo con l'email confermata; nessun SMTP qui, la conferma si segna nel DB.
+runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d haccp \
+  -c "update utente set email_verificata = true where email = 'prova@esempio.it'"
+chiama POST /auth/login '{"email":"prova@esempio.it","password":"una-password-di-prova-lunga"}' >/dev/null
 T=$(chiama POST /tenant '{"ragioneSociale":"Prova VPS"}' | json .id)
 CONTENUTO='%PDF-1.7 prova vps'
 SHA=$(printf '%s' "$CONTENUTO" | sha256sum | cut -d' ' -f1)
