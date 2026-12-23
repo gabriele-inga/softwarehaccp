@@ -69,9 +69,7 @@ describe('verifica email', () => {
     // F-406: prima della conferma non si entra, nemmeno con la password giusta.
     const login = await post('/auth/login', { email: u.email, password: PASSWORD });
     expect(login.statusCode).toBe(403);
-    expect(login.json<{ errore: { codice: string } }>().errore.codice).toBe(
-      'EMAIL_NON_CONFERMATA',
-    );
+    expect(login.json<{ errore: { codice: string } }>().errore.codice).toBe('EMAIL_NON_CONFERMATA');
     expect(login.headers['set-cookie']).toBeUndefined();
 
     const prima = await post('/auth/email/verifica', { token });

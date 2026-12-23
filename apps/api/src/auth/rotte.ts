@@ -546,7 +546,10 @@ export function rotteAuth(
         if (!indirizzo) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
         const adesso = Date.now();
         const precedente = ultimoReinvio.get(`email:${indirizzo}`);
-        if (precedente === undefined || adesso - precedente >= ATTESA_REINVIO_VERIFICA_SECONDI * 1000) {
+        if (
+          precedente === undefined ||
+          adesso - precedente >= ATTESA_REINVIO_VERIFICA_SECONDI * 1000
+        ) {
           ultimoReinvio.set(`email:${indirizzo}`, adesso);
           await auth.api.sendVerificationEmail({ body: { email: indirizzo } });
         }
