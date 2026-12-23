@@ -516,6 +516,12 @@ const GRUPPI = [
         visibile: ha('config_registri'),
       },
       {
+        // F-407: solo chi può cambiarli (l'api lo verifica comunque).
+        to: '/t/$tenantId/impostazioni/plausibilita',
+        etichetta: 'altro:plausibilita',
+        visibile: gestisce('config_registri'),
+      },
+      {
         to: '/t/$tenantId/impostazioni/piano-pulizie',
         etichetta: 'altro:pianoPulizie',
         visibile: ha('config_registri'),
