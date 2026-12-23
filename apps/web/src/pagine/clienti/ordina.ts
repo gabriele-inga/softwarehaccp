@@ -1,10 +1,24 @@
-import type { Cliente } from '@haccp/shared';
+import { dataLocale, type Cliente } from '@haccp/shared';
 
-/** Prima chi ha più problemi da seguire: NC aperte, poi controlli mancati, poi scadenze. */
+/**
+ * F-433: giorni di calendario (ora italiana) dall'ultima registrazione: 0 = oggi; `null` se non
+ * ce n'è nessuna.
+ */
+export function giorniDallUltima(c: Cliente, adesso = new Date()): number | null {
+  if (!c.ultimaRegistrazione) return null;
+  const giorno = (d: Date) => Date.parse(`${dataLocale(d)}T00:00:00Z`);
+  return Math.round((giorno(adesso) - giorno(new Date(c.ultimaRegistrazione))) / 86_400_000);
+}
+
+/**
+ * Prima chi ha più problemi da seguire: NC aperte, registrazioni ferme (F-433), poi controlli
+ * mancati, poi scadenze.
+ */
 const GRAVITA_STATO = { attenzione: 0, da_configurare: 1, in_ordine: 2 } as const;
 const perProblemi = (a: Cliente, b: Cliente) =>
   GRAVITA_STATO[a.stato] - GRAVITA_STATO[b.stato] ||
   b.ncAperte - a.ncAperte ||
+  Number(b.registrazioniFerme) - Number(a.registrazioniFerme) ||
   b.mancati - a.mancati ||
   b.scadenze - a.scadenze ||
   a.ragioneSociale.localeCompare(b.ragioneSociale, 'it');
@@ -14,6 +28,7 @@ export const CHIAVI_ORDINE = [
   'problemi',
   'azienda',
   'nc',
+  'ultima',
   'mancati',
   'scadute',
   'esempio',
@@ -30,6 +45,8 @@ export interface Ordine {
 /** Il conteggio di una colonna numerica; per le NC prima le gravi, poi tutte. */
 const VALORE: Record<Exclude<ChiaveOrdine, 'problemi' | 'azienda'>, (c: Cliente) => number> = {
   nc: (c) => c.ncGravi * 10_000 + c.ncAperte,
+  // F-433: dal cliente fermo da più tempo; senza nessuna registrazione in cima.
+  ultima: (c) => (c.ultimaRegistrazione ? -Date.parse(c.ultimaRegistrazione) : 1),
   mancati: (c) => c.mancati,
   scadute: (c) => c.scadute * 10_000 + c.scadenze,
   esempio: (c) => c.valoriEsempio,

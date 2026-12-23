@@ -9,9 +9,12 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { sintesiCliente, withTenant, type Db } from '@haccp/db';
 import {
   dataLocale,
+  GIORNI_REGISTRAZIONI_FERME,
   ORIZZONTE_SCADENZIARIO_GIORNI,
+  registrazioniFerme,
   schemaClienti,
   schemaErrore,
+  schemaFiltroClienti,
   schemaFiltroScadenzeConsulente,
   schemaScadenzeConsulente,
   statoCliente,
@@ -36,25 +39,35 @@ export function rotteConsulente(
         tags: ['consulente'],
         summary: 'Aziende in cui si è Consulente, con semaforo di sintesi',
         security: [{ sessione: [] }],
-        response: { 200: schemaClienti, 401: schemaErrore, 403: schemaErrore },
+        querystring: schemaFiltroClienti,
+        response: { 200: schemaClienti, 400: schemaErrore, 401: schemaErrore, 403: schemaErrore },
       },
     },
     async (req, reply) => {
       const sessione = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
       if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       const utenteId = sessione.user.id;
+      // F-433: soglia dei giorni senza registrazioni scelta dal consulente (salvata nel browser).
+      const giorniFermo = req.query.giorniFermo ?? GIORNI_REGISTRAZIONI_FERME;
+      const adesso = Date.now();
       const aziende = await aziendeDaConsulente(db, utenteId);
       const clienti = await inParallelo(aziende, PARALLELE, async (a) => {
-        const s = await withTenant(
+        const { attesiNelPeriodo, ...s } = await withTenant(
           db,
           { tenantId: a.tenantId, userId: utenteId, sedi: a.ambito.sedi },
-          (tx) => sintesiCliente(tx),
+          (tx) => sintesiCliente(tx, giorniFermo),
+        );
+        const ferme = registrazioniFerme(
+          { ultimaRegistrazione: s.ultimaRegistrazione, attesiNelPeriodo },
+          giorniFermo,
+          adesso,
         );
         return {
           tenantId: a.tenantId,
           ragioneSociale: a.ragioneSociale,
           ...s,
-          stato: statoCliente(s),
+          registrazioniFerme: ferme,
+          stato: statoCliente({ ...s, registrazioniFerme: ferme }),
         };
       });
       return { clienti };

@@ -1,6 +1,6 @@
 /** "I miei clienti" del consulente (F-023). */
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -105,6 +105,9 @@ function rispondi() {
               valoriEsempio: 2,
               riesami: 0,
               daApprovare: 1,
+              attesi: 40,
+              ultimaRegistrazione: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+              registrazioniFerme: true,
               stato: 'attenzione',
             },
             {
@@ -121,6 +124,9 @@ function rispondi() {
               valoriEsempio: 0,
               riesami: 0,
               daApprovare: 0,
+              attesi: 0,
+              ultimaRegistrazione: null,
+              registrazioniFerme: false,
               stato: 'da_configurare',
             },
             {
@@ -137,6 +143,9 @@ function rispondi() {
               valoriEsempio: 0,
               riesami: 0,
               daApprovare: 0,
+              attesi: 12,
+              ultimaRegistrazione: new Date().toISOString(),
+              registrazioniFerme: false,
               stato: 'in_ordine',
             },
           ],
@@ -206,6 +215,31 @@ describe('i miei clienti', () => {
     expect(router.state.location.pathname).toBe(
       `/t/${T}/attrezzature/7f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/8f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
     );
+  });
+
+  it('F-433: registrazioni ferme in rosso, ultima registrazione e soglia scelta dal consulente', async () => {
+    localStorage.removeItem('haccp.consulente.giorni-ferme');
+    rispondi();
+    await apriPagina('/clienti');
+    const trattoria = await screen.findByRole('link', { name: 'Apri Trattoria' });
+    expect(within(trattoria).getByText('Registrazioni ferme da 6 giorni')).toBeDefined();
+    expect(
+      within(screen.getByRole('link', { name: 'Apri Pasticceria' })).getByText(
+        /ultima registrazione oggi/,
+      ),
+    ).toBeDefined();
+    const prima = fetchFinto.mock.calls
+      .map(([url]) => String(url))
+      .find((u) => u.includes('/consulente/clienti'));
+    expect(prima).toMatch(/\?giorniFermo=3$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.change(screen.getByLabelText('Registrazioni ferme dopo'), { target: { value: '7' } });
+    expect(localStorage.getItem('haccp.consulente.giorni-ferme')).toBe('7');
+    await waitFor(() => {
+      expect(
+        fetchFinto.mock.calls.map(([url]) => String(url)).some((u) => u.endsWith('giorniFermo=7')),
+      ).toBe(true);
+    });
   });
 
   it('F-435: lo scadenziario si filtra per tipo, anche campionamenti e fornitori', async () => {
