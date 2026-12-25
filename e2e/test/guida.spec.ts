@@ -49,6 +49,23 @@ test('Sul telefono la guida occupa lo schermo senza scorrere di lato', async ({ 
   expect(larghezze[0]).toBeLessThanOrEqual(larghezze[1] ?? 0);
 });
 
+test('F-438: il glossario spiega le sigle e la ricerca lo trova', async ({ page }) => {
+  await page.goto('/guida');
+  await page.getByLabel('Cerca nella guida').fill('MOCA');
+  await page
+    .getByRole('link', { name: /MOCA: materiali e oggetti a contatto con gli alimenti/ })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'MOCA: materiali e oggetti a contatto con gli alimenti' }),
+  ).toBeVisible();
+  await expect(page.getByText('Riferimento: Reg. (CE) n. 1935/2004, art. 1.')).toBeVisible();
+  await page.goto('/guida?argomento=glossario');
+  await expect(page.getByRole('heading', { name: 'Glossario' })).toBeVisible();
+  for (const sigla of ['NC', 'CCP', 'DDT', 'SCIA', 'PIN', 'QR']) {
+    await expect(page.getByRole('link', { name: new RegExp(`^${sigla}: `) }).first()).toBeVisible();
+  }
+});
+
 test('F-292: dal nome di una pagina in un passo si apre la pagina e la guida resta accanto', async ({
   page,
 }) => {

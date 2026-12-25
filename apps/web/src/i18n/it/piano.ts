@@ -5,7 +5,8 @@ export const testiPiano = {
       titolo: 'Diagramma delle fasi',
       istruzioni:
         'Trascina le fasi (anche col dito) o spostale con le frecce della tastiera. Per collegare due fasi premi “Collega due fasi”, poi tocca la fase precedente e quella successiva. Le fasi con CCP e CP sono evidenziate.',
-      legenda: 'Le fasi con CCP (bordo rosso) e CP (bordo ambra) sono evidenziate.',
+      legenda:
+        'Le fasi con un punto critico di controllo (CCP, bordo rosso) o con un punto di controllo (CP, bordo ambra) sono evidenziate.',
       collega: 'Collega due fasi',
       fineCollega: 'Fine collegamenti',
       automatica: 'Disposizione automatica',

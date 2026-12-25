@@ -1,5 +1,6 @@
 /** F-276: tutta la guida, nell'ordine in cui si legge. Si importa solo dall'area `guida`. */
 import { guidaAccount } from './account.js';
+import { guidaGlossario } from './glossario.js';
 import { guidaImpostazioni } from './impostazioni.js';
 import { guidaOggi } from './oggi.js';
 import { guidaPiano } from './piano.js';
@@ -18,4 +19,5 @@ export const GUIDA: readonly AreaGuida[] = [
   guidaVerifiche,
   guidaImpostazioni,
   guidaAccount,
+  guidaGlossario,
 ];

@@ -47,6 +47,7 @@ import {
   type ErroriCampi,
 } from '../accesso/comune.js';
 import { formattaData, Scarica } from '../documenti/comune.js';
+import { AiutoSigla } from '../../componenti/AiutoSigla.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/dati-legali');
 
@@ -446,6 +447,7 @@ export function PaginaDatiLegali() {
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titolo')}
+        accessori={<AiutoSigla sigla="SCIA" />}
         sottotitolo={
           d?.aggiornatoIl
             ? t('aggiornatoIl', { data: formattaData(new Date(d.aggiornatoIl)) })

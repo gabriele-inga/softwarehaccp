@@ -33,7 +33,8 @@ export const testiAvvisiRichiamo = {
       data: 'Data',
       marchio: 'Marchio del prodotto',
       denominazione: 'Denominazione di vendita',
-      operatore: 'Nome o ragione sociale dell’OSA a nome del quale il prodotto è commercializzato',
+      operatore:
+        'Nome o ragione sociale dell’operatore del settore alimentare (OSA) a nome del quale il prodotto è commercializzato',
       lotto: 'Lotto di produzione',
       marchioIdentificazione: 'Marchio di identificazione dello stabilimento/del produttore',
       produttore: 'Nome del produttore',

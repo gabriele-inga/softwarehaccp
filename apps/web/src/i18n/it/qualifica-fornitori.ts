@@ -19,7 +19,7 @@ export const testiQualificaFornitori = {
       avviso: 'Mostra un avviso',
       blocco: 'Chiedi una motivazione per accettare la merce',
     },
-    sogliaNc: 'Proponi un riesame dopo quante NC (facoltativo)',
+    sogliaNc: 'Proponi un riesame dopo quante non conformità (NC, facoltativo)',
     aiutoSogliaNc: 'Vuoto: nessuna proposta. Nessuna norma fissa un numero.',
     rivalutazione: 'Rivalutazione ogni (facoltativo)',
     aiutoRivalutazione:

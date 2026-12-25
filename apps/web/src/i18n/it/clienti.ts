@@ -31,7 +31,7 @@ export const testiClienti = {
       sedi: 'Sedi',
       configurazione: 'Configurazione',
       situazione: 'Situazione',
-      nc: 'NC aperte',
+      nc: 'Non conformità aperte',
       ultima: 'Ultima registrazione',
       mancati: 'Mancati 7 gg',
       scadute: 'Scadute',

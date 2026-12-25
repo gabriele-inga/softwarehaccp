@@ -232,8 +232,11 @@ describe('qualifica fornitori', () => {
     )) as HTMLInputElement;
     expect(attiva.checked).toBe(false);
     expect(
-      (screen.getByLabelText('Proponi un riesame dopo quante NC (facoltativo)') as HTMLInputElement)
-        .value,
+      (
+        screen.getByLabelText(
+          'Proponi un riesame dopo quante non conformità (NC, facoltativo)',
+        ) as HTMLInputElement
+      ).value,
     ).toBe('');
     expect(
       (screen.getByLabelText('Rivalutazione ogni (facoltativo)') as HTMLInputElement).value,
