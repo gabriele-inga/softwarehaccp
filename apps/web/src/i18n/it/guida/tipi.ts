@@ -40,7 +40,8 @@ export interface AreaGuida {
     | 'piano'
     | 'verifiche'
     | 'impostazioni'
-    | 'account';
+    | 'account'
+    | 'glossario';
   titolo: string;
   intro: string;
   articoli: readonly ArticoloGuida[];

@@ -12,6 +12,7 @@ import { Link, useParams, useRouter, useSearch } from '@tanstack/react-router';
 import {
   ArrowRight,
   ArrowUpRight,
+  BookA,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -68,6 +69,7 @@ const ICONE: Record<AreaGuida['id'], LucideIcon> = {
   verifiche: ScanSearch,
   impostazioni: Settings,
   account: UserRound,
+  glossario: BookA,
 };
 
 /** Le pagine del menu hanno solo `$tenantId` come parametro: al `Link` basta un percorso tipo. */

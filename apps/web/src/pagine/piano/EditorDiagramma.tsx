@@ -16,6 +16,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { ANCORE } from './comune.js';
+import { AiutoSigla } from '../../componenti/AiutoSigla.js';
 
 const PASSO_TASTIERA = 20;
 const SOGLIA_TRASCINAMENTO = 4;
@@ -156,7 +157,9 @@ export function EditorDiagramma({
         }
       >
         <div className="flex flex-col gap-3 p-4">
-          <p className="text-sm text-neutro-600">{t('diagrammaFasi.legenda')}</p>
+          <p className="text-sm text-neutro-600">
+            {t('diagrammaFasi.legenda')} <AiutoSigla sigla="CCP" />
+          </p>
           {modificabile ? (
             <div className="flex flex-wrap gap-2">
               <Pulsante

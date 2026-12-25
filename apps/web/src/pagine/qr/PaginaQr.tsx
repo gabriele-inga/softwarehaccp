@@ -11,6 +11,7 @@ import { querySessione } from '../../api/query.js';
 import { scegliSede } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ultimaAzienda } from '../../navigazione.js';
+import { AiutoSigla } from '../../componenti/AiutoSigla.js';
 
 const rotta = getRouteApi('/qr/$token');
 const schemaQr = z.object({
@@ -87,7 +88,7 @@ export function PaginaQr() {
 
   return (
     <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} />
+      <IntestazionePagina titolo={t('titolo')} accessori={<AiutoSigla sigla="QR" />} />
       {risolto.error ? <AvvisoErrore errore={risolto.error} /> : null}
       {risolto.isSuccess && trovato === null ? (
         <>

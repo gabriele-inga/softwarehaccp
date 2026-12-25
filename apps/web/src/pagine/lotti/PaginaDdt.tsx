@@ -27,6 +27,7 @@ import { useSchermoTabella } from '../../componenti/useDesktop.js';
 import { SottotitoloElenco } from './comune-elenco.js';
 import { dataIt } from './comune-produzione.js';
 import { ricercaDdt, type RicercaDdt } from './ricerca.js';
+import { AiutoSigla } from '../../componenti/AiutoSigla.js';
 
 const rotta = getRouteApi('/t/$tenantId/ddt');
 
@@ -107,6 +108,7 @@ export function PaginaDdt() {
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('ddt.titolo')}
+        accessori={<AiutoSigla sigla="DDT" />}
         sottotitolo={
           sede ? (
             <SottotitoloElenco

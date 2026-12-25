@@ -47,7 +47,7 @@ export const testiAutovalutazione = {
       planimetria: 'Planimetria aggiornata',
       diagrammi_flusso: 'Diagrammi di flusso aggiornati',
       analisi_pericoli: 'Analisi dei pericoli aggiornata',
-      punti_critici: 'CCP individuati, quando presenti',
+      punti_critici: 'Punti critici di controllo (CCP) individuati, quando presenti',
       limiti_monitoraggi: 'Limiti e monitoraggi definiti',
       controlli_registrati: 'Controlli previsti registrati',
       registro_temperature: 'Registro temperature aggiornato, se previsto',

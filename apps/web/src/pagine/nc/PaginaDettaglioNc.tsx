@@ -10,6 +10,7 @@ import { ModuloNc, SolaLetturaNc } from './DettagliNc.js';
 import { RiepilogoNc, Transizioni } from './RiepilogoNc.js';
 import { CommentiAllegati, StoricoNc } from './StoricoNc.js';
 import { VerificaNc } from './VerificaNc.js';
+import { AiutoSigla } from '../../componenti/AiutoSigla.js';
 
 const rotta = getRouteApi('/t/$tenantId/nc/$ncId');
 
@@ -40,6 +41,7 @@ export function PaginaDettaglioNc() {
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={nc?.codice ?? t('titoloDettaglio')}
+        accessori={<AiutoSigla sigla="NC" />}
         sottotitolo={
           nc ? <span className="font-medium text-neutro-900">{nc.titolo}</span> : undefined
         }

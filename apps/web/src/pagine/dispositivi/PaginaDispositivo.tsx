@@ -16,6 +16,7 @@ import { chiaviQuery } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { AiutoSigla } from '../../componenti/AiutoSigla.js';
 
 const chiaveOperatori = ['dispositivo', 'operatori'] as const;
 
@@ -153,7 +154,9 @@ export function PaginaDispositivo() {
             if (/^\d{4,6}$/.test(pin)) accedi.mutate();
           }}
         >
-          <p className="text-lg font-semibold">{t('ciao', { nome: scelto.nome })}</p>
+          <p className="text-lg font-semibold">
+            {t('ciao', { nome: scelto.nome })} <AiutoSigla sigla="PIN" />
+          </p>
           <Campo
             etichetta={t('pin')}
             segreto="pin"

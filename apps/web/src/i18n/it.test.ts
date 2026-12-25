@@ -31,8 +31,11 @@ describe('testi italiani', () => {
   });
 
   caso('nessuna dicitura di certificazione o di conformità garantita', () => {
+    // F-438: i nomi di legge di SCIA e PEC contengono «certificata» e non promettono nulla.
+    const nomiDiLegge =
+      /segnalazione certificata di inizio attività|posta elettronica certificata/gi;
     for (const [chiave, valore] of testi(it)) {
-      expect(valore, chiave).not.toMatch(/certificat|garantit|garantisc/i);
+      expect(valore.replace(nomiDiLegge, ''), chiave).not.toMatch(/certificat|garantit|garantisc/i);
     }
   });
 
