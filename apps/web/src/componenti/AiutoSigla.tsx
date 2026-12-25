@@ -16,7 +16,8 @@ export const argomentoSigla = (sigla: SiglaGlossario): string => `glossario-${si
  * in una pagina (accanto al titolo, nei suoi `accessori`, o dopo un'etichetta principale), non a
  * ogni ripetizione. Toccandolo si apre un pannellino con la forma estesa, la definizione in parole
  * semplici e il collegamento alla voce del glossario nella guida. Il pulsante ha un nome che si
- * legge («Che cosa vuol dire CCP?») e lo spazio da toccare allargato, senza far crescere la riga.
+ * legge («Che cosa vuol dire CCP?»). Sul telefono è grande quanto un tocco (48 px) ma con un
+ * margine negativo in alto e in basso, così la riga non cresce; dal computer è di 24 px.
  * Sta fuori dal titolo: il nome del titolo per i lettori di schermo non cambia. Il pannellino va
  * in fondo alla pagina (`createPortal`), così il pulsante si può mettere anche in un paragrafo.
  */
@@ -38,7 +39,7 @@ export function AiutoSigla({ sigla }: { sigla: SiglaGlossario }) {
         onClick={() => {
           setAperto((a) => !a);
         }}
-        className="relative inline-flex size-6 shrink-0 items-center justify-center self-center rounded-full align-middle text-accento after:absolute after:-inset-3 hover:bg-primario-tenue focus-visible:outline-2 focus-visible:outline-accento aria-expanded:bg-primario-tenue print:hidden"
+        className="-my-3 inline-flex size-tocco shrink-0 items-center justify-center self-center rounded-full align-middle text-accento hover:bg-primario-tenue md:my-0 md:size-6 focus-visible:outline-2 focus-visible:outline-accento aria-expanded:bg-primario-tenue print:hidden"
       >
         <CircleQuestionMark aria-hidden="true" className="size-4" />
       </button>
